@@ -1,3 +1,8 @@
+package org.fdl.classes;
+
+import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
+
 // codegenStageId=9
 /* 006 */ final class GeneratedIteratorForCodegenStage9 extends org.apache.spark.sql.execution.BufferedRowIterator {
 /* 007 */   private Object[] references;
@@ -35,13 +40,13 @@
 /* 039 */
 /* 040 */   protected void processNext() throws java.io.IOException {
 /* 041 */     if (sort_needToSort_0) {
-/* 042 */       long sort_spillSizeBefore_0 = sort_metrics_0.memoryBytesSpilled();
+///* 042 */       long sort_spillSizeBefore_0 = sort_metrics_0.memoryBytesSpilled();
 /* 043 */       sort_addToSorter_0();
 /* 044 */       sort_sortedIter_0 = sort_sorter_0.sort();
-/* 045 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* sortTime */).add(sort_sorter_0.getSortTimeNanos() / 1000000);
-/* 046 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */).add(sort_sorter_0.getPeakMemoryUsage());
-/* 047 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(sort_metrics_0.memoryBytesSpilled() - sort_spillSizeBefore_0);
-/* 048 */       sort_metrics_0.incPeakExecutionMemory(sort_sorter_0.getPeakMemoryUsage());
+///* 045 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* sortTime */).add(sort_sorter_0.getSortTimeNanos() / 1000000);
+///* 046 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */).add(sort_sorter_0.getPeakMemoryUsage());
+///* 047 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(sort_metrics_0.memoryBytesSpilled() - sort_spillSizeBefore_0);
+///* 048 */       sort_metrics_0.incPeakExecutionMemory(sort_sorter_0.getPeakMemoryUsage());
 /* 049 */       sort_needToSort_0 = false;
 /* 050 */     }
 /* 051 */
@@ -55,39 +60,3 @@
 /* 059 */   }
 /* 060 */
 /* 061 */ }
-
-== Subtree 10 / 13 (maxMethodCodeSize:518; maxConstantPoolSize:226(0.34% used); numInnerClasses:1) ==
-*(10) Project [name#102, nationkey#104, orderkey#17]
-+- *(10) BroadcastHashJoin [suppkey#101], [suppkey#19], Inner, BuildLeft, false
-   :- BroadcastQueryStage 0
-   :  +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=3582]
-   :     +- *(1) Filter (isnotnull(suppkey#101) AND isnotnull(nationkey#104))
-   :        +- FileScan csv [suppkey#101,name#102,nationkey#104] Batched: false, DataFilters: [isnotnull(suppkey#101), isnotnull(nationkey#104)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/supplier.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(suppkey), IsNotNull(nationkey)], ReadSchema: struct<suppkey:int,name:string,nationkey:int>
-   +- *(10) SortMergeJoin [orderkey#17], [orderkey#420], LeftAnti, NOT (suppkey#422 = suppkey#19)
-      :- *(8) SortMergeJoin [orderkey#17], [orderkey#403], LeftSemi, NOT (suppkey#405 = suppkey#19)
-      :  :- *(6) Sort [orderkey#17 ASC NULLS FIRST], false, 0
-      :  :  +- AQEShuffleRead coalesced
-      :  :     +- ShuffleQueryStage 1
-      :  :        +- Exchange hashpartitioning(orderkey#17, 200), ENSURE_REQUIREMENTS, [plan_id=3593]
-      :  :           +- *(2) Project [orderkey#17, suppkey#19]
-      :  :              +- *(2) Filter ((((isnotnull(receiptdate#29) AND isnotnull(commitdate#28)) AND (receiptdate#29 > commitdate#28)) AND isnotnull(suppkey#19)) AND isnotnull(orderkey#17))
-      :  :                 +- FileScan csv [orderkey#17,suppkey#19,commitdate#28,receiptdate#29] Batched: false, DataFilters: [isnotnull(receiptdate#29), isnotnull(commitdate#28), (receiptdate#29 > commitdate#28), isnotnull..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(receiptdate), IsNotNull(commitdate), IsNotNull(suppkey), IsNotNull(orderkey)], ReadSchema: struct<orderkey:int,suppkey:int,commitdate:date,receiptdate:date>
-      :  +- *(7) Sort [orderkey#403 ASC NULLS FIRST], false, 0
-      :     +- AQEShuffleRead coalesced
-      :        +- ShuffleQueryStage 2
-      :           +- Exchange hashpartitioning(orderkey#403, 200), ENSURE_REQUIREMENTS, [plan_id=2693]
-      :              +- FileScan csv [orderkey#403,suppkey#405] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<orderkey:int,suppkey:int>
-      +- *(9) Sort [orderkey#420 ASC NULLS FIRST], false, 0
-         +- AQEShuffleRead coalesced
-            +- ShuffleQueryStage 3
-               +- Exchange hashpartitioning(orderkey#420, 200), ENSURE_REQUIREMENTS, [plan_id=3611]
-                  +- *(3) Project [orderkey#420, suppkey#422]
-                     +- *(3) Filter ((isnotnull(receiptdate#432) AND isnotnull(commitdate#431)) AND (receiptdate#432 > commitdate#431))
-                        +- FileScan csv [orderkey#420,suppkey#422,commitdate#431,receiptdate#432] Batched: false, DataFilters: [isnotnull(receiptdate#432), isnotnull(commitdate#431), (receiptdate#432 > commitdate#431)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(receiptdate), IsNotNull(commitdate)], ReadSchema: struct<orderkey:int,suppkey:int,commitdate:date,receiptdate:date>
-
-Generated code:
-/* 001 */ public Object generate(Object[] references) {
-/* 002 */   return new GeneratedIteratorForCodegenStage10(references);
-/* 003 */ }
-/* 004 */
-/* 005 */ 

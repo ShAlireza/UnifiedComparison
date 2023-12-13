@@ -22,7 +22,7 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 /* 021 */     this.inputs = inputs;
 /* 022 */     sort_needToSort_0 = true;
 /* 023 */     sort_sorter_0 = ((org.apache.spark.sql.execution.SortExec) references[0] /* plan */).createSorter();
-/* 024 */     sort_metrics_0 = org.apache.spark.TaskContext.get().taskMetrics();
+///* 024 */     sort_metrics_0 = org.apache.spark.TaskContext.get().taskMetrics();
 /* 025 */
 /* 026 */     inputadapter_input_0 = inputs[0];
 /* 027 */
@@ -40,13 +40,13 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 /* 039 */
 /* 040 */   protected void processNext() throws java.io.IOException {
 /* 041 */     if (sort_needToSort_0) {
-/* 042 */       long sort_spillSizeBefore_0 = sort_metrics_0.memoryBytesSpilled();
+///* 042 */       long sort_spillSizeBefore_0 = sort_metrics_0.memoryBytesSpilled();
 /* 043 */       sort_addToSorter_0();
 /* 044 */       sort_sortedIter_0 = sort_sorter_0.sort();
-/* 045 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* sortTime */).add(sort_sorter_0.getSortTimeNanos() / 1000000);
-/* 046 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */).add(sort_sorter_0.getPeakMemoryUsage());
-/* 047 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(sort_metrics_0.memoryBytesSpilled() - sort_spillSizeBefore_0);
-/* 048 */       sort_metrics_0.incPeakExecutionMemory(sort_sorter_0.getPeakMemoryUsage());
+///* 045 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* sortTime */).add(sort_sorter_0.getSortTimeNanos() / 1000000);
+///* 046 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */).add(sort_sorter_0.getPeakMemoryUsage());
+///* 047 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(sort_metrics_0.memoryBytesSpilled() - sort_spillSizeBefore_0);
+///* 048 */       sort_metrics_0.incPeakExecutionMemory(sort_sorter_0.getPeakMemoryUsage());
 /* 049 */       sort_needToSort_0 = false;
 /* 050 */     }
 /* 051 */

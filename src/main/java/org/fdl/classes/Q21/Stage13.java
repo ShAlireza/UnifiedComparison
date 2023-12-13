@@ -1,3 +1,9 @@
+package org.fdl.classes;
+
+import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
+import org.apache.spark.unsafe.types.UTF8String;
+
 // codegenStageId=13
 /* 006 */ final class GeneratedIteratorForCodegenStage13 extends org.apache.spark.sql.execution.BufferedRowIterator {
 /* 007 */   private Object[] references;
@@ -93,7 +99,7 @@
 /* 097 */
 /* 098 */   private void hashAgg_doAggregateWithKeysOutput_0(UnsafeRow hashAgg_keyTerm_0, UnsafeRow hashAgg_bufferTerm_0)
 /* 099 */   throws java.io.IOException {
-/* 100 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* numOutputRows */).add(1);
+///* 100 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* numOutputRows */).add(1);
 /* 101 */
 /* 102 */     boolean hashAgg_isNull_5 = hashAgg_keyTerm_0.isNullAt(0);
 /* 103 */     UTF8String hashAgg_value_5 = hashAgg_isNull_5 ?
@@ -122,7 +128,7 @@
 /* 126 */       hashAgg_hashMap_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).createHashMap();
 /* 127 */       long wholestagecodegen_beforeAgg_0 = System.nanoTime();
 /* 128 */       hashAgg_doAggregateWithKeys_0();
-/* 129 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* aggTime */).add((System.nanoTime() - wholestagecodegen_beforeAgg_0) / 1000000);
+///* 129 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* aggTime */).add((System.nanoTime() - wholestagecodegen_beforeAgg_0) / 1000000);
 /* 130 */     }
 /* 131 */     // output the result
 /* 132 */

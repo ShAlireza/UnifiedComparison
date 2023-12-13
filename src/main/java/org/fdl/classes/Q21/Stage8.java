@@ -1,3 +1,8 @@
+package org.fdl.classes;
+
+import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
+
 // codegenStageId=8
 /* 006 */ final class GeneratedIteratorForCodegenStage8 extends org.apache.spark.sql.execution.BufferedRowIterator {
 /* 007 */   private Object[] references;
@@ -99,13 +104,13 @@
 /* 103 */     if (!wholestagecodegen_initJoin_0) {
 /* 104 */       wholestagecodegen_initJoin_0 = true;
 /* 105 */
-/* 106 */       ((org.apache.spark.sql.execution.joins.SortMergeJoinExec) references[1] /* plan */).getTaskContext().addTaskCompletionListener(
-/* 107 */         new org.apache.spark.util.TaskCompletionListener() {
-/* 108 */           @Override
-/* 109 */           public void onTaskCompletion(org.apache.spark.TaskContext context) {
-/* 110 */             ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(smj_matches_0.spillSize());
-/* 111 */           }
-/* 112 */         });
+///* 106 */       ((org.apache.spark.sql.execution.joins.SortMergeJoinExec) references[1] /* plan */).getTaskContext().addTaskCompletionListener(
+///* 107 */         new org.apache.spark.util.TaskCompletionListener() {
+///* 108 */           @Override
+///* 109 */           public void onTaskCompletion(org.apache.spark.TaskContext context) {
+///* 110 */             ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */).add(smj_matches_0.spillSize());
+///* 111 */           }
+///* 112 */         });
 /* 113 */
 /* 114 */     }
 /* 115 */
@@ -158,7 +163,7 @@
 /* 162 */         }
 /* 163 */         wholestagecodegen_hasOutputRow_0 = true;
 /* 164 */
-/* 165 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
+///* 165 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
 /* 166 */
 /* 167 */         smj_mutableStateArray_0[0].reset();
 /* 168 */
@@ -184,19 +189,3 @@
 /* 188 */   }
 /* 189 */
 /* 190 */ }
-
-== Subtree 9 / 13 (maxMethodCodeSize:154; maxConstantPoolSize:134(0.20% used); numInnerClasses:0) ==
-*(9) Sort [orderkey#420 ASC NULLS FIRST], false, 0
-+- AQEShuffleRead coalesced
-   +- ShuffleQueryStage 3
-      +- Exchange hashpartitioning(orderkey#420, 200), ENSURE_REQUIREMENTS, [plan_id=3611]
-         +- *(3) Project [orderkey#420, suppkey#422]
-            +- *(3) Filter ((isnotnull(receiptdate#432) AND isnotnull(commitdate#431)) AND (receiptdate#432 > commitdate#431))
-               +- FileScan csv [orderkey#420,suppkey#422,commitdate#431,receiptdate#432] Batched: false, DataFilters: [isnotnull(receiptdate#432), isnotnull(commitdate#431), (receiptdate#432 > commitdate#431)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(receiptdate), IsNotNull(commitdate)], ReadSchema: struct<orderkey:int,suppkey:int,commitdate:date,receiptdate:date>
-
-Generated code:
-/* 001 */ public Object generate(Object[] references) {
-/* 002 */   return new GeneratedIteratorForCodegenStage9(references);
-/* 003 */ }
-/* 004 */
-/* 005 */ 
