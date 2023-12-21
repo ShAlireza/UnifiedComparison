@@ -16,9 +16,8 @@ public class QueryPlan {
 
     public void runQuery() {
         for (Node node : this.rootNodes) {
-            node.start();
+            node.run();
         }
-
     }
 
     public void findStagesFiles() {

@@ -62,6 +62,11 @@ public class Runner {
         return stages;
     }
 
+    public ArrayList<InternalRow> run(String queryPlanFile) {
+        return null;
+    }
+
+
     public ArrayList<InternalRow> run(Iterator<InternalRow>[] inputs) throws Exception {
         this.loadClasses();
 

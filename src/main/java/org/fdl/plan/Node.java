@@ -1,6 +1,5 @@
 package org.fdl.plan;
 
-import org.apache.hadoop.shaded.javax.el.MethodNotFoundException;
 import org.apache.spark.sql.catalyst.InternalRow;
 import scala.collection.Iterator;
 import scala.collection.JavaConverters;
@@ -16,11 +15,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 
-public class Node extends Thread {
+public class Node{
 
     final private Node[] sourceNodes;
 
-    final private Node[] sinkNode;
+    final private Node sinkNode;
 
     final private int stageId;
 
@@ -31,22 +30,30 @@ public class Node extends Thread {
 
     final private String classDir;
 
+    final Class<?> loadedClass;
+
     private Object[] references;
-    private boolean isFinished;
+    private boolean finished;
+
+    final public boolean isFinalNode;
 
     public Node(
             int stageId,
-            String className,
             Node[] sourceNodes,
-            Node[] sinkNode,
-            String classDir
+            Node sinkNode,
+            Class<?> loadedClass,
+            boolean isFinalNode
     ) {
         this.stageId = stageId;
-        this.className = className;
         this.sourceNodes = sourceNodes;
         this.sinkNode = sinkNode;
         this.generatedRows = new ArrayList<>();
-        this.classDir = classDir;
+        this.loadedClass = loadedClass;
+        this.isFinalNode = isFinalNode;
+
+        // TODO Delete these variables if loaded class works
+        this.className = "";
+        this.classDir = "";
     }
 
     private void addRow(InternalRow row) {
@@ -54,7 +61,7 @@ public class Node extends Thread {
     }
 
     public void run() {
-        Class<?> loadedClass = loadClass();
+//        Class<?> loadedClass = loadClass();
         Iterator<InternalRow>[] inputs = this.inputsFromSourceNodes();
 
         try {
@@ -93,7 +100,12 @@ public class Node extends Thread {
             e.printStackTrace();
         }
 
-        this.finishTask();
+        synchronized (this.getSinkNode()) {
+            this.finishTask();
+            if (this.getSinkNode().sourceNodesFinished()) {
+                this.getSinkNode().run();
+            }
+        }
     }
 
     private Class<?> loadClass() {
@@ -125,6 +137,15 @@ public class Node extends Thread {
         return iterators;
     }
 
+    public boolean sourceNodesFinished() {
+        for (Node node : this.getSourceNodes()) {
+            if (!node.isFinished()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public ArrayList<InternalRow> getGeneratedRows() {
         return generatedRows;
     }
@@ -133,7 +154,7 @@ public class Node extends Thread {
         return sourceNodes;
     }
 
-    public Node[] getSinkNode() {
+    public Node getSinkNode() {
         return sinkNode;
     }
 
@@ -142,18 +163,22 @@ public class Node extends Thread {
     }
 
     public String getClassName() {
-        return className;
+        return this.className;
     }
 
     public void finishTask() {
-        this.isFinished = true;
+        this.finished = true;
     }
 
     public boolean isFinished() {
-        return isFinished;
+        return this.finished;
     }
 
     public String getClassDir() {
         return classDir;
+    }
+
+    public void setReferences(Object[] references) {
+        this.references = references;
     }
 }
