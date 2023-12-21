@@ -3,11 +3,13 @@ package org.fdl.classes;
 import com.google.common.collect.Lists;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.plan.Node;
+import org.fdl.plan.QueryPlan;
+import org.yaml.snakeyaml.Yaml;
 import scala.collection.Iterator;
 import scala.collection.JavaConverters;
 
-import java.io.File;
-import java.io.IOException;
+import java.io.*;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -18,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Map;
 
 public class Runner {
 
@@ -63,6 +66,13 @@ public class Runner {
     }
 
     public ArrayList<InternalRow> run(String queryPlanFile) {
+        this.loadClasses();
+
+        QueryPlan queryPlan = new QueryPlan(this.classesDir, this.numberOfStages, queryPlanFile, "query21");
+
+        for (Class<?> loadedClass : this.classes) {
+
+        }
         return null;
     }
 

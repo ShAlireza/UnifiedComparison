@@ -15,17 +15,17 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 
-public class Node{
+public class Node extends Thread{
 
-    final private Node[] sourceNodes;
+    private ArrayList<Node> sourceNodes;
 
-    final private Node sinkNode;
+    private Node sinkNode;
 
     final private int stageId;
 
     final private String className;
 
-    final private String packageName = "org.fdl.classes";
+    private String packageName = "org.fdl.classes";
     final private ArrayList<InternalRow> generatedRows;
 
     final private String classDir;
@@ -35,27 +35,43 @@ public class Node{
     private Object[] references;
     private boolean finished;
 
-    final public boolean isFinalNode;
+    private boolean isStart;
+
+    private String scanFile;
 
     public Node(
             int stageId,
-            Node[] sourceNodes,
-            Node sinkNode,
-            Class<?> loadedClass,
-            boolean isFinalNode
+            Class<?> loadedClass
     ) {
         this.stageId = stageId;
-        this.sourceNodes = sourceNodes;
-        this.sinkNode = sinkNode;
         this.generatedRows = new ArrayList<>();
         this.loadedClass = loadedClass;
-        this.isFinalNode = isFinalNode;
+
+        this.sourceNodes = new ArrayList<>();
+        this.isStart = false;
 
         // TODO Delete these variables if loaded class works
         this.className = "";
         this.classDir = "";
     }
 
+    public Node(
+            int stageId,
+            Class<?> loadedClass,
+            String packageName
+    ) {
+        this.stageId = stageId;
+        this.generatedRows = new ArrayList<>();
+        this.loadedClass = loadedClass;
+        this.packageName = packageName;
+
+        this.sourceNodes = new ArrayList<>();
+        this.isStart = false;
+
+        // TODO Delete these variables if loaded class works
+        this.className = "";
+        this.classDir = "";
+    }
     private void addRow(InternalRow row) {
         this.generatedRows.add(row);
     }
@@ -129,10 +145,10 @@ public class Node{
     }
 
     private Iterator<InternalRow>[] inputsFromSourceNodes() {
-        Iterator<InternalRow>[] iterators = new Iterator[this.getSourceNodes().length];
+        Iterator<InternalRow>[] iterators = new Iterator[this.getSourceNodes().size()];
 
-        for (int i = 0; i < this.getSourceNodes().length; i++) {
-            iterators[i] = JavaConverters.asScalaIterator(this.getSourceNodes()[i].getGeneratedRows().iterator());
+        for (int i = 0; i < this.getSourceNodes().size(); i++) {
+            iterators[i] = JavaConverters.asScalaIterator(this.getSourceNodes().get(i).getGeneratedRows().iterator());
         }
         return iterators;
     }
@@ -150,7 +166,15 @@ public class Node{
         return generatedRows;
     }
 
-    public Node[] getSourceNodes() {
+    public void addSourceNode(Node node) {
+        this.sourceNodes.add(node);
+    }
+
+    public void setSinkNode(Node node) {
+        this.sinkNode = node;
+    }
+
+    public ArrayList<Node> getSourceNodes() {
         return sourceNodes;
     }
 
@@ -180,5 +204,46 @@ public class Node{
 
     public void setReferences(Object[] references) {
         this.references = references;
+    }
+
+    public void setAsStart() {
+        this.isStart = true;
+    }
+
+    public boolean isStart() {
+        return this.isStart;
+    }
+
+    public void setScanFile(String fileName) {
+        this.scanFile = fileName;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj.getClass() != this.getClass()) {
+            return false;
+        }
+        final Node other = (Node) obj;
+        return this.stageId == other.stageId;
+    }
+
+    public boolean isFinalNode() {
+        return this.getSinkNode() == null;
+    }
+
+    public ArrayList<Integer> srcNodeIds() {
+        ArrayList<Integer> ids = new ArrayList<>();
+        for (Node node : this.getSourceNodes()) {
+            ids.add(node.stageId);
+        }
+        return ids;
+    }
+    @Override
+    public String toString() {
+        return "Src Nodes: " + this.srcNodeIds() + "\n"
+                + "Sink Node: " + this.sinkNode.stageId + "\n"
+                + "Class Name: " + this.loadedClass.getName() + "\n"
+                + "Scan File: " + this.scanFile + "\n"
+                + "isStart: " + this.isStart() + "\n";
     }
 }
