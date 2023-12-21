@@ -7,11 +7,14 @@ import org.apache.commons.csv.CSVRecord;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.Reader;
+import java.util.ArrayList;
 import java.util.List;
 
 
 public class CSVReader {
     private String name;
+
+    private ArrayList<String> readFiles = new ArrayList<>();
 
     public CSVReader(String name) {
         this.name = name;
@@ -24,11 +27,23 @@ public class CSVReader {
                     .withDelimiter('|')
                     .parse(br);
 
-            return parser.getRecords();
+            List<CSVRecord> records =  parser.getRecords();
+            this.addToReadFiles(file_path);
+
+            return records;
+
         } catch (Exception e) {
             System.out.println(e);
         }
         return null;
     }
 
+    public ArrayList<String> getReadFiles() {
+        return readFiles;
+    }
+
+    public void addToReadFiles(String fileName) {
+        this.readFiles.add(fileName);
+
+    }
 }

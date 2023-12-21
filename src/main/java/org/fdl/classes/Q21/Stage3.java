@@ -9,8 +9,8 @@ import org.apache.spark.sql.catalyst.InternalRow;
 /* 009 */   private scala.collection.Iterator inputadapter_input_0;
 /* 010 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] filter_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[2];
 /* 011 */
-/* 012 */   public GeneratedIteratorForCodegenStage3() {
-///* 013 */     this.references = references;
+/* 012 */   public GeneratedIteratorForCodegenStage3(Object[] references) {
+/* 013 */     this.references = references;
 /* 014 */   }
 /* 015 */
 /* 016 */   public void init(int index, scala.collection.Iterator[] inputs) {

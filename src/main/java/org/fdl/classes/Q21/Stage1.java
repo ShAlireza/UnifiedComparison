@@ -10,8 +10,8 @@ import org.apache.spark.unsafe.types.UTF8String;
 /* 009 */   private scala.collection.Iterator inputadapter_input_0;
 /* 010 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] filter_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[1];
 /* 011 */
-/* 012 */   public GeneratedIteratorForCodegenStage1() {
-///* 013 */     this.references = references;
+/* 012 */   public GeneratedIteratorForCodegenStage1(Object[] references) {
+/* 013 */     this.references = references;
 /* 014 */   }
 /* 015 */
 /* 016 */   public void init(int index, scala.collection.Iterator[] inputs) {
@@ -41,7 +41,7 @@ import org.apache.spark.unsafe.types.UTF8String;
 /* 040 */         boolean filter_value_5 = !inputadapter_isNull_2;
 /* 041 */         if (!filter_value_5) continue;
 /* 042 */
-///* 043 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
+/* 043 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
 /* 044 */
 /* 045 */         boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
 /* 046 */         UTF8String inputadapter_value_1 = inputadapter_isNull_1 ?

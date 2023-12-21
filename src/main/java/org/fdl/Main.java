@@ -36,14 +36,35 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         CSVReader reader = new CSVReader("fdl");
-        List<CSVRecord> records = reader.readCSVRecords("lineitem2.tbl");
+        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2.tbl");
+        List<CSVRecord> supplierRecords = reader.readCSVRecords("supplier.tbl");
+        List<CSVRecord> nationRecords = reader.readCSVRecords("nation.tbl");
+        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
 
-        Schema schema = new Schema("config.yaml");
-        InternalRow[] internalRows = schema.generateInternalRows(records);
-        StructType outputSchema = schema.getOutputSchema();
 
-        Iterator<InternalRow> input = JavaConverters.asScalaIteratorConverter(Arrays.asList(internalRows).iterator()).asScala();
-        Iterator<InternalRow>[] inputs = new Iterator[] {input};
+        Schema lineitemSchema = new Schema("lineitemConfig.yaml");
+        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        Schema supplierSchema = new Schema("supplierConfig.yaml");
+        InternalRow[] supplierInternalRows = supplierSchema.generateInternalRows(lineitemRecords);
+
+        Schema nationSchema = new Schema("nationConfig.yaml");
+        InternalRow[] nationInternalRows = nationSchema.generateInternalRows(lineitemRecords);
+
+        Schema ordersSchema = new Schema("ordersConfig.yaml");
+        InternalRow[] ordersInternalRows = ordersSchema.generateInternalRows(lineitemRecords);
+
+        Iterator<InternalRow> linitems = JavaConverters.asScalaIteratorConverter(Arrays.asList(lineitemInternalRows).iterator()).asScala();
+        Iterator<InternalRow> supplier = JavaConverters.asScalaIteratorConverter(Arrays.asList(supplierInternalRows).iterator()).asScala();
+        Iterator<InternalRow> nation = JavaConverters.asScalaIteratorConverter(Arrays.asList(nationInternalRows).iterator()).asScala();
+        Iterator<InternalRow> orders = JavaConverters.asScalaIteratorConverter(Arrays.asList(ordersInternalRows).iterator()).asScala();
+        Iterator<InternalRow>[] inputs = new Iterator[] {
+                linitems,
+                supplier,
+                nation,
+                orders
+        };
 
         Runner runner = new Runner("src/main/java/org/fdl/classes");
         ArrayList<InternalRow> results = runner.run(inputs);
