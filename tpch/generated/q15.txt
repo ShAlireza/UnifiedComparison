@@ -1,0 +1,1727 @@
+== Parsed Logical Plan ==
+CTE [revenue0]
+:  +- 'SubqueryAlias revenue0
+:     +- 'Aggregate ['l.suppkey], ['l.suppkey AS supplier_no#932, 'sum(('l.extendedprice * (1 - 'l.discount))) AS total_revenue#933]
+:        +- 'Filter (('l.shipdate >= 1996-01-01) AND ('l.shipdate < (1996-01-01 + INTERVAL '3' MONTH)))
+:           +- 'SubqueryAlias l
+:              +- 'UnresolvedRelation [lineitem], [], false
++- 'Sort ['s.suppkey ASC NULLS FIRST], true
+   +- 'Project ['s.suppkey, 's.name, 's.address, 's.phone, 'total_revenue]
+      +- 'Filter (('s.suppkey = 'supplier_no) AND ('total_revenue = scalar-subquery#931 []))
+         :  +- 'Project [unresolvedalias('max('total_revenue), None)]
+         :     +- 'UnresolvedRelation [revenue0], [], false
+         +- 'Join Inner
+            :- 'SubqueryAlias s
+            :  +- 'UnresolvedRelation [supplier], [], false
+            +- 'UnresolvedRelation [revenue0], [], false
+
+== Analyzed Logical Plan ==
+suppkey: int, name: string, address: string, phone: string, total_revenue: double
+WithCTE
+:- CTERelationDef 0, false
+:  +- SubqueryAlias revenue0
+:     +- Aggregate [suppkey#19], [suppkey#19 AS supplier_no#932, sum((extendedprice#22 * (cast(1 as double) - discount#23))) AS total_revenue#933]
+:        +- Filter ((shipdate#27 >= 1996-01-01) AND (shipdate#27 < 1996-01-01 + INTERVAL '3' MONTH))
+:           +- SubqueryAlias l
+:              +- SubqueryAlias lineitem
+:                 +- View (`lineitem`, [orderkey#17,partkey#18,suppkey#19,linenumber#20,quantity#21,extendedprice#22,discount#23,tax#24,returnflag#25,linestatus#26,shipdate#27,commitdate#28,receiptdate#29,shipinstruct#30,shipmode#31,comment#32])
+:                    +- Project [orderkey#17, partkey#18, suppkey#19, linenumber#20, quantity#21, extendedprice#22, discount#23, tax#24, returnflag#25, linestatus#26, shipdate#27, commitdate#28, receiptdate#29, shipinstruct#30, shipmode#31, comment#32]
+:                       +- Relation [orderkey#17,partkey#18,suppkey#19,linenumber#20,quantity#21,extendedprice#22,discount#23,tax#24,returnflag#25,linestatus#26,shipdate#27,commitdate#28,receiptdate#29,shipinstruct#30,shipmode#31,comment#32,_c16#33] csv
++- Sort [suppkey#258 ASC NULLS FIRST], true
+   +- Project [suppkey#258, name#259, address#260, phone#262, total_revenue#933]
+      +- Filter ((suppkey#258 = supplier_no#932) AND (total_revenue#933 = scalar-subquery#931 []))
+         :  +- Aggregate [max(total_revenue#936) AS max(total_revenue)#938]
+         :     +- SubqueryAlias revenue0
+         :        +- CTERelationRef 0, true, [supplier_no#935, total_revenue#936]
+         +- Join Inner
+            :- SubqueryAlias s
+            :  +- SubqueryAlias supplier
+            :     +- View (`supplier`, [suppkey#258,name#259,address#260,nationkey#261,phone#262,acctbal#263,comment#264])
+            :        +- Project [suppkey#258, name#259, address#260, nationkey#261, phone#262, acctbal#263, comment#264]
+            :           +- Relation [suppkey#258,name#259,address#260,nationkey#261,phone#262,acctbal#263,comment#264,_c7#265] csv
+            +- SubqueryAlias revenue0
+               +- CTERelationRef 0, true, [supplier_no#932, total_revenue#933]
+
+== Optimized Logical Plan ==
+Sort [suppkey#258 ASC NULLS FIRST], true
++- Project [suppkey#258, name#259, address#260, phone#262, total_revenue#933]
+   +- Join Inner, (suppkey#258 = supplier_no#932)
+      :- Project [suppkey#258, name#259, address#260, phone#262]
+      :  +- Filter isnotnull(suppkey#258)
+      :     +- Relation [suppkey#258,name#259,address#260,nationkey#261,phone#262,acctbal#263,comment#264,_c7#265] csv
+      +- Filter (isnotnull(total_revenue#933) AND (total_revenue#933 = scalar-subquery#931 []))
+         :  +- Aggregate [max(total_revenue#936) AS max(total_revenue)#938]
+         :     +- Aggregate [suppkey#965], [sum((extendedprice#968 * (1.0 - discount#969))) AS total_revenue#936]
+         :        +- Project [suppkey#965, extendedprice#968, discount#969]
+         :           +- Filter (isnotnull(shipdate#973) AND ((shipdate#973 >= 1996-01-01) AND (shipdate#973 < 1996-04-01)))
+         :              +- Relation [orderkey#963,partkey#964,suppkey#965,linenumber#966,quantity#967,extendedprice#968,discount#969,tax#970,returnflag#971,linestatus#972,shipdate#973,commitdate#974,receiptdate#975,shipinstruct#976,shipmode#977,comment#978,_c16#979] csv
+         +- Aggregate [suppkey#19], [suppkey#19 AS supplier_no#932, sum((extendedprice#22 * (1.0 - discount#23))) AS total_revenue#933]
+            +- Project [suppkey#19, extendedprice#22, discount#23]
+               +- Filter ((isnotnull(shipdate#27) AND ((shipdate#27 >= 1996-01-01) AND (shipdate#27 < 1996-04-01))) AND isnotnull(suppkey#19))
+                  +- Relation [orderkey#17,partkey#18,suppkey#19,linenumber#20,quantity#21,extendedprice#22,discount#23,tax#24,returnflag#25,linestatus#26,shipdate#27,commitdate#28,receiptdate#29,shipinstruct#30,shipmode#31,comment#32,_c16#33] csv
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   AQEShuffleRead local
+   +- ShuffleQueryStage 2
+      +- Exchange rangepartitioning(suppkey#258 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=8138]
+         +- *(3) Project [suppkey#258, name#259, address#260, phone#262, total_revenue#933]
+            +- *(3) BroadcastHashJoin [suppkey#258], [supplier_no#932], Inner, BuildLeft, false
+               :- BroadcastQueryStage 0
+               :  +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=8041]
+               :     +- *(1) Filter isnotnull(suppkey#258)
+               :        +- FileScan csv [suppkey#258,name#259,address#260,phone#262] Batched: false, DataFilters: [isnotnull(suppkey#258)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/supplier.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(suppkey)], ReadSchema: struct<suppkey:int,name:string,address:string,phone:string>
+               +- *(3) Filter (isnotnull(total_revenue#933) AND (total_revenue#933 = Subquery subquery#931, [id=#7982]))
+                  :  +- Subquery subquery#931, [id=#7982]
+                  :     +- AdaptiveSparkPlan isFinalPlan=true
+                        +- == Final Plan ==
+                           *(3) HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                           +- ShuffleQueryStage 1
+                              +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=8204]
+                                 +- *(2) HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                                    +- *(2) HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                                       +- AQEShuffleRead coalesced
+                                          +- ShuffleQueryStage 0
+                                             +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=8167]
+                                                +- *(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                                   +- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+                                                      +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                                         +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+                        +- == Initial Plan ==
+                           HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                           +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=7980]
+                              +- HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                                 +- HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                                    +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=7976]
+                                       +- HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                          +- Project [suppkey#965, extendedprice#968, discount#969]
+                                             +- Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                                +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+                  +- *(3) HashAggregate(keys=[suppkey#19], functions=[sum((extendedprice#22 * (1.0 - discount#23)))], output=[supplier_no#932, total_revenue#933])
+                     +- AQEShuffleRead coalesced
+                        +- ShuffleQueryStage 1
+                           +- Exchange hashpartitioning(suppkey#19, 200), ENSURE_REQUIREMENTS, [plan_id=8053]
+                              +- *(2) HashAggregate(keys=[suppkey#19], functions=[partial_sum((extendedprice#22 * (1.0 - discount#23)))], output=[suppkey#19, sum#983])
+                                 +- *(2) Project [suppkey#19, extendedprice#22, discount#23]
+                                    +- *(2) Filter (((isnotnull(shipdate#27) AND (shipdate#27 >= 1996-01-01)) AND (shipdate#27 < 1996-04-01)) AND isnotnull(suppkey#19))
+                                       +- FileScan csv [suppkey#19,extendedprice#22,discount#23,shipdate#27] Batched: false, DataFilters: [isnotnull(shipdate#27), (shipdate#27 >= 1996-01-01), (shipdate#27 < 1996-04-01), isnotnull(suppk..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01), IsN..., ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
++- == Initial Plan ==
+   Sort [suppkey#258 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(suppkey#258 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=7999]
+      +- Project [suppkey#258, name#259, address#260, phone#262, total_revenue#933]
+         +- BroadcastHashJoin [suppkey#258], [supplier_no#932], Inner, BuildLeft, false
+            :- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=7995]
+            :  +- Filter isnotnull(suppkey#258)
+            :     +- FileScan csv [suppkey#258,name#259,address#260,phone#262] Batched: false, DataFilters: [isnotnull(suppkey#258)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/supplier.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(suppkey)], ReadSchema: struct<suppkey:int,name:string,address:string,phone:string>
+            +- Filter (isnotnull(total_revenue#933) AND (total_revenue#933 = Subquery subquery#931, [id=#7982]))
+               :  +- Subquery subquery#931, [id=#7982]
+               :     +- AdaptiveSparkPlan isFinalPlan=true
+                     +- == Final Plan ==
+                        *(3) HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                        +- ShuffleQueryStage 1
+                           +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=8204]
+                              +- *(2) HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                                 +- *(2) HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                                    +- AQEShuffleRead coalesced
+                                       +- ShuffleQueryStage 0
+                                          +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=8167]
+                                             +- *(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                                +- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+                                                   +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                                      +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+                     +- == Initial Plan ==
+                        HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                        +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=7980]
+                           +- HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                              +- HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                                 +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=7976]
+                                    +- HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                       +- Project [suppkey#965, extendedprice#968, discount#969]
+                                          +- Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                             +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+               +- HashAggregate(keys=[suppkey#19], functions=[sum((extendedprice#22 * (1.0 - discount#23)))], output=[supplier_no#932, total_revenue#933])
+                  +- Exchange hashpartitioning(suppkey#19, 200), ENSURE_REQUIREMENTS, [plan_id=7991]
+                     +- HashAggregate(keys=[suppkey#19], functions=[partial_sum((extendedprice#22 * (1.0 - discount#23)))], output=[suppkey#19, sum#983])
+                        +- Project [suppkey#19, extendedprice#22, discount#23]
+                           +- Filter (((isnotnull(shipdate#27) AND (shipdate#27 >= 1996-01-01)) AND (shipdate#27 < 1996-04-01)) AND isnotnull(suppkey#19))
+                              +- FileScan csv [suppkey#19,extendedprice#22,discount#23,shipdate#27] Batched: false, DataFilters: [isnotnull(shipdate#27), (shipdate#27 >= 1996-01-01), (shipdate#27 < 1996-04-01), isnotnull(suppk..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01), IsN..., ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+== Whole Stage Codegen ==
+Found 6 WholeStageCodegen subtrees.
+== Subtree 1 / 6 (maxMethodCodeSize:311; maxConstantPoolSize:121(0.18% used); numInnerClasses:0) ==
+*(1) Filter isnotnull(suppkey#258)
++- FileScan csv [suppkey#258,name#259,address#260,phone#262] Batched: false, DataFilters: [isnotnull(suppkey#258)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/supplier.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(suppkey)], ReadSchema: struct<suppkey:int,name:string,address:string,phone:string>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage1(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=1
+/* 006 */ final class GeneratedIteratorForCodegenStage1 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private scala.collection.Iterator inputadapter_input_0;
+/* 010 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] filter_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[1];
+/* 011 */
+/* 012 */   public GeneratedIteratorForCodegenStage1(Object[] references) {
+/* 013 */     this.references = references;
+/* 014 */   }
+/* 015 */
+/* 016 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 017 */     partitionIndex = index;
+/* 018 */     this.inputs = inputs;
+/* 019 */     inputadapter_input_0 = inputs[0];
+/* 020 */     filter_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(4, 96);
+/* 021 */
+/* 022 */   }
+/* 023 */
+/* 024 */   protected void processNext() throws java.io.IOException {
+/* 025 */     while ( inputadapter_input_0.hasNext()) {
+/* 026 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 027 */
+/* 028 */       do {
+/* 029 */         boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 030 */         int inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 031 */         -1 : (inputadapter_row_0.getInt(0));
+/* 032 */
+/* 033 */         boolean filter_value_2 = !inputadapter_isNull_0;
+/* 034 */         if (!filter_value_2) continue;
+/* 035 */
+/* 036 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
+/* 037 */
+/* 038 */         boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
+/* 039 */         UTF8String inputadapter_value_1 = inputadapter_isNull_1 ?
+/* 040 */         null : (inputadapter_row_0.getUTF8String(1));
+/* 041 */         boolean inputadapter_isNull_2 = inputadapter_row_0.isNullAt(2);
+/* 042 */         UTF8String inputadapter_value_2 = inputadapter_isNull_2 ?
+/* 043 */         null : (inputadapter_row_0.getUTF8String(2));
+/* 044 */         boolean inputadapter_isNull_3 = inputadapter_row_0.isNullAt(3);
+/* 045 */         UTF8String inputadapter_value_3 = inputadapter_isNull_3 ?
+/* 046 */         null : (inputadapter_row_0.getUTF8String(3));
+/* 047 */         filter_mutableStateArray_0[0].reset();
+/* 048 */
+/* 049 */         filter_mutableStateArray_0[0].zeroOutNullBytes();
+/* 050 */
+/* 051 */         filter_mutableStateArray_0[0].write(0, inputadapter_value_0);
+/* 052 */
+/* 053 */         if (inputadapter_isNull_1) {
+/* 054 */           filter_mutableStateArray_0[0].setNullAt(1);
+/* 055 */         } else {
+/* 056 */           filter_mutableStateArray_0[0].write(1, inputadapter_value_1);
+/* 057 */         }
+/* 058 */
+/* 059 */         if (inputadapter_isNull_2) {
+/* 060 */           filter_mutableStateArray_0[0].setNullAt(2);
+/* 061 */         } else {
+/* 062 */           filter_mutableStateArray_0[0].write(2, inputadapter_value_2);
+/* 063 */         }
+/* 064 */
+/* 065 */         if (inputadapter_isNull_3) {
+/* 066 */           filter_mutableStateArray_0[0].setNullAt(3);
+/* 067 */         } else {
+/* 068 */           filter_mutableStateArray_0[0].write(3, inputadapter_value_3);
+/* 069 */         }
+/* 070 */         append((filter_mutableStateArray_0[0].getRow()));
+/* 071 */
+/* 072 */       } while(false);
+/* 073 */       if (shouldStop()) return;
+/* 074 */     }
+/* 075 */   }
+/* 076 */
+/* 077 */ }
+
+== Subtree 2 / 6 (maxMethodCodeSize:333; maxConstantPoolSize:279(0.43% used); numInnerClasses:2) ==
+*(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
++- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+   +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+      +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage1(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=1
+/* 006 */ final class GeneratedIteratorForCodegenStage1 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private boolean hashAgg_initAgg_0;
+/* 010 */   private boolean hashAgg_bufIsNull_0;
+/* 011 */   private double hashAgg_bufValue_0;
+/* 012 */   private hashAgg_FastHashMap_0 hashAgg_fastHashMap_0;
+/* 013 */   private org.apache.spark.unsafe.KVIterator<UnsafeRow, UnsafeRow> hashAgg_fastHashMapIter_0;
+/* 014 */   private org.apache.spark.unsafe.KVIterator hashAgg_mapIter_0;
+/* 015 */   private org.apache.spark.sql.execution.UnsafeFixedWidthAggregationMap hashAgg_hashMap_0;
+/* 016 */   private org.apache.spark.sql.execution.UnsafeKVExternalSorter hashAgg_sorter_0;
+/* 017 */   private scala.collection.Iterator inputadapter_input_0;
+/* 018 */   private boolean hashAgg_hashAgg_isNull_6_0;
+/* 019 */   private boolean hashAgg_hashAgg_isNull_8_0;
+/* 020 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] filter_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[5];
+/* 021 */
+/* 022 */   public GeneratedIteratorForCodegenStage1(Object[] references) {
+/* 023 */     this.references = references;
+/* 024 */   }
+/* 025 */
+/* 026 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 027 */     partitionIndex = index;
+/* 028 */     this.inputs = inputs;
+/* 029 */
+/* 030 */     inputadapter_input_0 = inputs[0];
+/* 031 */     filter_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(4, 0);
+/* 032 */     filter_mutableStateArray_0[1] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(3, 0);
+/* 033 */     filter_mutableStateArray_0[2] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(3, 0);
+/* 034 */     filter_mutableStateArray_0[3] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 035 */     filter_mutableStateArray_0[4] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(2, 0);
+/* 036 */
+/* 037 */   }
+/* 038 */
+/* 039 */   public class hashAgg_FastHashMap_0 {
+/* 040 */     private org.apache.spark.sql.catalyst.expressions.RowBasedKeyValueBatch batch;
+/* 041 */     private int[] buckets;
+/* 042 */     private int capacity = 1 << 16;
+/* 043 */     private double loadFactor = 0.5;
+/* 044 */     private int numBuckets = (int) (capacity / loadFactor);
+/* 045 */     private int maxSteps = 2;
+/* 046 */     private int numRows = 0;
+/* 047 */     private Object emptyVBase;
+/* 048 */     private long emptyVOff;
+/* 049 */     private int emptyVLen;
+/* 050 */     private boolean isBatchFull = false;
+/* 051 */     private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter agg_rowWriter;
+/* 052 */
+/* 053 */     public hashAgg_FastHashMap_0(
+/* 054 */       org.apache.spark.memory.TaskMemoryManager taskMemoryManager,
+/* 055 */       InternalRow emptyAggregationBuffer) {
+/* 056 */       batch = org.apache.spark.sql.catalyst.expressions.RowBasedKeyValueBatch
+/* 057 */       .allocate(((org.apache.spark.sql.types.StructType) references[1] /* keySchemaTerm */), ((org.apache.spark.sql.types.StructType) references[2] /* valueSchemaTerm */), taskMemoryManager, capacity);
+/* 058 */
+/* 059 */       final UnsafeProjection valueProjection = UnsafeProjection.create(((org.apache.spark.sql.types.StructType) references[2] /* valueSchemaTerm */));
+/* 060 */       final byte[] emptyBuffer = valueProjection.apply(emptyAggregationBuffer).getBytes();
+/* 061 */
+/* 062 */       emptyVBase = emptyBuffer;
+/* 063 */       emptyVOff = Platform.BYTE_ARRAY_OFFSET;
+/* 064 */       emptyVLen = emptyBuffer.length;
+/* 065 */
+/* 066 */       agg_rowWriter = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(
+/* 067 */         1, 0);
+/* 068 */
+/* 069 */       buckets = new int[numBuckets];
+/* 070 */       java.util.Arrays.fill(buckets, -1);
+/* 071 */     }
+/* 072 */
+/* 073 */     public org.apache.spark.sql.catalyst.expressions.UnsafeRow findOrInsert(int hashAgg_key_0) {
+/* 074 */       long h = hash(hashAgg_key_0);
+/* 075 */       int step = 0;
+/* 076 */       int idx = (int) h & (numBuckets - 1);
+/* 077 */       while (step < maxSteps) {
+/* 078 */         // Return bucket index if it's either an empty slot or already contains the key
+/* 079 */         if (buckets[idx] == -1) {
+/* 080 */           if (numRows < capacity && !isBatchFull) {
+/* 081 */             agg_rowWriter.reset();
+/* 082 */             agg_rowWriter.zeroOutNullBytes();
+/* 083 */             agg_rowWriter.write(0, hashAgg_key_0);
+/* 084 */             org.apache.spark.sql.catalyst.expressions.UnsafeRow agg_result
+/* 085 */             = agg_rowWriter.getRow();
+/* 086 */             Object kbase = agg_result.getBaseObject();
+/* 087 */             long koff = agg_result.getBaseOffset();
+/* 088 */             int klen = agg_result.getSizeInBytes();
+/* 089 */
+/* 090 */             UnsafeRow vRow
+/* 091 */             = batch.appendRow(kbase, koff, klen, emptyVBase, emptyVOff, emptyVLen);
+/* 092 */             if (vRow == null) {
+/* 093 */               isBatchFull = true;
+/* 094 */             } else {
+/* 095 */               buckets[idx] = numRows++;
+/* 096 */             }
+/* 097 */             return vRow;
+/* 098 */           } else {
+/* 099 */             // No more space
+/* 100 */             return null;
+/* 101 */           }
+/* 102 */         } else if (equals(idx, hashAgg_key_0)) {
+/* 103 */           return batch.getValueRow(buckets[idx]);
+/* 104 */         }
+/* 105 */         idx = (idx + 1) & (numBuckets - 1);
+/* 106 */         step++;
+/* 107 */       }
+/* 108 */       // Didn't find it
+/* 109 */       return null;
+/* 110 */     }
+/* 111 */
+/* 112 */     private boolean equals(int idx, int hashAgg_key_0) {
+/* 113 */       UnsafeRow row = batch.getKeyRow(buckets[idx]);
+/* 114 */       return (row.getInt(0) == hashAgg_key_0);
+/* 115 */     }
+/* 116 */
+/* 117 */     private long hash(int hashAgg_key_0) {
+/* 118 */       long hashAgg_hash_0 = 0;
+/* 119 */
+/* 120 */       int hashAgg_result_0 = hashAgg_key_0;
+/* 121 */       hashAgg_hash_0 = (hashAgg_hash_0 ^ (0x9e3779b9)) + hashAgg_result_0 + (hashAgg_hash_0 << 6) + (hashAgg_hash_0 >>> 2);
+/* 122 */
+/* 123 */       return hashAgg_hash_0;
+/* 124 */     }
+/* 125 */
+/* 126 */     public org.apache.spark.unsafe.KVIterator<UnsafeRow, UnsafeRow> rowIterator() {
+/* 127 */       return batch.rowIterator();
+/* 128 */     }
+/* 129 */
+/* 130 */     public void close() {
+/* 131 */       batch.close();
+/* 132 */     }
+/* 133 */
+/* 134 */   }
+/* 135 */
+/* 136 */   private void hashAgg_doAggregateWithKeys_0() throws java.io.IOException {
+/* 137 */     while ( inputadapter_input_0.hasNext()) {
+/* 138 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 139 */
+/* 140 */       do {
+/* 141 */         boolean inputadapter_isNull_3 = inputadapter_row_0.isNullAt(3);
+/* 142 */         int inputadapter_value_3 = inputadapter_isNull_3 ?
+/* 143 */         -1 : (inputadapter_row_0.getInt(3));
+/* 144 */
+/* 145 */         boolean filter_value_2 = !inputadapter_isNull_3;
+/* 146 */         if (!filter_value_2) continue;
+/* 147 */
+/* 148 */         boolean filter_value_3 = false;
+/* 149 */         filter_value_3 = inputadapter_value_3 >= 9496;
+/* 150 */         if (!filter_value_3) continue;
+/* 151 */         boolean filter_value_8 = !inputadapter_isNull_3;
+/* 152 */         if (!filter_value_8) continue;
+/* 153 */
+/* 154 */         boolean filter_value_9 = false;
+/* 155 */         filter_value_9 = inputadapter_value_3 < 9587;
+/* 156 */         if (!filter_value_9) continue;
+/* 157 */
+/* 158 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[7] /* numOutputRows */).add(1);
+/* 159 */
+/* 160 */         // common sub-expressions
+/* 161 */
+/* 162 */         boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 163 */         int inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 164 */         -1 : (inputadapter_row_0.getInt(0));
+/* 165 */         boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
+/* 166 */         double inputadapter_value_1 = inputadapter_isNull_1 ?
+/* 167 */         -1.0 : (inputadapter_row_0.getDouble(1));
+/* 168 */         boolean inputadapter_isNull_2 = inputadapter_row_0.isNullAt(2);
+/* 169 */         double inputadapter_value_2 = inputadapter_isNull_2 ?
+/* 170 */         -1.0 : (inputadapter_row_0.getDouble(2));
+/* 171 */
+/* 172 */         hashAgg_doConsume_0(inputadapter_value_0, inputadapter_isNull_0, inputadapter_value_1, inputadapter_isNull_1, inputadapter_value_2, inputadapter_isNull_2);
+/* 173 */
+/* 174 */       } while(false);
+/* 175 */       // shouldStop check is eliminated
+/* 176 */     }
+/* 177 */
+/* 178 */     hashAgg_fastHashMapIter_0 = hashAgg_fastHashMap_0.rowIterator();
+/* 179 */     hashAgg_mapIter_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).finishAggregate(hashAgg_hashMap_0, hashAgg_sorter_0, ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* peakMemory */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[4] /* spillSize */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* avgHashProbe */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* numTasksFallBacked */));
+/* 180 */
+/* 181 */   }
+/* 182 */
+/* 183 */   private void hashAgg_doConsume_0(int hashAgg_expr_0_0, boolean hashAgg_exprIsNull_0_0, double hashAgg_expr_1_0, boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_2_0, boolean hashAgg_exprIsNull_2_0) throws java.io.IOException {
+/* 184 */     UnsafeRow hashAgg_unsafeRowAggBuffer_0 = null;
+/* 185 */     UnsafeRow hashAgg_fastAggBuffer_0 = null;
+/* 186 */
+/* 187 */     if (!hashAgg_exprIsNull_0_0) {
+/* 188 */       hashAgg_fastAggBuffer_0 = hashAgg_fastHashMap_0.findOrInsert(
+/* 189 */         hashAgg_expr_0_0);
+/* 190 */     }
+/* 191 */     // Cannot find the key in fast hash map, try regular hash map.
+/* 192 */     if (hashAgg_fastAggBuffer_0 == null) {
+/* 193 */       // generate grouping key
+/* 194 */       filter_mutableStateArray_0[3].reset();
+/* 195 */
+/* 196 */       filter_mutableStateArray_0[3].zeroOutNullBytes();
+/* 197 */
+/* 198 */       if (hashAgg_exprIsNull_0_0) {
+/* 199 */         filter_mutableStateArray_0[3].setNullAt(0);
+/* 200 */       } else {
+/* 201 */         filter_mutableStateArray_0[3].write(0, hashAgg_expr_0_0);
+/* 202 */       }
+/* 203 */       int hashAgg_unsafeRowKeyHash_0 = (filter_mutableStateArray_0[3].getRow()).hashCode();
+/* 204 */       if (true) {
+/* 205 */         // try to get the buffer from hash map
+/* 206 */         hashAgg_unsafeRowAggBuffer_0 =
+/* 207 */         hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow((filter_mutableStateArray_0[3].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 208 */       }
+/* 209 */       // Can't allocate buffer from the hash map. Spill the map and fallback to sort-based
+/* 210 */       // aggregation after processing all input rows.
+/* 211 */       if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 212 */         if (hashAgg_sorter_0 == null) {
+/* 213 */           hashAgg_sorter_0 = hashAgg_hashMap_0.destructAndCreateExternalSorter();
+/* 214 */         } else {
+/* 215 */           hashAgg_sorter_0.merge(hashAgg_hashMap_0.destructAndCreateExternalSorter());
+/* 216 */         }
+/* 217 */
+/* 218 */         // the hash map had be spilled, it should have enough memory now,
+/* 219 */         // try to allocate buffer again.
+/* 220 */         hashAgg_unsafeRowAggBuffer_0 = hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow(
+/* 221 */           (filter_mutableStateArray_0[3].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 222 */         if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 223 */           // failed to allocate the first page
+/* 224 */           throw new org.apache.spark.memory.SparkOutOfMemoryError("No enough memory for aggregation");
+/* 225 */         }
+/* 226 */       }
+/* 227 */
+/* 228 */     }
+/* 229 */
+/* 230 */     // Updates the proper row buffer
+/* 231 */     if (hashAgg_fastAggBuffer_0 != null) {
+/* 232 */       hashAgg_unsafeRowAggBuffer_0 = hashAgg_fastAggBuffer_0;
+/* 233 */     }
+/* 234 */
+/* 235 */     // common sub-expressions
+/* 236 */
+/* 237 */     // evaluate aggregate functions and update aggregation buffers
+/* 238 */     hashAgg_doAggregate_sum_0(hashAgg_exprIsNull_1_0, hashAgg_expr_1_0, hashAgg_expr_2_0, hashAgg_unsafeRowAggBuffer_0, hashAgg_exprIsNull_2_0);
+/* 239 */
+/* 240 */   }
+/* 241 */
+/* 242 */   private void hashAgg_doAggregate_sum_0(boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_1_0, double hashAgg_expr_2_0, org.apache.spark.sql.catalyst.InternalRow hashAgg_unsafeRowAggBuffer_0, boolean hashAgg_exprIsNull_2_0) throws java.io.IOException {
+/* 243 */     hashAgg_hashAgg_isNull_6_0 = true;
+/* 244 */     double hashAgg_value_7 = -1.0;
+/* 245 */     do {
+/* 246 */       boolean hashAgg_isNull_7 = true;
+/* 247 */       double hashAgg_value_8 = -1.0;
+/* 248 */       hashAgg_hashAgg_isNull_8_0 = true;
+/* 249 */       double hashAgg_value_9 = -1.0;
+/* 250 */       do {
+/* 251 */         boolean hashAgg_isNull_9 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 252 */         double hashAgg_value_10 = hashAgg_isNull_9 ?
+/* 253 */         -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 254 */         if (!hashAgg_isNull_9) {
+/* 255 */           hashAgg_hashAgg_isNull_8_0 = false;
+/* 256 */           hashAgg_value_9 = hashAgg_value_10;
+/* 257 */           continue;
+/* 258 */         }
+/* 259 */
+/* 260 */         if (!false) {
+/* 261 */           hashAgg_hashAgg_isNull_8_0 = false;
+/* 262 */           hashAgg_value_9 = 0.0D;
+/* 263 */           continue;
+/* 264 */         }
+/* 265 */
+/* 266 */       } while (false);
+/* 267 */       boolean hashAgg_isNull_11 = true;
+/* 268 */       double hashAgg_value_12 = -1.0;
+/* 269 */
+/* 270 */       if (!hashAgg_exprIsNull_1_0) {
+/* 271 */         boolean hashAgg_isNull_13 = true;
+/* 272 */         double hashAgg_value_14 = -1.0;
+/* 273 */
+/* 274 */         if (!hashAgg_exprIsNull_2_0) {
+/* 275 */           hashAgg_isNull_13 = false; // resultCode could change nullability.
+/* 276 */
+/* 277 */           hashAgg_value_14 = 1.0D - hashAgg_expr_2_0;
+/* 278 */
+/* 279 */         }
+/* 280 */         if (!hashAgg_isNull_13) {
+/* 281 */           hashAgg_isNull_11 = false; // resultCode could change nullability.
+/* 282 */
+/* 283 */           hashAgg_value_12 = hashAgg_expr_1_0 * hashAgg_value_14;
+/* 284 */
+/* 285 */         }
+/* 286 */
+/* 287 */       }
+/* 288 */       if (!hashAgg_isNull_11) {
+/* 289 */         hashAgg_isNull_7 = false; // resultCode could change nullability.
+/* 290 */
+/* 291 */         hashAgg_value_8 = hashAgg_value_9 + hashAgg_value_12;
+/* 292 */
+/* 293 */       }
+/* 294 */       if (!hashAgg_isNull_7) {
+/* 295 */         hashAgg_hashAgg_isNull_6_0 = false;
+/* 296 */         hashAgg_value_7 = hashAgg_value_8;
+/* 297 */         continue;
+/* 298 */       }
+/* 299 */
+/* 300 */       boolean hashAgg_isNull_16 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 301 */       double hashAgg_value_17 = hashAgg_isNull_16 ?
+/* 302 */       -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 303 */       if (!hashAgg_isNull_16) {
+/* 304 */         hashAgg_hashAgg_isNull_6_0 = false;
+/* 305 */         hashAgg_value_7 = hashAgg_value_17;
+/* 306 */         continue;
+/* 307 */       }
+/* 308 */
+/* 309 */     } while (false);
+/* 310 */
+/* 311 */     if (!hashAgg_hashAgg_isNull_6_0) {
+/* 312 */       hashAgg_unsafeRowAggBuffer_0.setDouble(0, hashAgg_value_7);
+/* 313 */     } else {
+/* 314 */       hashAgg_unsafeRowAggBuffer_0.setNullAt(0);
+/* 315 */     }
+/* 316 */   }
+/* 317 */
+/* 318 */   private void hashAgg_doAggregateWithKeysOutput_0(UnsafeRow hashAgg_keyTerm_0, UnsafeRow hashAgg_bufferTerm_0)
+/* 319 */   throws java.io.IOException {
+/* 320 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[8] /* numOutputRows */).add(1);
+/* 321 */
+/* 322 */     boolean hashAgg_isNull_17 = hashAgg_keyTerm_0.isNullAt(0);
+/* 323 */     int hashAgg_value_18 = hashAgg_isNull_17 ?
+/* 324 */     -1 : (hashAgg_keyTerm_0.getInt(0));
+/* 325 */     boolean hashAgg_isNull_18 = hashAgg_bufferTerm_0.isNullAt(0);
+/* 326 */     double hashAgg_value_19 = hashAgg_isNull_18 ?
+/* 327 */     -1.0 : (hashAgg_bufferTerm_0.getDouble(0));
+/* 328 */
+/* 329 */     filter_mutableStateArray_0[4].reset();
+/* 330 */
+/* 331 */     filter_mutableStateArray_0[4].zeroOutNullBytes();
+/* 332 */
+/* 333 */     if (hashAgg_isNull_17) {
+/* 334 */       filter_mutableStateArray_0[4].setNullAt(0);
+/* 335 */     } else {
+/* 336 */       filter_mutableStateArray_0[4].write(0, hashAgg_value_18);
+/* 337 */     }
+/* 338 */
+/* 339 */     if (hashAgg_isNull_18) {
+/* 340 */       filter_mutableStateArray_0[4].setNullAt(1);
+/* 341 */     } else {
+/* 342 */       filter_mutableStateArray_0[4].write(1, hashAgg_value_19);
+/* 343 */     }
+/* 344 */     append((filter_mutableStateArray_0[4].getRow()));
+/* 345 */
+/* 346 */   }
+/* 347 */
+/* 348 */   protected void processNext() throws java.io.IOException {
+/* 349 */     if (!hashAgg_initAgg_0) {
+/* 350 */       hashAgg_initAgg_0 = true;
+/* 351 */       hashAgg_fastHashMap_0 = new hashAgg_FastHashMap_0(((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getTaskContext().taskMemoryManager(), ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getEmptyAggregationBuffer());
+/* 352 */
+/* 353 */       ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getTaskContext().addTaskCompletionListener(
+/* 354 */         new org.apache.spark.util.TaskCompletionListener() {
+/* 355 */           @Override
+/* 356 */           public void onTaskCompletion(org.apache.spark.TaskContext context) {
+/* 357 */             hashAgg_fastHashMap_0.close();
+/* 358 */           }
+/* 359 */         });
+/* 360 */
+/* 361 */       hashAgg_hashMap_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).createHashMap();
+/* 362 */       long wholestagecodegen_beforeAgg_0 = System.nanoTime();
+/* 363 */       hashAgg_doAggregateWithKeys_0();
+/* 364 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[9] /* aggTime */).add((System.nanoTime() - wholestagecodegen_beforeAgg_0) / 1000000);
+/* 365 */     }
+/* 366 */     // output the result
+/* 367 */
+/* 368 */     while ( hashAgg_fastHashMapIter_0.next()) {
+/* 369 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_fastHashMapIter_0.getKey();
+/* 370 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_fastHashMapIter_0.getValue();
+/* 371 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 372 */
+/* 373 */       if (shouldStop()) return;
+/* 374 */     }
+/* 375 */     hashAgg_fastHashMap_0.close();
+/* 376 */
+/* 377 */     while ( hashAgg_mapIter_0.next()) {
+/* 378 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_mapIter_0.getKey();
+/* 379 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_mapIter_0.getValue();
+/* 380 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 381 */       if (shouldStop()) return;
+/* 382 */     }
+/* 383 */     hashAgg_mapIter_0.close();
+/* 384 */     if (hashAgg_sorter_0 == null) {
+/* 385 */       hashAgg_hashMap_0.free();
+/* 386 */     }
+/* 387 */   }
+/* 388 */
+/* 389 */ }
+
+== Subtree 3 / 6 (maxMethodCodeSize:196; maxConstantPoolSize:254(0.39% used); numInnerClasses:0) ==
+*(2) HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
++- *(2) HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+   +- AQEShuffleRead coalesced
+      +- ShuffleQueryStage 0
+         +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=8167]
+            +- *(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+               +- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+                  +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                     +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage2(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=2
+/* 006 */ final class GeneratedIteratorForCodegenStage2 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private boolean hashAgg_initAgg_0;
+/* 010 */   private boolean hashAgg_bufIsNull_0;
+/* 011 */   private double hashAgg_bufValue_0;
+/* 012 */   private boolean hashAgg_initAgg_1;
+/* 013 */   private org.apache.spark.unsafe.KVIterator hashAgg_mapIter_0;
+/* 014 */   private org.apache.spark.sql.execution.UnsafeFixedWidthAggregationMap hashAgg_hashMap_0;
+/* 015 */   private org.apache.spark.sql.execution.UnsafeKVExternalSorter hashAgg_sorter_0;
+/* 016 */   private scala.collection.Iterator inputadapter_input_0;
+/* 017 */   private boolean hashAgg_hashAgg_isNull_3_0;
+/* 018 */   private boolean hashAgg_hashAgg_isNull_5_0;
+/* 019 */   private boolean hashAgg_hashAgg_isNull_16_0;
+/* 020 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] hashAgg_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[4];
+/* 021 */
+/* 022 */   public GeneratedIteratorForCodegenStage2(Object[] references) {
+/* 023 */     this.references = references;
+/* 024 */   }
+/* 025 */
+/* 026 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 027 */     partitionIndex = index;
+/* 028 */     this.inputs = inputs;
+/* 029 */
+/* 030 */     inputadapter_input_0 = inputs[0];
+/* 031 */     hashAgg_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 032 */     hashAgg_mutableStateArray_0[1] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 033 */     hashAgg_mutableStateArray_0[2] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 034 */     hashAgg_mutableStateArray_0[3] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 035 */
+/* 036 */   }
+/* 037 */
+/* 038 */   private void hashAgg_doAggregateWithoutKey_0() throws java.io.IOException {
+/* 039 */     // initialize aggregation buffer
+/* 040 */     hashAgg_bufIsNull_0 = true;
+/* 041 */     hashAgg_bufValue_0 = -1.0;
+/* 042 */
+/* 043 */     if (!hashAgg_initAgg_1) {
+/* 044 */       hashAgg_initAgg_1 = true;
+/* 045 */
+/* 046 */       hashAgg_hashMap_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).createHashMap();
+/* 047 */       long hashAgg_beforeAgg_0 = System.nanoTime();
+/* 048 */       hashAgg_doAggregateWithKeys_0();
+/* 049 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* aggTime */).add((System.nanoTime() - hashAgg_beforeAgg_0) / 1000000);
+/* 050 */     }
+/* 051 */     // output the result
+/* 052 */
+/* 053 */     while ( hashAgg_mapIter_0.next()) {
+/* 054 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_mapIter_0.getKey();
+/* 055 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_mapIter_0.getValue();
+/* 056 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 057 */       if (shouldStop()) return;
+/* 058 */     }
+/* 059 */     hashAgg_mapIter_0.close();
+/* 060 */     if (hashAgg_sorter_0 == null) {
+/* 061 */       hashAgg_hashMap_0.free();
+/* 062 */     }
+/* 063 */
+/* 064 */   }
+/* 065 */
+/* 066 */   private void hashAgg_doConsume_1(double hashAgg_expr_0_1, boolean hashAgg_exprIsNull_0_1) throws java.io.IOException {
+/* 067 */     // do aggregate
+/* 068 */     // common sub-expressions
+/* 069 */
+/* 070 */     // evaluate aggregate functions and update aggregation buffers
+/* 071 */
+/* 072 */     hashAgg_hashAgg_isNull_16_0 = true;
+/* 073 */     double hashAgg_value_16 = -1.0;
+/* 074 */
+/* 075 */     if (!hashAgg_bufIsNull_0 && (hashAgg_hashAgg_isNull_16_0 ||
+/* 076 */         (org.apache.spark.sql.catalyst.util.SQLOrderingUtil.compareDoubles(hashAgg_bufValue_0, hashAgg_value_16)) > 0)) {
+/* 077 */       hashAgg_hashAgg_isNull_16_0 = false;
+/* 078 */       hashAgg_value_16 = hashAgg_bufValue_0;
+/* 079 */     }
+/* 080 */
+/* 081 */     if (!hashAgg_exprIsNull_0_1 && (hashAgg_hashAgg_isNull_16_0 ||
+/* 082 */         (org.apache.spark.sql.catalyst.util.SQLOrderingUtil.compareDoubles(hashAgg_expr_0_1, hashAgg_value_16)) > 0)) {
+/* 083 */       hashAgg_hashAgg_isNull_16_0 = false;
+/* 084 */       hashAgg_value_16 = hashAgg_expr_0_1;
+/* 085 */     }
+/* 086 */
+/* 087 */     hashAgg_bufIsNull_0 = hashAgg_hashAgg_isNull_16_0;
+/* 088 */     hashAgg_bufValue_0 = hashAgg_value_16;
+/* 089 */
+/* 090 */   }
+/* 091 */
+/* 092 */   private void hashAgg_doAggregateWithKeys_0() throws java.io.IOException {
+/* 093 */     while ( inputadapter_input_0.hasNext()) {
+/* 094 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 095 */
+/* 096 */       boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 097 */       int inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 098 */       -1 : (inputadapter_row_0.getInt(0));
+/* 099 */       boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
+/* 100 */       double inputadapter_value_1 = inputadapter_isNull_1 ?
+/* 101 */       -1.0 : (inputadapter_row_0.getDouble(1));
+/* 102 */
+/* 103 */       hashAgg_doConsume_0(inputadapter_row_0, inputadapter_value_0, inputadapter_isNull_0, inputadapter_value_1, inputadapter_isNull_1);
+/* 104 */       // shouldStop check is eliminated
+/* 105 */     }
+/* 106 */
+/* 107 */     hashAgg_mapIter_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).finishAggregate(hashAgg_hashMap_0, hashAgg_sorter_0, ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* avgHashProbe */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[4] /* numTasksFallBacked */));
+/* 108 */   }
+/* 109 */
+/* 110 */   private void hashAgg_doConsume_0(InternalRow inputadapter_row_0, int hashAgg_expr_0_0, boolean hashAgg_exprIsNull_0_0, double hashAgg_expr_1_0, boolean hashAgg_exprIsNull_1_0) throws java.io.IOException {
+/* 111 */     UnsafeRow hashAgg_unsafeRowAggBuffer_0 = null;
+/* 112 */
+/* 113 */     // generate grouping key
+/* 114 */     hashAgg_mutableStateArray_0[0].reset();
+/* 115 */
+/* 116 */     hashAgg_mutableStateArray_0[0].zeroOutNullBytes();
+/* 117 */
+/* 118 */     if (hashAgg_exprIsNull_0_0) {
+/* 119 */       hashAgg_mutableStateArray_0[0].setNullAt(0);
+/* 120 */     } else {
+/* 121 */       hashAgg_mutableStateArray_0[0].write(0, hashAgg_expr_0_0);
+/* 122 */     }
+/* 123 */     int hashAgg_unsafeRowKeyHash_0 = (hashAgg_mutableStateArray_0[0].getRow()).hashCode();
+/* 124 */     if (true) {
+/* 125 */       // try to get the buffer from hash map
+/* 126 */       hashAgg_unsafeRowAggBuffer_0 =
+/* 127 */       hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow((hashAgg_mutableStateArray_0[0].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 128 */     }
+/* 129 */     // Can't allocate buffer from the hash map. Spill the map and fallback to sort-based
+/* 130 */     // aggregation after processing all input rows.
+/* 131 */     if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 132 */       if (hashAgg_sorter_0 == null) {
+/* 133 */         hashAgg_sorter_0 = hashAgg_hashMap_0.destructAndCreateExternalSorter();
+/* 134 */       } else {
+/* 135 */         hashAgg_sorter_0.merge(hashAgg_hashMap_0.destructAndCreateExternalSorter());
+/* 136 */       }
+/* 137 */
+/* 138 */       // the hash map had be spilled, it should have enough memory now,
+/* 139 */       // try to allocate buffer again.
+/* 140 */       hashAgg_unsafeRowAggBuffer_0 = hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow(
+/* 141 */         (hashAgg_mutableStateArray_0[0].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 142 */       if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 143 */         // failed to allocate the first page
+/* 144 */         throw new org.apache.spark.memory.SparkOutOfMemoryError("No enough memory for aggregation");
+/* 145 */       }
+/* 146 */     }
+/* 147 */
+/* 148 */     // common sub-expressions
+/* 149 */
+/* 150 */     // evaluate aggregate functions and update aggregation buffers
+/* 151 */     hashAgg_doAggregate_sum_0(hashAgg_unsafeRowAggBuffer_0, hashAgg_exprIsNull_1_0, hashAgg_expr_1_0);
+/* 152 */
+/* 153 */   }
+/* 154 */
+/* 155 */   private void hashAgg_doAggregate_sum_0(org.apache.spark.sql.catalyst.InternalRow hashAgg_unsafeRowAggBuffer_0, boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_1_0) throws java.io.IOException {
+/* 156 */     hashAgg_hashAgg_isNull_3_0 = true;
+/* 157 */     double hashAgg_value_3 = -1.0;
+/* 158 */     do {
+/* 159 */       boolean hashAgg_isNull_4 = true;
+/* 160 */       double hashAgg_value_4 = -1.0;
+/* 161 */       hashAgg_hashAgg_isNull_5_0 = true;
+/* 162 */       double hashAgg_value_5 = -1.0;
+/* 163 */       do {
+/* 164 */         boolean hashAgg_isNull_6 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 165 */         double hashAgg_value_6 = hashAgg_isNull_6 ?
+/* 166 */         -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 167 */         if (!hashAgg_isNull_6) {
+/* 168 */           hashAgg_hashAgg_isNull_5_0 = false;
+/* 169 */           hashAgg_value_5 = hashAgg_value_6;
+/* 170 */           continue;
+/* 171 */         }
+/* 172 */
+/* 173 */         if (!false) {
+/* 174 */           hashAgg_hashAgg_isNull_5_0 = false;
+/* 175 */           hashAgg_value_5 = 0.0D;
+/* 176 */           continue;
+/* 177 */         }
+/* 178 */
+/* 179 */       } while (false);
+/* 180 */
+/* 181 */       if (!hashAgg_exprIsNull_1_0) {
+/* 182 */         hashAgg_isNull_4 = false; // resultCode could change nullability.
+/* 183 */
+/* 184 */         hashAgg_value_4 = hashAgg_value_5 + hashAgg_expr_1_0;
+/* 185 */
+/* 186 */       }
+/* 187 */       if (!hashAgg_isNull_4) {
+/* 188 */         hashAgg_hashAgg_isNull_3_0 = false;
+/* 189 */         hashAgg_value_3 = hashAgg_value_4;
+/* 190 */         continue;
+/* 191 */       }
+/* 192 */
+/* 193 */       boolean hashAgg_isNull_9 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 194 */       double hashAgg_value_9 = hashAgg_isNull_9 ?
+/* 195 */       -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 196 */       if (!hashAgg_isNull_9) {
+/* 197 */         hashAgg_hashAgg_isNull_3_0 = false;
+/* 198 */         hashAgg_value_3 = hashAgg_value_9;
+/* 199 */         continue;
+/* 200 */       }
+/* 201 */
+/* 202 */     } while (false);
+/* 203 */
+/* 204 */     if (!hashAgg_hashAgg_isNull_3_0) {
+/* 205 */       hashAgg_unsafeRowAggBuffer_0.setDouble(0, hashAgg_value_3);
+/* 206 */     } else {
+/* 207 */       hashAgg_unsafeRowAggBuffer_0.setNullAt(0);
+/* 208 */     }
+/* 209 */   }
+/* 210 */
+/* 211 */   private void hashAgg_doAggregateWithKeysOutput_0(UnsafeRow hashAgg_keyTerm_0, UnsafeRow hashAgg_bufferTerm_0)
+/* 212 */   throws java.io.IOException {
+/* 213 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* numOutputRows */).add(1);
+/* 214 */
+/* 215 */     boolean hashAgg_isNull_10 = hashAgg_keyTerm_0.isNullAt(0);
+/* 216 */     int hashAgg_value_10 = hashAgg_isNull_10 ?
+/* 217 */     -1 : (hashAgg_keyTerm_0.getInt(0));
+/* 218 */     boolean hashAgg_isNull_11 = hashAgg_bufferTerm_0.isNullAt(0);
+/* 219 */     double hashAgg_value_11 = hashAgg_isNull_11 ?
+/* 220 */     -1.0 : (hashAgg_bufferTerm_0.getDouble(0));
+/* 221 */
+/* 222 */     hashAgg_doConsume_1(hashAgg_value_11, hashAgg_isNull_11);
+/* 223 */
+/* 224 */   }
+/* 225 */
+/* 226 */   protected void processNext() throws java.io.IOException {
+/* 227 */     while (!hashAgg_initAgg_0) {
+/* 228 */       hashAgg_initAgg_0 = true;
+/* 229 */
+/* 230 */       long hashAgg_beforeAgg_1 = System.nanoTime();
+/* 231 */       hashAgg_doAggregateWithoutKey_0();
+/* 232 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[8] /* aggTime */).add((System.nanoTime() - hashAgg_beforeAgg_1) / 1000000);
+/* 233 */
+/* 234 */       // output the result
+/* 235 */
+/* 236 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[7] /* numOutputRows */).add(1);
+/* 237 */       hashAgg_mutableStateArray_0[3].reset();
+/* 238 */
+/* 239 */       hashAgg_mutableStateArray_0[3].zeroOutNullBytes();
+/* 240 */
+/* 241 */       if (hashAgg_bufIsNull_0) {
+/* 242 */         hashAgg_mutableStateArray_0[3].setNullAt(0);
+/* 243 */       } else {
+/* 244 */         hashAgg_mutableStateArray_0[3].write(0, hashAgg_bufValue_0);
+/* 245 */       }
+/* 246 */       append((hashAgg_mutableStateArray_0[3].getRow()));
+/* 247 */     }
+/* 248 */   }
+/* 249 */
+/* 250 */ }
+
+== Subtree 4 / 6 (maxMethodCodeSize:352; maxConstantPoolSize:279(0.43% used); numInnerClasses:2) ==
+*(2) HashAggregate(keys=[suppkey#19], functions=[partial_sum((extendedprice#22 * (1.0 - discount#23)))], output=[suppkey#19, sum#983])
++- *(2) Project [suppkey#19, extendedprice#22, discount#23]
+   +- *(2) Filter (((isnotnull(shipdate#27) AND (shipdate#27 >= 1996-01-01)) AND (shipdate#27 < 1996-04-01)) AND isnotnull(suppkey#19))
+      +- FileScan csv [suppkey#19,extendedprice#22,discount#23,shipdate#27] Batched: false, DataFilters: [isnotnull(shipdate#27), (shipdate#27 >= 1996-01-01), (shipdate#27 < 1996-04-01), isnotnull(suppk..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01), IsN..., ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage2(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=2
+/* 006 */ final class GeneratedIteratorForCodegenStage2 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private boolean hashAgg_initAgg_0;
+/* 010 */   private boolean hashAgg_bufIsNull_0;
+/* 011 */   private double hashAgg_bufValue_0;
+/* 012 */   private hashAgg_FastHashMap_0 hashAgg_fastHashMap_0;
+/* 013 */   private org.apache.spark.unsafe.KVIterator<UnsafeRow, UnsafeRow> hashAgg_fastHashMapIter_0;
+/* 014 */   private org.apache.spark.unsafe.KVIterator hashAgg_mapIter_0;
+/* 015 */   private org.apache.spark.sql.execution.UnsafeFixedWidthAggregationMap hashAgg_hashMap_0;
+/* 016 */   private org.apache.spark.sql.execution.UnsafeKVExternalSorter hashAgg_sorter_0;
+/* 017 */   private scala.collection.Iterator inputadapter_input_0;
+/* 018 */   private boolean hashAgg_hashAgg_isNull_6_0;
+/* 019 */   private boolean hashAgg_hashAgg_isNull_8_0;
+/* 020 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] filter_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[5];
+/* 021 */
+/* 022 */   public GeneratedIteratorForCodegenStage2(Object[] references) {
+/* 023 */     this.references = references;
+/* 024 */   }
+/* 025 */
+/* 026 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 027 */     partitionIndex = index;
+/* 028 */     this.inputs = inputs;
+/* 029 */
+/* 030 */     inputadapter_input_0 = inputs[0];
+/* 031 */     filter_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(4, 0);
+/* 032 */     filter_mutableStateArray_0[1] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(3, 0);
+/* 033 */     filter_mutableStateArray_0[2] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(3, 0);
+/* 034 */     filter_mutableStateArray_0[3] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 035 */     filter_mutableStateArray_0[4] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(2, 0);
+/* 036 */
+/* 037 */   }
+/* 038 */
+/* 039 */   public class hashAgg_FastHashMap_0 {
+/* 040 */     private org.apache.spark.sql.catalyst.expressions.RowBasedKeyValueBatch batch;
+/* 041 */     private int[] buckets;
+/* 042 */     private int capacity = 1 << 16;
+/* 043 */     private double loadFactor = 0.5;
+/* 044 */     private int numBuckets = (int) (capacity / loadFactor);
+/* 045 */     private int maxSteps = 2;
+/* 046 */     private int numRows = 0;
+/* 047 */     private Object emptyVBase;
+/* 048 */     private long emptyVOff;
+/* 049 */     private int emptyVLen;
+/* 050 */     private boolean isBatchFull = false;
+/* 051 */     private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter agg_rowWriter;
+/* 052 */
+/* 053 */     public hashAgg_FastHashMap_0(
+/* 054 */       org.apache.spark.memory.TaskMemoryManager taskMemoryManager,
+/* 055 */       InternalRow emptyAggregationBuffer) {
+/* 056 */       batch = org.apache.spark.sql.catalyst.expressions.RowBasedKeyValueBatch
+/* 057 */       .allocate(((org.apache.spark.sql.types.StructType) references[1] /* keySchemaTerm */), ((org.apache.spark.sql.types.StructType) references[2] /* valueSchemaTerm */), taskMemoryManager, capacity);
+/* 058 */
+/* 059 */       final UnsafeProjection valueProjection = UnsafeProjection.create(((org.apache.spark.sql.types.StructType) references[2] /* valueSchemaTerm */));
+/* 060 */       final byte[] emptyBuffer = valueProjection.apply(emptyAggregationBuffer).getBytes();
+/* 061 */
+/* 062 */       emptyVBase = emptyBuffer;
+/* 063 */       emptyVOff = Platform.BYTE_ARRAY_OFFSET;
+/* 064 */       emptyVLen = emptyBuffer.length;
+/* 065 */
+/* 066 */       agg_rowWriter = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(
+/* 067 */         1, 0);
+/* 068 */
+/* 069 */       buckets = new int[numBuckets];
+/* 070 */       java.util.Arrays.fill(buckets, -1);
+/* 071 */     }
+/* 072 */
+/* 073 */     public org.apache.spark.sql.catalyst.expressions.UnsafeRow findOrInsert(int hashAgg_key_0) {
+/* 074 */       long h = hash(hashAgg_key_0);
+/* 075 */       int step = 0;
+/* 076 */       int idx = (int) h & (numBuckets - 1);
+/* 077 */       while (step < maxSteps) {
+/* 078 */         // Return bucket index if it's either an empty slot or already contains the key
+/* 079 */         if (buckets[idx] == -1) {
+/* 080 */           if (numRows < capacity && !isBatchFull) {
+/* 081 */             agg_rowWriter.reset();
+/* 082 */             agg_rowWriter.zeroOutNullBytes();
+/* 083 */             agg_rowWriter.write(0, hashAgg_key_0);
+/* 084 */             org.apache.spark.sql.catalyst.expressions.UnsafeRow agg_result
+/* 085 */             = agg_rowWriter.getRow();
+/* 086 */             Object kbase = agg_result.getBaseObject();
+/* 087 */             long koff = agg_result.getBaseOffset();
+/* 088 */             int klen = agg_result.getSizeInBytes();
+/* 089 */
+/* 090 */             UnsafeRow vRow
+/* 091 */             = batch.appendRow(kbase, koff, klen, emptyVBase, emptyVOff, emptyVLen);
+/* 092 */             if (vRow == null) {
+/* 093 */               isBatchFull = true;
+/* 094 */             } else {
+/* 095 */               buckets[idx] = numRows++;
+/* 096 */             }
+/* 097 */             return vRow;
+/* 098 */           } else {
+/* 099 */             // No more space
+/* 100 */             return null;
+/* 101 */           }
+/* 102 */         } else if (equals(idx, hashAgg_key_0)) {
+/* 103 */           return batch.getValueRow(buckets[idx]);
+/* 104 */         }
+/* 105 */         idx = (idx + 1) & (numBuckets - 1);
+/* 106 */         step++;
+/* 107 */       }
+/* 108 */       // Didn't find it
+/* 109 */       return null;
+/* 110 */     }
+/* 111 */
+/* 112 */     private boolean equals(int idx, int hashAgg_key_0) {
+/* 113 */       UnsafeRow row = batch.getKeyRow(buckets[idx]);
+/* 114 */       return (row.getInt(0) == hashAgg_key_0);
+/* 115 */     }
+/* 116 */
+/* 117 */     private long hash(int hashAgg_key_0) {
+/* 118 */       long hashAgg_hash_0 = 0;
+/* 119 */
+/* 120 */       int hashAgg_result_0 = hashAgg_key_0;
+/* 121 */       hashAgg_hash_0 = (hashAgg_hash_0 ^ (0x9e3779b9)) + hashAgg_result_0 + (hashAgg_hash_0 << 6) + (hashAgg_hash_0 >>> 2);
+/* 122 */
+/* 123 */       return hashAgg_hash_0;
+/* 124 */     }
+/* 125 */
+/* 126 */     public org.apache.spark.unsafe.KVIterator<UnsafeRow, UnsafeRow> rowIterator() {
+/* 127 */       return batch.rowIterator();
+/* 128 */     }
+/* 129 */
+/* 130 */     public void close() {
+/* 131 */       batch.close();
+/* 132 */     }
+/* 133 */
+/* 134 */   }
+/* 135 */
+/* 136 */   private void hashAgg_doAggregateWithKeys_0() throws java.io.IOException {
+/* 137 */     while ( inputadapter_input_0.hasNext()) {
+/* 138 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 139 */
+/* 140 */       do {
+/* 141 */         boolean inputadapter_isNull_3 = inputadapter_row_0.isNullAt(3);
+/* 142 */         int inputadapter_value_3 = inputadapter_isNull_3 ?
+/* 143 */         -1 : (inputadapter_row_0.getInt(3));
+/* 144 */
+/* 145 */         boolean filter_value_2 = !inputadapter_isNull_3;
+/* 146 */         if (!filter_value_2) continue;
+/* 147 */
+/* 148 */         boolean filter_value_3 = false;
+/* 149 */         filter_value_3 = inputadapter_value_3 >= 9496;
+/* 150 */         if (!filter_value_3) continue;
+/* 151 */         boolean filter_value_8 = !inputadapter_isNull_3;
+/* 152 */         if (!filter_value_8) continue;
+/* 153 */
+/* 154 */         boolean filter_value_9 = false;
+/* 155 */         filter_value_9 = inputadapter_value_3 < 9587;
+/* 156 */         if (!filter_value_9) continue;
+/* 157 */
+/* 158 */         boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 159 */         int inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 160 */         -1 : (inputadapter_row_0.getInt(0));
+/* 161 */
+/* 162 */         boolean filter_value_14 = !inputadapter_isNull_0;
+/* 163 */         if (!filter_value_14) continue;
+/* 164 */
+/* 165 */         ((org.apache.spark.sql.execution.metric.SQLMetric) references[7] /* numOutputRows */).add(1);
+/* 166 */
+/* 167 */         // common sub-expressions
+/* 168 */
+/* 169 */         boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
+/* 170 */         double inputadapter_value_1 = inputadapter_isNull_1 ?
+/* 171 */         -1.0 : (inputadapter_row_0.getDouble(1));
+/* 172 */         boolean inputadapter_isNull_2 = inputadapter_row_0.isNullAt(2);
+/* 173 */         double inputadapter_value_2 = inputadapter_isNull_2 ?
+/* 174 */         -1.0 : (inputadapter_row_0.getDouble(2));
+/* 175 */
+/* 176 */         hashAgg_doConsume_0(inputadapter_value_0, false, inputadapter_value_1, inputadapter_isNull_1, inputadapter_value_2, inputadapter_isNull_2);
+/* 177 */
+/* 178 */       } while(false);
+/* 179 */       // shouldStop check is eliminated
+/* 180 */     }
+/* 181 */
+/* 182 */     hashAgg_fastHashMapIter_0 = hashAgg_fastHashMap_0.rowIterator();
+/* 183 */     hashAgg_mapIter_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).finishAggregate(hashAgg_hashMap_0, hashAgg_sorter_0, ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* peakMemory */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[4] /* spillSize */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* avgHashProbe */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* numTasksFallBacked */));
+/* 184 */
+/* 185 */   }
+/* 186 */
+/* 187 */   private void hashAgg_doConsume_0(int hashAgg_expr_0_0, boolean hashAgg_exprIsNull_0_0, double hashAgg_expr_1_0, boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_2_0, boolean hashAgg_exprIsNull_2_0) throws java.io.IOException {
+/* 188 */     UnsafeRow hashAgg_unsafeRowAggBuffer_0 = null;
+/* 189 */     UnsafeRow hashAgg_fastAggBuffer_0 = null;
+/* 190 */
+/* 191 */     if (!hashAgg_exprIsNull_0_0) {
+/* 192 */       hashAgg_fastAggBuffer_0 = hashAgg_fastHashMap_0.findOrInsert(
+/* 193 */         hashAgg_expr_0_0);
+/* 194 */     }
+/* 195 */     // Cannot find the key in fast hash map, try regular hash map.
+/* 196 */     if (hashAgg_fastAggBuffer_0 == null) {
+/* 197 */       // generate grouping key
+/* 198 */       filter_mutableStateArray_0[3].reset();
+/* 199 */
+/* 200 */       filter_mutableStateArray_0[3].zeroOutNullBytes();
+/* 201 */
+/* 202 */       if (hashAgg_exprIsNull_0_0) {
+/* 203 */         filter_mutableStateArray_0[3].setNullAt(0);
+/* 204 */       } else {
+/* 205 */         filter_mutableStateArray_0[3].write(0, hashAgg_expr_0_0);
+/* 206 */       }
+/* 207 */       int hashAgg_unsafeRowKeyHash_0 = (filter_mutableStateArray_0[3].getRow()).hashCode();
+/* 208 */       if (true) {
+/* 209 */         // try to get the buffer from hash map
+/* 210 */         hashAgg_unsafeRowAggBuffer_0 =
+/* 211 */         hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow((filter_mutableStateArray_0[3].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 212 */       }
+/* 213 */       // Can't allocate buffer from the hash map. Spill the map and fallback to sort-based
+/* 214 */       // aggregation after processing all input rows.
+/* 215 */       if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 216 */         if (hashAgg_sorter_0 == null) {
+/* 217 */           hashAgg_sorter_0 = hashAgg_hashMap_0.destructAndCreateExternalSorter();
+/* 218 */         } else {
+/* 219 */           hashAgg_sorter_0.merge(hashAgg_hashMap_0.destructAndCreateExternalSorter());
+/* 220 */         }
+/* 221 */
+/* 222 */         // the hash map had be spilled, it should have enough memory now,
+/* 223 */         // try to allocate buffer again.
+/* 224 */         hashAgg_unsafeRowAggBuffer_0 = hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow(
+/* 225 */           (filter_mutableStateArray_0[3].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 226 */         if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 227 */           // failed to allocate the first page
+/* 228 */           throw new org.apache.spark.memory.SparkOutOfMemoryError("No enough memory for aggregation");
+/* 229 */         }
+/* 230 */       }
+/* 231 */
+/* 232 */     }
+/* 233 */
+/* 234 */     // Updates the proper row buffer
+/* 235 */     if (hashAgg_fastAggBuffer_0 != null) {
+/* 236 */       hashAgg_unsafeRowAggBuffer_0 = hashAgg_fastAggBuffer_0;
+/* 237 */     }
+/* 238 */
+/* 239 */     // common sub-expressions
+/* 240 */
+/* 241 */     // evaluate aggregate functions and update aggregation buffers
+/* 242 */     hashAgg_doAggregate_sum_0(hashAgg_exprIsNull_1_0, hashAgg_expr_1_0, hashAgg_expr_2_0, hashAgg_unsafeRowAggBuffer_0, hashAgg_exprIsNull_2_0);
+/* 243 */
+/* 244 */   }
+/* 245 */
+/* 246 */   private void hashAgg_doAggregate_sum_0(boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_1_0, double hashAgg_expr_2_0, org.apache.spark.sql.catalyst.InternalRow hashAgg_unsafeRowAggBuffer_0, boolean hashAgg_exprIsNull_2_0) throws java.io.IOException {
+/* 247 */     hashAgg_hashAgg_isNull_6_0 = true;
+/* 248 */     double hashAgg_value_7 = -1.0;
+/* 249 */     do {
+/* 250 */       boolean hashAgg_isNull_7 = true;
+/* 251 */       double hashAgg_value_8 = -1.0;
+/* 252 */       hashAgg_hashAgg_isNull_8_0 = true;
+/* 253 */       double hashAgg_value_9 = -1.0;
+/* 254 */       do {
+/* 255 */         boolean hashAgg_isNull_9 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 256 */         double hashAgg_value_10 = hashAgg_isNull_9 ?
+/* 257 */         -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 258 */         if (!hashAgg_isNull_9) {
+/* 259 */           hashAgg_hashAgg_isNull_8_0 = false;
+/* 260 */           hashAgg_value_9 = hashAgg_value_10;
+/* 261 */           continue;
+/* 262 */         }
+/* 263 */
+/* 264 */         if (!false) {
+/* 265 */           hashAgg_hashAgg_isNull_8_0 = false;
+/* 266 */           hashAgg_value_9 = 0.0D;
+/* 267 */           continue;
+/* 268 */         }
+/* 269 */
+/* 270 */       } while (false);
+/* 271 */       boolean hashAgg_isNull_11 = true;
+/* 272 */       double hashAgg_value_12 = -1.0;
+/* 273 */
+/* 274 */       if (!hashAgg_exprIsNull_1_0) {
+/* 275 */         boolean hashAgg_isNull_13 = true;
+/* 276 */         double hashAgg_value_14 = -1.0;
+/* 277 */
+/* 278 */         if (!hashAgg_exprIsNull_2_0) {
+/* 279 */           hashAgg_isNull_13 = false; // resultCode could change nullability.
+/* 280 */
+/* 281 */           hashAgg_value_14 = 1.0D - hashAgg_expr_2_0;
+/* 282 */
+/* 283 */         }
+/* 284 */         if (!hashAgg_isNull_13) {
+/* 285 */           hashAgg_isNull_11 = false; // resultCode could change nullability.
+/* 286 */
+/* 287 */           hashAgg_value_12 = hashAgg_expr_1_0 * hashAgg_value_14;
+/* 288 */
+/* 289 */         }
+/* 290 */
+/* 291 */       }
+/* 292 */       if (!hashAgg_isNull_11) {
+/* 293 */         hashAgg_isNull_7 = false; // resultCode could change nullability.
+/* 294 */
+/* 295 */         hashAgg_value_8 = hashAgg_value_9 + hashAgg_value_12;
+/* 296 */
+/* 297 */       }
+/* 298 */       if (!hashAgg_isNull_7) {
+/* 299 */         hashAgg_hashAgg_isNull_6_0 = false;
+/* 300 */         hashAgg_value_7 = hashAgg_value_8;
+/* 301 */         continue;
+/* 302 */       }
+/* 303 */
+/* 304 */       boolean hashAgg_isNull_16 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 305 */       double hashAgg_value_17 = hashAgg_isNull_16 ?
+/* 306 */       -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 307 */       if (!hashAgg_isNull_16) {
+/* 308 */         hashAgg_hashAgg_isNull_6_0 = false;
+/* 309 */         hashAgg_value_7 = hashAgg_value_17;
+/* 310 */         continue;
+/* 311 */       }
+/* 312 */
+/* 313 */     } while (false);
+/* 314 */
+/* 315 */     if (!hashAgg_hashAgg_isNull_6_0) {
+/* 316 */       hashAgg_unsafeRowAggBuffer_0.setDouble(0, hashAgg_value_7);
+/* 317 */     } else {
+/* 318 */       hashAgg_unsafeRowAggBuffer_0.setNullAt(0);
+/* 319 */     }
+/* 320 */   }
+/* 321 */
+/* 322 */   private void hashAgg_doAggregateWithKeysOutput_0(UnsafeRow hashAgg_keyTerm_0, UnsafeRow hashAgg_bufferTerm_0)
+/* 323 */   throws java.io.IOException {
+/* 324 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[8] /* numOutputRows */).add(1);
+/* 325 */
+/* 326 */     boolean hashAgg_isNull_17 = hashAgg_keyTerm_0.isNullAt(0);
+/* 327 */     int hashAgg_value_18 = hashAgg_isNull_17 ?
+/* 328 */     -1 : (hashAgg_keyTerm_0.getInt(0));
+/* 329 */     boolean hashAgg_isNull_18 = hashAgg_bufferTerm_0.isNullAt(0);
+/* 330 */     double hashAgg_value_19 = hashAgg_isNull_18 ?
+/* 331 */     -1.0 : (hashAgg_bufferTerm_0.getDouble(0));
+/* 332 */
+/* 333 */     filter_mutableStateArray_0[4].reset();
+/* 334 */
+/* 335 */     filter_mutableStateArray_0[4].zeroOutNullBytes();
+/* 336 */
+/* 337 */     if (hashAgg_isNull_17) {
+/* 338 */       filter_mutableStateArray_0[4].setNullAt(0);
+/* 339 */     } else {
+/* 340 */       filter_mutableStateArray_0[4].write(0, hashAgg_value_18);
+/* 341 */     }
+/* 342 */
+/* 343 */     if (hashAgg_isNull_18) {
+/* 344 */       filter_mutableStateArray_0[4].setNullAt(1);
+/* 345 */     } else {
+/* 346 */       filter_mutableStateArray_0[4].write(1, hashAgg_value_19);
+/* 347 */     }
+/* 348 */     append((filter_mutableStateArray_0[4].getRow()));
+/* 349 */
+/* 350 */   }
+/* 351 */
+/* 352 */   protected void processNext() throws java.io.IOException {
+/* 353 */     if (!hashAgg_initAgg_0) {
+/* 354 */       hashAgg_initAgg_0 = true;
+/* 355 */       hashAgg_fastHashMap_0 = new hashAgg_FastHashMap_0(((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getTaskContext().taskMemoryManager(), ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getEmptyAggregationBuffer());
+/* 356 */
+/* 357 */       ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).getTaskContext().addTaskCompletionListener(
+/* 358 */         new org.apache.spark.util.TaskCompletionListener() {
+/* 359 */           @Override
+/* 360 */           public void onTaskCompletion(org.apache.spark.TaskContext context) {
+/* 361 */             hashAgg_fastHashMap_0.close();
+/* 362 */           }
+/* 363 */         });
+/* 364 */
+/* 365 */       hashAgg_hashMap_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).createHashMap();
+/* 366 */       long wholestagecodegen_beforeAgg_0 = System.nanoTime();
+/* 367 */       hashAgg_doAggregateWithKeys_0();
+/* 368 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[9] /* aggTime */).add((System.nanoTime() - wholestagecodegen_beforeAgg_0) / 1000000);
+/* 369 */     }
+/* 370 */     // output the result
+/* 371 */
+/* 372 */     while ( hashAgg_fastHashMapIter_0.next()) {
+/* 373 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_fastHashMapIter_0.getKey();
+/* 374 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_fastHashMapIter_0.getValue();
+/* 375 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 376 */
+/* 377 */       if (shouldStop()) return;
+/* 378 */     }
+/* 379 */     hashAgg_fastHashMap_0.close();
+/* 380 */
+/* 381 */     while ( hashAgg_mapIter_0.next()) {
+/* 382 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_mapIter_0.getKey();
+/* 383 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_mapIter_0.getValue();
+/* 384 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 385 */       if (shouldStop()) return;
+/* 386 */     }
+/* 387 */     hashAgg_mapIter_0.close();
+/* 388 */     if (hashAgg_sorter_0 == null) {
+/* 389 */       hashAgg_hashMap_0.free();
+/* 390 */     }
+/* 391 */   }
+/* 392 */
+/* 393 */ }
+
+== Subtree 5 / 6 (maxMethodCodeSize:124; maxConstantPoolSize:147(0.22% used); numInnerClasses:0) ==
+*(3) HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
++- ShuffleQueryStage 1
+   +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=8204]
+      +- *(2) HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+         +- *(2) HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+            +- AQEShuffleRead coalesced
+               +- ShuffleQueryStage 0
+                  +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=8167]
+                     +- *(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                        +- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+                           +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                              +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage3(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=3
+/* 006 */ final class GeneratedIteratorForCodegenStage3 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private boolean hashAgg_initAgg_0;
+/* 010 */   private boolean hashAgg_bufIsNull_0;
+/* 011 */   private double hashAgg_bufValue_0;
+/* 012 */   private scala.collection.Iterator inputadapter_input_0;
+/* 013 */   private boolean hashAgg_hashAgg_isNull_3_0;
+/* 014 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] hashAgg_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[1];
+/* 015 */
+/* 016 */   public GeneratedIteratorForCodegenStage3(Object[] references) {
+/* 017 */     this.references = references;
+/* 018 */   }
+/* 019 */
+/* 020 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 021 */     partitionIndex = index;
+/* 022 */     this.inputs = inputs;
+/* 023 */
+/* 024 */     inputadapter_input_0 = inputs[0];
+/* 025 */     hashAgg_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 026 */
+/* 027 */   }
+/* 028 */
+/* 029 */   private void hashAgg_doAggregateWithoutKey_0() throws java.io.IOException {
+/* 030 */     // initialize aggregation buffer
+/* 031 */     hashAgg_bufIsNull_0 = true;
+/* 032 */     hashAgg_bufValue_0 = -1.0;
+/* 033 */
+/* 034 */     while ( inputadapter_input_0.hasNext()) {
+/* 035 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 036 */
+/* 037 */       boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 038 */       double inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 039 */       -1.0 : (inputadapter_row_0.getDouble(0));
+/* 040 */
+/* 041 */       hashAgg_doConsume_0(inputadapter_row_0, inputadapter_value_0, inputadapter_isNull_0);
+/* 042 */       // shouldStop check is eliminated
+/* 043 */     }
+/* 044 */
+/* 045 */   }
+/* 046 */
+/* 047 */   private void hashAgg_doConsume_0(InternalRow inputadapter_row_0, double hashAgg_expr_0_0, boolean hashAgg_exprIsNull_0_0) throws java.io.IOException {
+/* 048 */     // do aggregate
+/* 049 */     // common sub-expressions
+/* 050 */
+/* 051 */     // evaluate aggregate functions and update aggregation buffers
+/* 052 */
+/* 053 */     hashAgg_hashAgg_isNull_3_0 = true;
+/* 054 */     double hashAgg_value_3 = -1.0;
+/* 055 */
+/* 056 */     if (!hashAgg_bufIsNull_0 && (hashAgg_hashAgg_isNull_3_0 ||
+/* 057 */         (org.apache.spark.sql.catalyst.util.SQLOrderingUtil.compareDoubles(hashAgg_bufValue_0, hashAgg_value_3)) > 0)) {
+/* 058 */       hashAgg_hashAgg_isNull_3_0 = false;
+/* 059 */       hashAgg_value_3 = hashAgg_bufValue_0;
+/* 060 */     }
+/* 061 */
+/* 062 */     if (!hashAgg_exprIsNull_0_0 && (hashAgg_hashAgg_isNull_3_0 ||
+/* 063 */         (org.apache.spark.sql.catalyst.util.SQLOrderingUtil.compareDoubles(hashAgg_expr_0_0, hashAgg_value_3)) > 0)) {
+/* 064 */       hashAgg_hashAgg_isNull_3_0 = false;
+/* 065 */       hashAgg_value_3 = hashAgg_expr_0_0;
+/* 066 */     }
+/* 067 */
+/* 068 */     hashAgg_bufIsNull_0 = hashAgg_hashAgg_isNull_3_0;
+/* 069 */     hashAgg_bufValue_0 = hashAgg_value_3;
+/* 070 */
+/* 071 */   }
+/* 072 */
+/* 073 */   protected void processNext() throws java.io.IOException {
+/* 074 */     while (!hashAgg_initAgg_0) {
+/* 075 */       hashAgg_initAgg_0 = true;
+/* 076 */
+/* 077 */       long hashAgg_beforeAgg_0 = System.nanoTime();
+/* 078 */       hashAgg_doAggregateWithoutKey_0();
+/* 079 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* aggTime */).add((System.nanoTime() - hashAgg_beforeAgg_0) / 1000000);
+/* 080 */
+/* 081 */       // output the result
+/* 082 */
+/* 083 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[0] /* numOutputRows */).add(1);
+/* 084 */       hashAgg_mutableStateArray_0[0].reset();
+/* 085 */
+/* 086 */       hashAgg_mutableStateArray_0[0].zeroOutNullBytes();
+/* 087 */
+/* 088 */       if (hashAgg_bufIsNull_0) {
+/* 089 */         hashAgg_mutableStateArray_0[0].setNullAt(0);
+/* 090 */       } else {
+/* 091 */         hashAgg_mutableStateArray_0[0].write(0, hashAgg_bufValue_0);
+/* 092 */       }
+/* 093 */       append((hashAgg_mutableStateArray_0[0].getRow()));
+/* 094 */     }
+/* 095 */   }
+/* 096 */
+/* 097 */ }
+
+== Subtree 6 / 6 (maxMethodCodeSize:443; maxConstantPoolSize:273(0.42% used); numInnerClasses:0) ==
+*(3) Project [suppkey#258, name#259, address#260, phone#262, total_revenue#933]
++- *(3) BroadcastHashJoin [suppkey#258], [supplier_no#932], Inner, BuildLeft, false
+   :- BroadcastQueryStage 0
+   :  +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=8041]
+   :     +- *(1) Filter isnotnull(suppkey#258)
+   :        +- FileScan csv [suppkey#258,name#259,address#260,phone#262] Batched: false, DataFilters: [isnotnull(suppkey#258)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/supplier.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(suppkey)], ReadSchema: struct<suppkey:int,name:string,address:string,phone:string>
+   +- *(3) Filter (isnotnull(total_revenue#933) AND (total_revenue#933 = Subquery subquery#931, [id=#7982]))
+      :  +- Subquery subquery#931, [id=#7982]
+      :     +- AdaptiveSparkPlan isFinalPlan=true
+               +- == Final Plan ==
+                  *(3) HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                  +- ShuffleQueryStage 1
+                     +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=8204]
+                        +- *(2) HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                           +- *(2) HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                              +- AQEShuffleRead coalesced
+                                 +- ShuffleQueryStage 0
+                                    +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=8167]
+                                       +- *(1) HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                          +- *(1) Project [suppkey#965, extendedprice#968, discount#969]
+                                             +- *(1) Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                                +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+               +- == Initial Plan ==
+                  HashAggregate(keys=[], functions=[max(total_revenue#936)], output=[max(total_revenue)#938])
+                  +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=7980]
+                     +- HashAggregate(keys=[], functions=[partial_max(total_revenue#936)], output=[max#985])
+                        +- HashAggregate(keys=[suppkey#965], functions=[sum((extendedprice#968 * (1.0 - discount#969)))], output=[total_revenue#936])
+                           +- Exchange hashpartitioning(suppkey#965, 200), ENSURE_REQUIREMENTS, [plan_id=7976]
+                              +- HashAggregate(keys=[suppkey#965], functions=[partial_sum((extendedprice#968 * (1.0 - discount#969)))], output=[suppkey#965, sum#987])
+                                 +- Project [suppkey#965, extendedprice#968, discount#969]
+                                    +- Filter ((isnotnull(shipdate#973) AND (shipdate#973 >= 1996-01-01)) AND (shipdate#973 < 1996-04-01))
+                                       +- FileScan csv [suppkey#965,extendedprice#968,discount#969,shipdate#973] Batched: false, DataFilters: [isnotnull(shipdate#973), (shipdate#973 >= 1996-01-01), (shipdate#973 < 1996-04-01)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01)], ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+      +- *(3) HashAggregate(keys=[suppkey#19], functions=[sum((extendedprice#22 * (1.0 - discount#23)))], output=[supplier_no#932, total_revenue#933])
+         +- AQEShuffleRead coalesced
+            +- ShuffleQueryStage 1
+               +- Exchange hashpartitioning(suppkey#19, 200), ENSURE_REQUIREMENTS, [plan_id=8053]
+                  +- *(2) HashAggregate(keys=[suppkey#19], functions=[partial_sum((extendedprice#22 * (1.0 - discount#23)))], output=[suppkey#19, sum#983])
+                     +- *(2) Project [suppkey#19, extendedprice#22, discount#23]
+                        +- *(2) Filter (((isnotnull(shipdate#27) AND (shipdate#27 >= 1996-01-01)) AND (shipdate#27 < 1996-04-01)) AND isnotnull(suppkey#19))
+                           +- FileScan csv [suppkey#19,extendedprice#22,discount#23,shipdate#27] Batched: false, DataFilters: [isnotnull(shipdate#27), (shipdate#27 >= 1996-01-01), (shipdate#27 < 1996-04-01), isnotnull(suppk..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/opt/tpch-spark/data/lineitem.tbl], PartitionFilters: [], PushedFilters: [IsNotNull(shipdate), GreaterThanOrEqual(shipdate,1996-01-01), LessThan(shipdate,1996-04-01), IsN..., ReadSchema: struct<suppkey:int,extendedprice:double,discount:double,shipdate:date>
+
+Generated code:
+/* 001 */ public Object generate(Object[] references) {
+/* 002 */   return new GeneratedIteratorForCodegenStage3(references);
+/* 003 */ }
+/* 004 */
+/* 005 */ // codegenStageId=3
+/* 006 */ final class GeneratedIteratorForCodegenStage3 extends org.apache.spark.sql.execution.BufferedRowIterator {
+/* 007 */   private Object[] references;
+/* 008 */   private scala.collection.Iterator[] inputs;
+/* 009 */   private boolean hashAgg_initAgg_0;
+/* 010 */   private org.apache.spark.unsafe.KVIterator hashAgg_mapIter_0;
+/* 011 */   private org.apache.spark.sql.execution.UnsafeFixedWidthAggregationMap hashAgg_hashMap_0;
+/* 012 */   private org.apache.spark.sql.execution.UnsafeKVExternalSorter hashAgg_sorter_0;
+/* 013 */   private scala.collection.Iterator inputadapter_input_0;
+/* 014 */   private boolean hashAgg_hashAgg_isNull_2_0;
+/* 015 */   private boolean hashAgg_hashAgg_isNull_4_0;
+/* 016 */   private org.apache.spark.sql.execution.joins.LongHashedRelation bhj_relation_0;
+/* 017 */   private org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[] hashAgg_mutableStateArray_0 = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter[5];
+/* 018 */
+/* 019 */   public GeneratedIteratorForCodegenStage3(Object[] references) {
+/* 020 */     this.references = references;
+/* 021 */   }
+/* 022 */
+/* 023 */   public void init(int index, scala.collection.Iterator[] inputs) {
+/* 024 */     partitionIndex = index;
+/* 025 */     this.inputs = inputs;
+/* 026 */
+/* 027 */     inputadapter_input_0 = inputs[0];
+/* 028 */     hashAgg_mutableStateArray_0[0] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(1, 0);
+/* 029 */     hashAgg_mutableStateArray_0[1] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(2, 0);
+/* 030 */     hashAgg_mutableStateArray_0[2] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(2, 0);
+/* 031 */
+/* 032 */     bhj_relation_0 = ((org.apache.spark.sql.execution.joins.LongHashedRelation) ((org.apache.spark.broadcast.TorrentBroadcast) references[7] /* broadcast */).value()).asReadOnlyCopy();
+/* 033 */     incPeakExecutionMemory(bhj_relation_0.estimatedSize());
+/* 034 */
+/* 035 */     hashAgg_mutableStateArray_0[3] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(6, 96);
+/* 036 */     hashAgg_mutableStateArray_0[4] = new org.apache.spark.sql.catalyst.expressions.codegen.UnsafeRowWriter(5, 96);
+/* 037 */
+/* 038 */   }
+/* 039 */
+/* 040 */   private void hashAgg_doAggregateWithKeys_0() throws java.io.IOException {
+/* 041 */     while ( inputadapter_input_0.hasNext()) {
+/* 042 */       InternalRow inputadapter_row_0 = (InternalRow) inputadapter_input_0.next();
+/* 043 */
+/* 044 */       boolean inputadapter_isNull_0 = inputadapter_row_0.isNullAt(0);
+/* 045 */       int inputadapter_value_0 = inputadapter_isNull_0 ?
+/* 046 */       -1 : (inputadapter_row_0.getInt(0));
+/* 047 */       boolean inputadapter_isNull_1 = inputadapter_row_0.isNullAt(1);
+/* 048 */       double inputadapter_value_1 = inputadapter_isNull_1 ?
+/* 049 */       -1.0 : (inputadapter_row_0.getDouble(1));
+/* 050 */
+/* 051 */       hashAgg_doConsume_0(inputadapter_row_0, inputadapter_value_0, inputadapter_isNull_0, inputadapter_value_1, inputadapter_isNull_1);
+/* 052 */       // shouldStop check is eliminated
+/* 053 */     }
+/* 054 */
+/* 055 */     hashAgg_mapIter_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).finishAggregate(hashAgg_hashMap_0, hashAgg_sorter_0, ((org.apache.spark.sql.execution.metric.SQLMetric) references[1] /* peakMemory */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[2] /* spillSize */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[3] /* avgHashProbe */), ((org.apache.spark.sql.execution.metric.SQLMetric) references[4] /* numTasksFallBacked */));
+/* 056 */   }
+/* 057 */
+/* 058 */   private void hashAgg_doConsume_0(InternalRow inputadapter_row_0, int hashAgg_expr_0_0, boolean hashAgg_exprIsNull_0_0, double hashAgg_expr_1_0, boolean hashAgg_exprIsNull_1_0) throws java.io.IOException {
+/* 059 */     UnsafeRow hashAgg_unsafeRowAggBuffer_0 = null;
+/* 060 */
+/* 061 */     // generate grouping key
+/* 062 */     hashAgg_mutableStateArray_0[0].reset();
+/* 063 */
+/* 064 */     hashAgg_mutableStateArray_0[0].zeroOutNullBytes();
+/* 065 */
+/* 066 */     if (hashAgg_exprIsNull_0_0) {
+/* 067 */       hashAgg_mutableStateArray_0[0].setNullAt(0);
+/* 068 */     } else {
+/* 069 */       hashAgg_mutableStateArray_0[0].write(0, hashAgg_expr_0_0);
+/* 070 */     }
+/* 071 */     int hashAgg_unsafeRowKeyHash_0 = (hashAgg_mutableStateArray_0[0].getRow()).hashCode();
+/* 072 */     if (true) {
+/* 073 */       // try to get the buffer from hash map
+/* 074 */       hashAgg_unsafeRowAggBuffer_0 =
+/* 075 */       hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow((hashAgg_mutableStateArray_0[0].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 076 */     }
+/* 077 */     // Can't allocate buffer from the hash map. Spill the map and fallback to sort-based
+/* 078 */     // aggregation after processing all input rows.
+/* 079 */     if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 080 */       if (hashAgg_sorter_0 == null) {
+/* 081 */         hashAgg_sorter_0 = hashAgg_hashMap_0.destructAndCreateExternalSorter();
+/* 082 */       } else {
+/* 083 */         hashAgg_sorter_0.merge(hashAgg_hashMap_0.destructAndCreateExternalSorter());
+/* 084 */       }
+/* 085 */
+/* 086 */       // the hash map had be spilled, it should have enough memory now,
+/* 087 */       // try to allocate buffer again.
+/* 088 */       hashAgg_unsafeRowAggBuffer_0 = hashAgg_hashMap_0.getAggregationBufferFromUnsafeRow(
+/* 089 */         (hashAgg_mutableStateArray_0[0].getRow()), hashAgg_unsafeRowKeyHash_0);
+/* 090 */       if (hashAgg_unsafeRowAggBuffer_0 == null) {
+/* 091 */         // failed to allocate the first page
+/* 092 */         throw new org.apache.spark.memory.SparkOutOfMemoryError("No enough memory for aggregation");
+/* 093 */       }
+/* 094 */     }
+/* 095 */
+/* 096 */     // common sub-expressions
+/* 097 */
+/* 098 */     // evaluate aggregate functions and update aggregation buffers
+/* 099 */     hashAgg_doAggregate_sum_0(hashAgg_unsafeRowAggBuffer_0, hashAgg_exprIsNull_1_0, hashAgg_expr_1_0);
+/* 100 */
+/* 101 */   }
+/* 102 */
+/* 103 */   private void hashAgg_doAggregate_sum_0(org.apache.spark.sql.catalyst.InternalRow hashAgg_unsafeRowAggBuffer_0, boolean hashAgg_exprIsNull_1_0, double hashAgg_expr_1_0) throws java.io.IOException {
+/* 104 */     hashAgg_hashAgg_isNull_2_0 = true;
+/* 105 */     double hashAgg_value_2 = -1.0;
+/* 106 */     do {
+/* 107 */       boolean hashAgg_isNull_3 = true;
+/* 108 */       double hashAgg_value_3 = -1.0;
+/* 109 */       hashAgg_hashAgg_isNull_4_0 = true;
+/* 110 */       double hashAgg_value_4 = -1.0;
+/* 111 */       do {
+/* 112 */         boolean hashAgg_isNull_5 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 113 */         double hashAgg_value_5 = hashAgg_isNull_5 ?
+/* 114 */         -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 115 */         if (!hashAgg_isNull_5) {
+/* 116 */           hashAgg_hashAgg_isNull_4_0 = false;
+/* 117 */           hashAgg_value_4 = hashAgg_value_5;
+/* 118 */           continue;
+/* 119 */         }
+/* 120 */
+/* 121 */         if (!false) {
+/* 122 */           hashAgg_hashAgg_isNull_4_0 = false;
+/* 123 */           hashAgg_value_4 = 0.0D;
+/* 124 */           continue;
+/* 125 */         }
+/* 126 */
+/* 127 */       } while (false);
+/* 128 */
+/* 129 */       if (!hashAgg_exprIsNull_1_0) {
+/* 130 */         hashAgg_isNull_3 = false; // resultCode could change nullability.
+/* 131 */
+/* 132 */         hashAgg_value_3 = hashAgg_value_4 + hashAgg_expr_1_0;
+/* 133 */
+/* 134 */       }
+/* 135 */       if (!hashAgg_isNull_3) {
+/* 136 */         hashAgg_hashAgg_isNull_2_0 = false;
+/* 137 */         hashAgg_value_2 = hashAgg_value_3;
+/* 138 */         continue;
+/* 139 */       }
+/* 140 */
+/* 141 */       boolean hashAgg_isNull_8 = hashAgg_unsafeRowAggBuffer_0.isNullAt(0);
+/* 142 */       double hashAgg_value_8 = hashAgg_isNull_8 ?
+/* 143 */       -1.0 : (hashAgg_unsafeRowAggBuffer_0.getDouble(0));
+/* 144 */       if (!hashAgg_isNull_8) {
+/* 145 */         hashAgg_hashAgg_isNull_2_0 = false;
+/* 146 */         hashAgg_value_2 = hashAgg_value_8;
+/* 147 */         continue;
+/* 148 */       }
+/* 149 */
+/* 150 */     } while (false);
+/* 151 */
+/* 152 */     if (!hashAgg_hashAgg_isNull_2_0) {
+/* 153 */       hashAgg_unsafeRowAggBuffer_0.setDouble(0, hashAgg_value_2);
+/* 154 */     } else {
+/* 155 */       hashAgg_unsafeRowAggBuffer_0.setNullAt(0);
+/* 156 */     }
+/* 157 */   }
+/* 158 */
+/* 159 */   private void hashAgg_doAggregateWithKeysOutput_0(UnsafeRow hashAgg_keyTerm_0, UnsafeRow hashAgg_bufferTerm_0)
+/* 160 */   throws java.io.IOException {
+/* 161 */     ((org.apache.spark.sql.execution.metric.SQLMetric) references[5] /* numOutputRows */).add(1);
+/* 162 */
+/* 163 */     boolean hashAgg_isNull_9 = hashAgg_keyTerm_0.isNullAt(0);
+/* 164 */     int hashAgg_value_9 = hashAgg_isNull_9 ?
+/* 165 */     -1 : (hashAgg_keyTerm_0.getInt(0));
+/* 166 */     boolean hashAgg_isNull_10 = hashAgg_bufferTerm_0.isNullAt(0);
+/* 167 */     double hashAgg_value_10 = hashAgg_isNull_10 ?
+/* 168 */     -1.0 : (hashAgg_bufferTerm_0.getDouble(0));
+/* 169 */
+/* 170 */     do {
+/* 171 */       boolean filter_value_2 = !hashAgg_isNull_10;
+/* 172 */       if (!filter_value_2) continue;
+/* 173 */
+/* 174 */       boolean filter_isNull_2 = true;
+/* 175 */       boolean filter_value_3 = false;
+/* 176 */
+/* 177 */       if (!false) {
+/* 178 */         filter_isNull_2 = false; // resultCode could change nullability.
+/* 179 */         filter_value_3 = ((java.lang.Double.isNaN(hashAgg_value_10) && java.lang.Double.isNaN(1772627.2087000003D)) || hashAgg_value_10 == 1772627.2087000003D);
+/* 180 */
+/* 181 */       }
+/* 182 */       if (filter_isNull_2 || !filter_value_3) continue;
+/* 183 */
+/* 184 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[6] /* numOutputRows */).add(1);
+/* 185 */
+/* 186 */       // generate join key for stream side
+/* 187 */       boolean bhj_isNull_0 = hashAgg_isNull_9;
+/* 188 */       long bhj_value_0 = -1L;
+/* 189 */       if (!hashAgg_isNull_9) {
+/* 190 */         bhj_value_0 = (long) hashAgg_value_9;
+/* 191 */       }
+/* 192 */       // find matches from HashedRelation
+/* 193 */       UnsafeRow bhj_buildRow_0 = bhj_isNull_0 ? null: (UnsafeRow)bhj_relation_0.getValue(bhj_value_0);
+/* 194 */       if (bhj_buildRow_0 != null) {
+/* 195 */         {
+/* 196 */           ((org.apache.spark.sql.execution.metric.SQLMetric) references[8] /* numOutputRows */).add(1);
+/* 197 */
+/* 198 */           // common sub-expressions
+/* 199 */
+/* 200 */           int bhj_value_2 = bhj_buildRow_0.getInt(0);
+/* 201 */           boolean bhj_isNull_3 = bhj_buildRow_0.isNullAt(1);
+/* 202 */           UTF8String bhj_value_3 = bhj_isNull_3 ?
+/* 203 */           null : (bhj_buildRow_0.getUTF8String(1));
+/* 204 */           boolean bhj_isNull_4 = bhj_buildRow_0.isNullAt(2);
+/* 205 */           UTF8String bhj_value_4 = bhj_isNull_4 ?
+/* 206 */           null : (bhj_buildRow_0.getUTF8String(2));
+/* 207 */           boolean bhj_isNull_5 = bhj_buildRow_0.isNullAt(3);
+/* 208 */           UTF8String bhj_value_5 = bhj_isNull_5 ?
+/* 209 */           null : (bhj_buildRow_0.getUTF8String(3));
+/* 210 */           hashAgg_mutableStateArray_0[4].reset();
+/* 211 */
+/* 212 */           hashAgg_mutableStateArray_0[4].zeroOutNullBytes();
+/* 213 */
+/* 214 */           if (false) {
+/* 215 */             hashAgg_mutableStateArray_0[4].setNullAt(0);
+/* 216 */           } else {
+/* 217 */             hashAgg_mutableStateArray_0[4].write(0, bhj_value_2);
+/* 218 */           }
+/* 219 */
+/* 220 */           if (bhj_isNull_3) {
+/* 221 */             hashAgg_mutableStateArray_0[4].setNullAt(1);
+/* 222 */           } else {
+/* 223 */             hashAgg_mutableStateArray_0[4].write(1, bhj_value_3);
+/* 224 */           }
+/* 225 */
+/* 226 */           if (bhj_isNull_4) {
+/* 227 */             hashAgg_mutableStateArray_0[4].setNullAt(2);
+/* 228 */           } else {
+/* 229 */             hashAgg_mutableStateArray_0[4].write(2, bhj_value_4);
+/* 230 */           }
+/* 231 */
+/* 232 */           if (bhj_isNull_5) {
+/* 233 */             hashAgg_mutableStateArray_0[4].setNullAt(3);
+/* 234 */           } else {
+/* 235 */             hashAgg_mutableStateArray_0[4].write(3, bhj_value_5);
+/* 236 */           }
+/* 237 */
+/* 238 */           if (false) {
+/* 239 */             hashAgg_mutableStateArray_0[4].setNullAt(4);
+/* 240 */           } else {
+/* 241 */             hashAgg_mutableStateArray_0[4].write(4, hashAgg_value_10);
+/* 242 */           }
+/* 243 */           append((hashAgg_mutableStateArray_0[4].getRow()));
+/* 244 */
+/* 245 */         }
+/* 246 */       }
+/* 247 */
+/* 248 */     } while(false);
+/* 249 */
+/* 250 */   }
+/* 251 */
+/* 252 */   protected void processNext() throws java.io.IOException {
+/* 253 */     if (!hashAgg_initAgg_0) {
+/* 254 */       hashAgg_initAgg_0 = true;
+/* 255 */
+/* 256 */       hashAgg_hashMap_0 = ((org.apache.spark.sql.execution.aggregate.HashAggregateExec) references[0] /* plan */).createHashMap();
+/* 257 */       long wholestagecodegen_beforeAgg_0 = System.nanoTime();
+/* 258 */       hashAgg_doAggregateWithKeys_0();
+/* 259 */       ((org.apache.spark.sql.execution.metric.SQLMetric) references[9] /* aggTime */).add((System.nanoTime() - wholestagecodegen_beforeAgg_0) / 1000000);
+/* 260 */     }
+/* 261 */     // output the result
+/* 262 */
+/* 263 */     while ( hashAgg_mapIter_0.next()) {
+/* 264 */       UnsafeRow hashAgg_aggKey_0 = (UnsafeRow) hashAgg_mapIter_0.getKey();
+/* 265 */       UnsafeRow hashAgg_aggBuffer_0 = (UnsafeRow) hashAgg_mapIter_0.getValue();
+/* 266 */       hashAgg_doAggregateWithKeysOutput_0(hashAgg_aggKey_0, hashAgg_aggBuffer_0);
+/* 267 */       if (shouldStop()) return;
+/* 268 */     }
+/* 269 */     hashAgg_mapIter_0.close();
+/* 270 */     if (hashAgg_sorter_0 == null) {
+/* 271 */       hashAgg_hashMap_0.free();
+/* 272 */     }
+/* 273 */   }
+/* 274 */
+/* 275 */ }
+
