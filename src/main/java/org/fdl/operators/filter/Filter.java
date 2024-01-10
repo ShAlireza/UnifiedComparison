@@ -2,6 +2,7 @@ package org.fdl.operators.filter;
 
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
+import org.fdl.operators.filter.expression.FilterExpression;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -10,21 +11,14 @@ import java.util.NoSuchElementException;
 
 public class Filter<T extends Comparable<T>> extends Operator {
     private ArrayList<InternalRow> queue;
-    final private Iterator<InternalRow> input;
-
-    final private int columnIndex;
-
-    final private T value;
-
+    final private scala.collection.Iterator<InternalRow> input;
     final private FilterExpression filterExpression;
 
 
-    public Filter(Iterator<InternalRow> input, FilterExpression<T> filterExpression, int columnIndex, T value) {
+    public Filter(scala.collection.Iterator<InternalRow> input, FilterExpression<T> filterExpression) {
         this.queue = new ArrayList<>(1);
         this.input = input;
-        this.columnIndex = columnIndex;
         this.filterExpression = filterExpression;
-        this.value = value;
     }
 
     @Override
@@ -34,10 +28,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     public ArrayList<InternalRow> getQueue() {
         return queue;
-    }
-
-    public Iterator<InternalRow> getInput() {
-        return input;
     }
 
     private class FilterIterator implements Iterator<InternalRow> {

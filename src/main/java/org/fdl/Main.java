@@ -5,6 +5,9 @@ import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.classes.Runner;
+import org.fdl.operators.filter.Filter;
+import org.fdl.operators.filter.expression.FilterExpression;
+import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import scala.collection.Iterator;
 
@@ -69,10 +72,34 @@ public class Main {
                 requiredSchema
         ).apply(partitionedFile);
 
-        System.out.println("==========");
+        Double filterValue = 104700.0;
+        FilterExpression<Double> filterExpression = new GreaterFilter<>(
+                0, filterValue, DataTypes.DoubleType
+        );
+
+        Filter<Double> filter = new Filter<>(
+                records,
+                filterExpression
+        );
+
+        java.util.Iterator<InternalRow> filterResults = filter.iterator();
+        int counter = 0;
+        try {
+            while (filterResults.hasNext()) {
+                filterResults.next();
+                counter += 1;
+            }
+        } catch (NoSuchElementException e) {
+            System.out.println("finished");
+        }
+
+        System.out.println("My results: ");
+        System.out.println(counter);
+
+//        System.out.println("==========");
 //        System.out.println(records.next());
 //        System.out.println(records.next());
-        System.out.println("==========");
+//        System.out.println("==========");
 
 
 
