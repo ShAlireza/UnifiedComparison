@@ -27,10 +27,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.value = value;
     }
 
-    public InternalRow doExecute() {
-
-    }
-
     @Override
     public @NotNull Iterator<InternalRow> iterator() {
         return new FilterIterator();

@@ -43,7 +43,7 @@ public class Main {
 //        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
 //
 //
-        Schema lineitemSchema = new Schema("lineitemConfig.yaml");
+        Schema lineitemSchema = new Schema("configs/lineitemConfig.yaml");
 ////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
@@ -51,7 +51,7 @@ public class Main {
         StructType requiredSchema = lineitemSchema.getProjectedSchema();
         CSVFileFormat file = new CSVFileFormat();
 
-        SparkPath path = SparkPath.fromPathString("lineitem.tbl");
+        SparkPath path = SparkPath.fromPathString("data/lineitem.tbl");
         PartitionedFile partitionedFile = new PartitionedFile(
                 null,
                 path,
