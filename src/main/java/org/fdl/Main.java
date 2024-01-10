@@ -83,6 +83,8 @@ public class Main {
         );
 
         java.util.Iterator<InternalRow> filterResults = filter.iterator();
+        long start = System.nanoTime();
+
         int counter = 0;
         try {
             while (filterResults.hasNext()) {
@@ -93,6 +95,8 @@ public class Main {
             System.out.println("finished");
         }
 
+        long end = System.nanoTime();
+        System.out.println("Filter time: " + (end - start));
         System.out.println("My results: ");
         System.out.println(counter);
 
