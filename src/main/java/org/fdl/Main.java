@@ -1,16 +1,15 @@
 package org.fdl;
 
-import org.apache.commons.csv.CSVRecord;
+import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.classes.Runner;
-import org.fdl.plan.QueryPlan;
+import org.fdl.operators.scan.csv.CSVFileFormat;
 import scala.collection.Iterator;
-import scala.collection.JavaConverters;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.io.File;
+import java.util.*;
 
 public class Main {
 
@@ -36,16 +35,47 @@ public class Main {
 
 
     public static void main(String[] args) throws Exception {
-//        CSVReader reader = new CSVReader("fdl");
-//        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2.tbl");
+////        CSVReader reader = new CSVReader("fdl");
+////        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2-c5.tbl");
+//        System.out.println(lineitemRecords);
 //        List<CSVRecord> supplierRecords = reader.readCSVRecords("supplier.tbl");
 //        List<CSVRecord> nationRecords = reader.readCSVRecords("nation.tbl");
 //        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
 //
 //
-//        Schema lineitemSchema = new Schema("lineitemConfig.yaml");
-//        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
-//        StructType outputSchema = lineitemSchema.getOutputSchema();
+        Schema lineitemSchema = new Schema("lineitemConfig.yaml");
+////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        StructType inputSchema = lineitemSchema.getInputSchema();
+        StructType requiredSchema = lineitemSchema.getProjectedSchema();
+        CSVFileFormat file = new CSVFileFormat();
+
+        SparkPath path = SparkPath.fromPathString("lineitem.tbl");
+        PartitionedFile partitionedFile = new PartitionedFile(
+                null,
+                path,
+                0L,
+                new File(path.toString()).length(),
+                null,
+                0L,
+                0L,
+                null
+        );
+
+
+        Iterator<InternalRow> records =  file.buildReader(
+                inputSchema,
+                requiredSchema
+        ).apply(partitionedFile);
+
+        System.out.println("==========");
+//        System.out.println(records.next());
+//        System.out.println(records.next());
+        System.out.println("==========");
+
+
+
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");
 //        InternalRow[] supplierInternalRows = supplierSchema.generateInternalRows(lineitemRecords);
@@ -56,23 +86,28 @@ public class Main {
 //        Schema ordersSchema = new Schema("ordersConfig.yaml");
 //        InternalRow[] ordersInternalRows = ordersSchema.generateInternalRows(lineitemRecords);
 //
-//        Iterator<InternalRow> linitems = JavaConverters.asScalaIteratorConverter(Arrays.asList(lineitemInternalRows).iterator()).asScala();
+////        Iterator<InternalRow> linitems = JavaConverters.asScalaIteratorConverter(Arrays.asList(lineitemInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> supplier = JavaConverters.asScalaIteratorConverter(Arrays.asList(supplierInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> nation = JavaConverters.asScalaIteratorConverter(Arrays.asList(nationInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> orders = JavaConverters.asScalaIteratorConverter(Arrays.asList(ordersInternalRows).iterator()).asScala();
-//        Iterator<InternalRow>[] inputs = new Iterator[] {
-//                linitems,
+        Iterator<InternalRow>[] inputs = new Iterator[] {
+                records
+        };
+////                linitems,
 //                supplier,
 //                nation,
 //                orders
-//        };
+////        };
 //
-//        Runner runner = new Runner("src/main/java/org/fdl/classes");
-//        ArrayList<InternalRow> results = runner.run(inputs);
+        Runner runner = new Runner("src/main/java/org/fdl/classes");
+        ArrayList<InternalRow> results = runner.run(inputs);
 //
-//        printInternalRows(results);
-//        printInternalRows(results, outputSchema);
-        QueryPlan plan = new QueryPlan("src/main/java/org/fdl/classes", 2, "queryPlan.yaml", "query3");
-        System.out.println(plan);
+        printInternalRows(results);
+        printInternalRows(results, outputSchema);
+        Float a = 1.0f;
+        a.compareTo(1.2f);
+////        QueryPlan plan = new QueryPlan("src/main/java/org/fdl/classes", 2, "queryPlan.yaml", "query3");
+////        System.out.println(plan);
+
     }
 }

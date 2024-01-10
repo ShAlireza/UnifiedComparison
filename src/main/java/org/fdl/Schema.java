@@ -19,9 +19,11 @@ import java.util.function.Function;
 public class Schema {
     private final String filePath;
 
-    private ArrayList<String> columnTypes;
+    private ArrayList<Map<String, String>> columns;
 
-    private ArrayList<String> outputColumnTypes;
+    private ArrayList<Map<String, String>> projectedColumns;
+
+    private ArrayList<Map<String, String>> outputColumns;
 
     private HashMap<String, Function<String, ?>> typeMapping = new HashMap<>();
 
@@ -64,11 +66,12 @@ public class Schema {
             InputStream inputStream = new FileInputStream(this.filePath);
 
             Yaml yaml = new Yaml();
-            Map<String, ArrayList<String>> data = yaml.load(inputStream);
-            this.setColumnTypes(data.get("columns"));
-            this.setOutputColumnTypes(data.get("outputColumns"));
-            System.out.println("Input Column Types: " + getColumnTypes());
-            System.out.println("Output Column Types: " + getOutputColumnTypes());
+            Map<String, ArrayList<Map<String, String>>> data = yaml.load(inputStream);
+            this.setColumns(data.get("columns"));
+            this.setOutputColumns(data.get("outputColumns"));
+            this.setProjectedColumns(data.get("projectedColumns"));
+            System.out.println("Input Column Types: " + getColumns());
+            System.out.println("Output Column Types: " + getOutputColumns());
 
         } catch (FileNotFoundException e) {
             System.out.println(e);
@@ -81,7 +84,7 @@ public class Schema {
         for (int i = 0; i < records.size(); i++) {
             ArrayList<Object> rowList = new ArrayList<>();
             for (int j = 0; j < records.get(i).size() - 1; j++) {
-                rowList.add(this.typeMapping.get(this.columnTypes.get(j)).apply(records.get(i).get(j)));
+                rowList.add(this.typeMapping.get(this.columns.get(j).get("type")).apply(records.get(i).get(j)));
             }
             Seq<Object> values = JavaConverters.asScalaBuffer(rowList);
             internalRows[i] = InternalRow.apply(values);
@@ -91,12 +94,12 @@ public class Schema {
     }
 
     public StructType getOutputSchema() {
-        StructField[] fields = new StructField[this.outputColumnTypes.size()];
+        StructField[] fields = new StructField[this.outputColumns.size()];
 
-        for (int i = 0; i < this.outputColumnTypes.size(); i++) {
+        for (int i = 0; i < this.outputColumns.size(); i++) {
             fields[i] = new StructField(
                     "1",
-                    this.outputTypeMapping.get(this.outputColumnTypes.get(i)),
+                    this.outputTypeMapping.get(this.outputColumns.get(i).get("type")),
                     true,
                     Metadata.empty()
             );
@@ -105,23 +108,70 @@ public class Schema {
         return new StructType(fields);
     }
 
-    public ArrayList<String> getColumnTypes() {
-        return columnTypes;
+    public StructType getInputSchema() {
+        StructField[] fields = new StructField[this.columns.size()];
+
+        for (int i = 0; i < this.columns.size(); i++) {
+            fields[i] = new StructField(
+                    this.columns.get(i).get("name"),
+                    this.outputTypeMapping.get(this.columns.get(i).get("type")),
+                    true,
+                    Metadata.empty()
+            );
+        }
+
+        return new StructType(fields);
     }
 
-    public void setColumnTypes(ArrayList<String> columnTypes) {
-        this.columnTypes = columnTypes;
+    public StructType getProjectedSchema() {
+        StructField[] fields = new StructField[this.projectedColumns.size()];
+
+        for (int i = 0; i < this.projectedColumns.size(); i++) {
+            fields[i] = new StructField(
+                    this.projectedColumns.get(i).get("name"),
+                    this.outputTypeMapping.get(this.projectedColumns.get(i).get("type")),
+                    true,
+                    Metadata.empty()
+            );
+        }
+        return new StructType(fields);
+    }
+
+    public ArrayList<Map<String, String>> getColumns() {
+        return columns;
+    }
+
+    public void setColumns(ArrayList<Map<String, String>> columns) {
+        this.columns = columns;
+    }
+
+    public List<String> getHeaders() {
+        ArrayList<String> headers = new ArrayList<>();
+
+        for (Map<String, String> col : this.columns) {
+            headers.add(col.get("name"));
+        }
+
+        return headers;
     }
 
     public HashMap<String, DataType> getOutputTypeMapping() {
         return outputTypeMapping;
     }
 
-    public void setOutputColumnTypes(ArrayList<String> outputColumnTypes) {
-        this.outputColumnTypes = outputColumnTypes;
+    public void setOutputColumns(ArrayList<Map<String, String>> outputColumns) {
+        this.outputColumns = outputColumns;
     }
 
-    public ArrayList<String> getOutputColumnTypes() {
-        return outputColumnTypes;
+    public ArrayList<Map<String, String>> getOutputColumns() {
+        return outputColumns;
+    }
+
+    public ArrayList<Map<String, String>> getProjectedColumns() {
+        return projectedColumns;
+    }
+
+    public void setProjectedColumns(ArrayList<Map<String, String>> projectedColumns) {
+        this.projectedColumns = projectedColumns;
     }
 }

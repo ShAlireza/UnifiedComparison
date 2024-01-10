@@ -28,10 +28,30 @@ public class CSVReader {
                     .parse(br);
 
             List<CSVRecord> records =  parser.getRecords();
+//            br.close();
+//            parser.close();
             this.addToReadFiles(file_path);
 
             return records;
 
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+        return null;
+    }
+
+    public List<String> readHeaders(String file_path) {
+        try {
+            BufferedReader br = new BufferedReader(new FileReader(file_path));
+            CSVParser parser = CSVFormat.DEFAULT
+                    .withDelimiter('|')
+                    .parse(br);
+
+//            br.close();
+//            parser.close();
+            List<String> headers = parser.iterator().next().toList();
+
+            return headers;
         } catch (Exception e) {
             System.out.println(e);
         }
