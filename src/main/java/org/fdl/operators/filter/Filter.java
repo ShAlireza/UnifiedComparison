@@ -116,7 +116,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         @Override
         public boolean hasNext() {
-            return input.hasNext();
+            return filterResultsIndex < tornadoFilterResults.getSize();
+//            return input.hasNext();
         }
 
         @Override

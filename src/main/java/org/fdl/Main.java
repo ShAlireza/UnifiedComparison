@@ -77,13 +77,14 @@ public class Main {
                 0, filterValue, DataTypes.DoubleType
         );
 
+        long start = System.nanoTime();
+
         Filter<Double> filter = new Filter<>(
                 records,
                 filterExpression
         );
 
         java.util.Iterator<InternalRow> filterResults = filter.iterator();
-        long start = System.nanoTime();
 
         int counter = 0;
         try {
