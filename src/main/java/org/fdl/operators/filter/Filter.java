@@ -90,7 +90,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
         long end = System.nanoTime();
         System.out.println("TornadoValues Generated");
-        System.out.println("Generate tornado data input time: " + (end - start));
 
 //        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
 //        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
@@ -121,6 +120,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         executionPlan.execute();
 
         this.tornadoFilterResults = bitmap;
+        System.out.println("Generate tornado data input time: " + (end - start));
     }
 
     public ArrayList<InternalRow> getQueue() {
