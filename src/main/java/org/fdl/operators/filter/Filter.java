@@ -123,6 +123,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
 //                    return next;
 //                }
 //            }
+            System.out.println("Filter index: " + filterResultsIndex);
+            System.out.println("Filter size: " + tornadoFilterResults.getSize());
             if (filterResultsIndex >= tornadoFilterResults.getSize()) {
                 throw new NoSuchElementException("from filter operator");
             }
