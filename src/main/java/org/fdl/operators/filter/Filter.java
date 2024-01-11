@@ -42,10 +42,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = new ArrayList<>();
         this.runCPU = runCPU;
         if (!this.runCPU) {
-//            while (input.hasNext()) {
-//                InternalRow row = input.next();
-//                listInput.add(row.copy());
-//            }
+            while (input.hasNext()) {
+                InternalRow row = input.next();
+                listInput.add(row.copy());
+            }
             this.populateResults();
         }
     }
@@ -82,20 +82,20 @@ public class Filter<T extends Comparable<T>> extends Operator {
         IntArray tornadoFlags = new IntArray(listInput.size());
 
         System.out.println("Generating TornadoValues");
-//        for (int i = 0; i < listInput.size(); i++) {
-//            tornadoValues.set(i, listInput.get(i).getDouble(0));
-//        }
+        for (int i = 0; i < listInput.size(); i++) {
+            tornadoValues.set(i, listInput.get(i).getDouble(0));
+        }
         System.out.println("TornadoValues Generated");
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
-//                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
-
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-                .task("t0", Filter::tornadoFilterIterator, input, tornadoFlags)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
+                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
+//                .task("t0", Filter::tornadoFilterIterator, input, tornadoFlags)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
