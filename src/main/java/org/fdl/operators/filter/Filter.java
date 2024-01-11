@@ -134,6 +134,9 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 filterResultsIndex++;
             }
             InternalRow result = listInput.get(filterResultsIndex);
+            System.out.println("=============== Result Found ===============");
+            System.out.println(result);
+            System.out.println("=============== ============ ===============");
 
             filterResultsIndex++;
 
