@@ -111,23 +111,17 @@ public class Main {
                 counter += 1;
             }
         } catch (NoSuchElementException e) {
-            System.out.println("finished");
+            System.out.println();
         }
 
         long y = System.nanoTime();
-        System.out.println("Filter extraction time: " + (y - x));
         long end = System.nanoTime();
+
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
-        System.out.println("Filter Time: " + (end - start));
-        System.out.println("Results: ");
+        System.out.println("Filter result extraction time: " + (y - x));
+        System.out.println("Filter Total Time: " + (end - start));
+        System.out.println("Result: ");
         System.out.println(counter);
-
-//        System.out.println("==========");
-//        System.out.println(records.next());
-//        System.out.println(records.next());
-//        System.out.println("==========");
-
-
 
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");
