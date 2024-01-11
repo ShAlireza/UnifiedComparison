@@ -69,8 +69,9 @@ public class Main {
 
         Iterator<InternalRow> records =  file.buildReader(
                 inputSchema,
-                requiredSchema
-        ).apply(partitionedFile);
+                requiredSchema,
+                partitionedFile
+        );
 
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
