@@ -114,7 +114,7 @@ public class Main {
         }
 
         long end = System.nanoTime();
-        System.out.println("Data Materialization Time: " + (end - start));
+        System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
         System.out.println("Filter Time: " + (end - start));
         System.out.println("Results: ");
         System.out.println(counter);
