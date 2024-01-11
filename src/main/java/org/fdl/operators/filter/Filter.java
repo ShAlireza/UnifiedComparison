@@ -129,10 +129,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 throw new NoSuchElementException("from filter operator");
             }
             while (tornadoFilterResults.get(filterResultsIndex) != 1) {
+                filterResultsIndex++;
                 if (filterResultsIndex >= tornadoFilterResults.getSize()) {
                     throw new NoSuchElementException("from filter operator");
                 }
-                filterResultsIndex++;
             }
             InternalRow result = listInput.get(filterResultsIndex);
             System.out.println("========== Result found ===========");
