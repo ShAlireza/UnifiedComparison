@@ -6,13 +6,10 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.jetbrains.annotations.NotNull;
 
 import scala.collection.immutable.List;
-import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
-import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 
-import uk.ac.manchester.tornado.api.TaskGraph;
-import uk.ac.manchester.tornado.api.KernelContext;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
@@ -48,47 +45,71 @@ public class Filter<T extends Comparable<T>> extends Operator {
         return new FilterIterator();
     }
 
-    public static void tornadoFilter(DoubleArray values, IntArray flags) {
+    public static void tornadoFilter(DoubleArray values, IntArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
             if (values.get(i) > 104700) {
-                flags.set(i, 1);
+                bitmap.set(i, 1);
             } else {
-                flags.set(i, 0);
+                bitmap.set(i, 0);
             }
         }
     }
 
-    public static void tornadoFilterIterator(scala.collection.Iterator<InternalRow> values, IntArray flags) {
+    public static void tornadoFilterKernel(KernelContext context, DoubleArray values, IntArray bitmap) {
+        int idx = context.globalIdx;
+
+        if (idx < values.getSize()) {
+            if (values.get(idx) > 104700) {
+                bitmap.set(idx, 1);
+            } else {
+                bitmap.set(idx, 0);
+            }
+        }
+    }
+
+    public static void tornadoFilterIterator(scala.collection.Iterator<InternalRow> values, IntArray bitmap) {
         for (@Parallel int i = 0; i < 6001215; i++) {
             InternalRow row = values.next().copy();
             double value = row.getDouble(0);
             if (value > 104700) {
-                flags.set(i, 1);
+                bitmap.set(i, 1);
             } else {
-                flags.set(i, 0);
+                bitmap.set(i, 0);
             }
         }
     }
 
     public void populateResults() {
-        DoubleArray tornadoValues = new DoubleArray(listInput.size());
-        IntArray tornadoFlags = new IntArray(listInput.size());
+        DoubleArray values = new DoubleArray(listInput.size());
+        IntArray bitmap = new IntArray(listInput.size());
 
         System.out.println("Generating TornadoValues");
         for (int i = 0; i < listInput.size(); i++) {
-            tornadoValues.set(i, listInput.get(i).getDouble(0));
+            values.set(i, listInput.get(i).getDouble(0));
         }
         System.out.println("TornadoValues Generated");
 
+        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
+        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
+        KernelContext context = new KernelContext();
+
+        workerGrid.setGlobalWork(1024 * 16, 1, 1);
+        workerGrid.setLocalWork(32, 1, 1);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
+//                .task("t0", Filter::tornadoFilter, values, bitmap)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
-                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
+                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-//                .task("t0", Filter::tornadoFilterIterator, input, tornadoFlags)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
+//                .task("t0", Filter::tornadoFilterIterator, input, bitmap)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -96,7 +117,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         executionPlan.execute();
 
-        this.tornadoFilterResults = tornadoFlags;
+        this.tornadoFilterResults = bitmap;
     }
 
     public ArrayList<InternalRow> getQueue() {

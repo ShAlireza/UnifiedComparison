@@ -104,6 +104,7 @@ public class Main {
         java.util.Iterator<InternalRow> filterResults = filter.iterator();
 
         int counter = 0;
+        long x = System.nanoTime();
         try {
             while (filterResults.hasNext()) {
                 filterResults.next();
@@ -113,6 +114,8 @@ public class Main {
             System.out.println("finished");
         }
 
+        long y = System.nanoTime();
+        System.out.println("Filter extraction time: " + (y - x));
         long end = System.nanoTime();
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
         System.out.println("Filter Time: " + (end - start));
