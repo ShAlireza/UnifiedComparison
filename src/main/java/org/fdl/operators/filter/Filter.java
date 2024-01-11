@@ -121,6 +121,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
                     if (filterExpression.evaluate(listInput.get(filterResultsIndex))) {
                         return listInput.get(filterResultsIndex++);
                     }
+                    filterResultsIndex++;
                 }
                 throw new NoSuchElementException("from filter operator");
             } else {
