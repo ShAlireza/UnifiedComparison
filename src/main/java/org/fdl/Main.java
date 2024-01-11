@@ -67,10 +67,17 @@ public class Main {
         );
 
 
-        Iterator<InternalRow> records =  file.buildReader(
+        Iterator<InternalRow> recordsIterator =  file.buildReader(
                 inputSchema,
                 requiredSchema
         ).apply(partitionedFile);
+
+        ArrayList<InternalRow> records = new ArrayList<>();
+
+        while (recordsIterator.hasNext()) {
+            InternalRow row = recordsIterator.next();
+            records.add(row.copy());
+        }
 
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
@@ -131,7 +138,7 @@ public class Main {
 //        Iterator<InternalRow> nation = JavaConverters.asScalaIteratorConverter(Arrays.asList(nationInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> orders = JavaConverters.asScalaIteratorConverter(Arrays.asList(ordersInternalRows).iterator()).asScala();
         Iterator<InternalRow>[] inputs = new Iterator[] {
-                records
+                recordsIterator
         };
 ////                linitems,
 //                supplier,

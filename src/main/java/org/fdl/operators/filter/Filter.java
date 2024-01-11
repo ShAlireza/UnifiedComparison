@@ -27,29 +27,18 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     protected IntArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
-    final private scala.collection.Iterator<InternalRow> input;
-
     final protected ArrayList<InternalRow> listInput;
 
     final private FilterExpression<T> filterExpression;
 
     private boolean runCPU = false;
 
-    public Filter(scala.collection.Iterator<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
+    public Filter(ArrayList<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
         this.queue = new ArrayList<>(1);
-        this.input = input;
         this.filterExpression = filterExpression;
-        this.listInput = new ArrayList<>();
+        this.listInput = input;
         this.runCPU = runCPU;
         if (!this.runCPU) {
-
-            long start = System.nanoTime();
-            while (input.hasNext()) {
-                InternalRow row = input.next();
-                listInput.add(row.copy());
-            }
-            long end = System.nanoTime();
-            System.out.println("Data materialization time in filter: " + (end - start));
             this.populateResults();
         }
     }
@@ -74,7 +63,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
             InternalRow row = values.next().copy();
             double value = row.getDouble(0);
             if (value > 104700) {
-                flags.set(i , 1);
+                flags.set(i, 1);
             } else {
                 flags.set(i, 0);
             }
@@ -122,25 +111,19 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         @Override
         public boolean hasNext() {
-            if (runCPU) {
-                return input.hasNext();
-            }
             return filterResultsIndex < tornadoFilterResults.getSize();
         }
 
         @Override
         public InternalRow next() throws NoSuchElementException {
             if (runCPU) {
-                while (input.hasNext()) {
-                    InternalRow next = input.next();
-                    if (filterExpression.evaluate(next)) {
-                        return next;
+                while (filterResultsIndex < listInput.size()) {
+                    if (filterExpression.evaluate(listInput.get(filterResultsIndex))) {
+                        return listInput.get(filterResultsIndex++);
                     }
                 }
                 throw new NoSuchElementException("from filter operator");
-            }
-
-            else {
+            } else {
                 if (filterResultsIndex >= tornadoFilterResults.getSize()) {
                     throw new NoSuchElementException("from filter operator");
                 }
