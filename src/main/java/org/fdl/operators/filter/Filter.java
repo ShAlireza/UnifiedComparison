@@ -45,15 +45,11 @@ public class Filter<T extends Comparable<T>> extends Operator {
         while (input.hasNext()) {
             InternalRow row = input.next();
             System.out.println(row);
-            this.arrayInput.set(i, row.getDouble(0));
-//            listInput.add(row);
+            listInput.add(row.copy());
             System.out.println("After adding items");
-            i++;
-//            System.out.println(listInput.getLast());
         }
-        System.out.println(this.arrayInput.get(0));
-        System.out.println(this.arrayInput.get(1));
-//        System.out.println(listInput.getFirst());
+        System.out.println(listInput.get(0));
+        System.out.println(listInput.get(1));
         this.populateResults();
     }
 
@@ -73,23 +69,23 @@ public class Filter<T extends Comparable<T>> extends Operator {
     }
 
     public void populateResults() {
-//        DoubleArray tornadoValues = new DoubleArray(listInput.size());
-        IntArray tornadoFlags = new IntArray(1000);
+        DoubleArray tornadoValues = new DoubleArray(listInput.size());
+        IntArray tornadoFlags = new IntArray(listInput.size());
 
-//        System.out.println("Generating TornadoValues");
-//        for (int i = 0; i < listInput.size(); i++) {
-//            if (i % 100 == 0) {
-//                System.out.println(i);
-//            }
+        System.out.println("Generating TornadoValues");
+        for (int i = 0; i < listInput.size(); i++) {
+            if (i % 100 == 0) {
+                System.out.println(i);
+            }
 //            System.out.println(listInput.apply(i));
 //            System.out.println(listInput.get(i));
-//            tornadoValues.set(i, listInput.get(i).getDouble(0));
-//        }
+            tornadoValues.set(i, listInput.get(i).getDouble(0));
+        }
         System.out.println("TornadoValues Generated");
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, arrayInput)
-                .task("t0", Filter::tornadoFilter, arrayInput, tornadoFlags)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
+                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -99,7 +95,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         executionPlan.execute();
 
         System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
-        System.out.println(Arrays.toString(arrayInput.toHeapArray()));
+        System.out.println(Arrays.toString(tornadoValues.toHeapArray()));
 
         this.tornadoFilterResults = tornadoFlags;
     }
@@ -117,7 +113,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         @Override
         public boolean hasNext() {
             return filterResultsIndex < tornadoFilterResults.getSize();
-//            return input.hasNext();
         }
 
         @Override
@@ -128,19 +123,13 @@ public class Filter<T extends Comparable<T>> extends Operator {
 //                    return next;
 //                }
 //            }
-            System.out.println("Next is called");
-            System.out.println("filterResultsIndex: " + filterResultsIndex);
             if (filterResultsIndex >= tornadoFilterResults.getSize()) {
-                System.out.println("Iterator finished: " + filterResultsIndex);
                 throw new NoSuchElementException("from filter operator");
             }
             while (tornadoFilterResults.get(filterResultsIndex) != 1) {
                 filterResultsIndex++;
             }
             InternalRow result = listInput.get(filterResultsIndex);
-            System.out.println("=============== Result Found ===============");
-            System.out.println(result);
-            System.out.println("=============== ============ ===============");
 
             filterResultsIndex++;
 
