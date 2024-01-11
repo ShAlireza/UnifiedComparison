@@ -31,5 +31,8 @@ public abstract class FilterExpression<T extends Comparable<T>> {
         return leftValue.compareTo(right);
     }
 
+    public int getLeft() {
+        return left;
+    }
 }
 
