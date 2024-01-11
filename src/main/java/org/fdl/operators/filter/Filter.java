@@ -65,6 +65,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
             if (i % 5000 == 0) {
                 System.out.println(i);
             }
+            System.out.println(listInput.apply(i));
             tornadoValues.set(i, listInput.apply(i).getDouble(0));
         }
         System.out.println("TornadoValues Generated");
