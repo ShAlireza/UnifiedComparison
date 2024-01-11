@@ -61,6 +61,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         System.out.println("Generating TornadoValues");
         for (int i = 0; i < listInput.size(); i++) {
+            System.out.println(i);
             tornadoValues.set(i, listInput.apply(i).getDouble(this.filterExpression.getLeft()));
         }
         System.out.println("TornadoValues Generated");
