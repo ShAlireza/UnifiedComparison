@@ -45,6 +45,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
             System.out.println("After adding items");
             System.out.println(listInput.getLast());
         }
+        System.out.println(listInput.getFirst());
         this.populateResults();
     }
 
