@@ -42,10 +42,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = new ArrayList<>();
         this.runCPU = runCPU;
         if (!this.runCPU) {
+
+            long start = System.nanoTime();
             while (input.hasNext()) {
                 InternalRow row = input.next();
                 listInput.add(row.copy());
             }
+            long end = System.nanoTime();
+            System.out.println("Data materialization time in filter: " + (end - start));
             this.populateResults();
         }
     }
