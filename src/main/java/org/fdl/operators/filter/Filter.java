@@ -35,6 +35,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.input = input;
         this.filterExpression = filterExpression;
         this.listInput = IteratorUtils.toList(input);
+        System.out.println(listInput.get(0));
+        System.out.println(listInput.get(1));
         this.populateResults();
     }
 
