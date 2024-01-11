@@ -48,6 +48,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
             this.arrayInput.set(i, row.getDouble(0));
 //            listInput.add(row);
             System.out.println("After adding items");
+            i++;
 //            System.out.println(listInput.getLast());
         }
         System.out.println(this.arrayInput.get(0));
