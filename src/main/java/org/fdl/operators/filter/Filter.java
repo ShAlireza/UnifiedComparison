@@ -89,22 +89,22 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
         System.out.println("TornadoValues Generated");
 
-        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
-        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
-        KernelContext context = new KernelContext();
+//        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
+//        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
+//        KernelContext context = new KernelContext();
 
-        workerGrid.setGlobalWork(1024 * 16, 1, 1);
-        workerGrid.setLocalWork(32, 1, 1);
-
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
-//                .task("t0", Filter::tornadoFilter, values, bitmap)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+//        workerGrid.setGlobalWork(1024 * 16, 1, 1);
+//        workerGrid.setLocalWork(32, 1, 1);
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
-                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
+                .task("t0", Filter::tornadoFilter, values, bitmap)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
+//                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
