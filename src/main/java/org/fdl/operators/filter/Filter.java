@@ -18,6 +18,7 @@ import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -79,7 +80,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         executionPlan.execute();
 
-        System.out.println(tornadoFlags.toHeapArray().toString());
+        System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
 
         this.tornadoFilterResults = tornadoFlags;
     }
