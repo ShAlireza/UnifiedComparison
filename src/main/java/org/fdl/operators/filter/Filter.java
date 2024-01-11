@@ -81,6 +81,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         executionPlan.execute();
 
         System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
+        System.out.println(Arrays.toString(tornadoValues.toHeapArray()));
 
         this.tornadoFilterResults = tornadoFlags;
     }
