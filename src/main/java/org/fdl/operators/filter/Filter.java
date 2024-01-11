@@ -36,7 +36,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = input;
         this.runCPU = runCPU;
         if (!this.runCPU) {
+            long start = System.nanoTime();
             this.populateResults();
+            long end = System.nanoTime();
+            System.out.println("Filter populate results time: " + (end - start));
         }
     }
 
