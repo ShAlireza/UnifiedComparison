@@ -42,10 +42,9 @@ public class Filter<T extends Comparable<T>> extends Operator {
             InternalRow row = input.next();
             System.out.println(row);
             listInput.add(row);
+            System.out.println("After adding items");
+            System.out.println(listInput.getLast());
         }
-        System.out.println("After adding items");
-        System.out.println(listInput.get(0));
-        System.out.println(listInput.get(1));
         this.populateResults();
     }
 
