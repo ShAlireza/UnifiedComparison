@@ -125,7 +125,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 }
             } else {
                 while (filterResultsIndex < listInput.size()) {
-                    if (tornadoFilterResults.get(filterResultsIndex) != 1) {
+                    if (tornadoFilterResults.get(filterResultsIndex) == 1) {
                         return listInput.get(filterResultsIndex++);
                     }
                     filterResultsIndex++;
