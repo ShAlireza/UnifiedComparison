@@ -40,6 +40,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = new ArrayList<>();
         while (input.hasNext()) {
             InternalRow row = input.next();
+            System.out.println(row);
             listInput.add(row);
         }
         this.populateResults();
@@ -70,7 +71,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 System.out.println(i);
             }
 //            System.out.println(listInput.apply(i));
-            System.out.println(listInput.get(i));
+//            System.out.println(listInput.get(i));
             tornadoValues.set(i, listInput.get(i).getDouble(0));
         }
         System.out.println("TornadoValues Generated");
