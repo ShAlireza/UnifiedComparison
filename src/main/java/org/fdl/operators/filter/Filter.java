@@ -42,10 +42,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = new ArrayList<>();
         this.runCPU = runCPU;
         if (!this.runCPU) {
-            while (input.hasNext()) {
-                InternalRow row = input.next();
-                listInput.add(row.copy());
-            }
+//            while (input.hasNext()) {
+//                InternalRow row = input.next();
+//                listInput.add(row.copy());
+//            }
             this.populateResults();
         }
     }
@@ -65,19 +65,36 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
     }
 
+    public static void tornadoFilterIterator(scala.collection.Iterator<InternalRow> values, IntArray flags) {
+        for (@Parallel int i = 0; i < 6001215; i++) {
+            InternalRow row = values.next().copy();
+            double value = row.getDouble(0);
+            if (value > 104700) {
+                flags.set(i , 1);
+            } else {
+                flags.set(i, 0);
+            }
+        }
+    }
+
     public void populateResults() {
         DoubleArray tornadoValues = new DoubleArray(listInput.size());
         IntArray tornadoFlags = new IntArray(listInput.size());
 
         System.out.println("Generating TornadoValues");
-        for (int i = 0; i < listInput.size(); i++) {
-            tornadoValues.set(i, listInput.get(i).getDouble(0));
-        }
+//        for (int i = 0; i < listInput.size(); i++) {
+//            tornadoValues.set(i, listInput.get(i).getDouble(0));
+//        }
         System.out.println("TornadoValues Generated");
 
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
+//                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
+
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
-                .task("t0", Filter::tornadoFilter, tornadoValues, tornadoFlags)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
+                .task("t0", Filter::tornadoFilterIterator, input, tornadoFlags)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, tornadoFlags);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -85,9 +102,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         executionPlan.withWarmUp();
 
         executionPlan.execute();
-
-//        System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
-//        System.out.println(Arrays.toString(tornadoValues.toHeapArray()));
 
         this.tornadoFilterResults = tornadoFlags;
     }
