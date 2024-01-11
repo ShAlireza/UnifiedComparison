@@ -10,7 +10,6 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import scala.collection.Iterator;
-import scala.collection.JavaConverters;
 
 import java.io.File;
 import java.util.*;
@@ -73,15 +72,13 @@ public class Main {
                 requiredSchema
         ).apply(partitionedFile);
 
-        java.util.Iterator<InternalRow> javaRecords = JavaConverters.asJavaIterator(records);
-
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
         );
 
         Filter<Double> filter = new Filter<>(
-                javaRecords,
+                records,
                 filterExpression
         );
 

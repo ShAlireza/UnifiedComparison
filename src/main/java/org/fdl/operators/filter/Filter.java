@@ -1,11 +1,11 @@
 package org.fdl.operators.filter;
 
-import org.apache.commons.collections.IteratorUtils;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.jetbrains.annotations.NotNull;
 
+import scala.collection.immutable.List;
 import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
@@ -17,26 +17,30 @@ import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 public class Filter<T extends Comparable<T>> extends Operator {
     private ArrayList<InternalRow> queue;
 
     protected IntArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
-    final private Iterator<InternalRow> input;
+    final private scala.collection.Iterator<InternalRow> input;
 
-    final protected List<InternalRow> listInput;
+    final protected ArrayList<InternalRow> listInput;
     final private FilterExpression<T> filterExpression;
 
 
-    public Filter(Iterator<InternalRow> input, FilterExpression<T> filterExpression) {
+    public Filter(scala.collection.Iterator<InternalRow> input, FilterExpression<T> filterExpression) {
         this.queue = new ArrayList<>(1);
         this.input = input;
         this.filterExpression = filterExpression;
-        System.out.println(input.next());
-        System.out.println(input.next());
-        this.listInput = IteratorUtils.toList(input);
+        this.listInput = new ArrayList<>();
+        while (input.hasNext()) {
+            listInput.add(input.next());
+        }
         this.populateResults();
     }
 
