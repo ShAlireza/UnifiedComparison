@@ -44,12 +44,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
         int i = 0;
         while (input.hasNext()) {
             InternalRow row = input.next();
-            System.out.println(row);
             listInput.add(row.copy());
-            System.out.println("After adding items");
         }
-        System.out.println(listInput.get(0));
-        System.out.println(listInput.get(1));
         this.populateResults();
     }
 
@@ -77,8 +73,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
             if (i % 100 == 0) {
                 System.out.println(i);
             }
-//            System.out.println(listInput.apply(i));
-//            System.out.println(listInput.get(i));
             tornadoValues.set(i, listInput.get(i).getDouble(0));
         }
         System.out.println("TornadoValues Generated");
@@ -94,8 +88,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         executionPlan.execute();
 
-        System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
-        System.out.println(Arrays.toString(tornadoValues.toHeapArray()));
+//        System.out.println(Arrays.toString(tornadoFlags.toHeapArray()));
+//        System.out.println(Arrays.toString(tornadoValues.toHeapArray()));
 
         this.tornadoFilterResults = tornadoFlags;
     }
@@ -135,9 +129,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 }
             }
             InternalRow result = listInput.get(filterResultsIndex);
-            System.out.println("========== Result found ===========");
-            System.out.println(result);
-            System.out.println("========== Result found ===========");
 
             filterResultsIndex++;
 
