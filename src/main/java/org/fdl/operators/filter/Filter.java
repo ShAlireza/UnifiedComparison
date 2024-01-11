@@ -36,10 +36,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.listInput = input;
         this.runCPU = runCPU;
         if (!this.runCPU) {
-            long start = System.nanoTime();
             this.populateResults();
-            long end = System.nanoTime();
-            System.out.println("Filter populate results time: " + (end - start));
         }
     }
 
@@ -87,10 +84,13 @@ public class Filter<T extends Comparable<T>> extends Operator {
         IntArray bitmap = new IntArray(listInput.size());
 
         System.out.println("Generating TornadoValues");
+        long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
             values.set(i, listInput.get(i).getDouble(0));
         }
+        long end = System.nanoTime();
         System.out.println("TornadoValues Generated");
+        System.out.println("Generate tornado data input time: " + (end - start));
 
 //        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
 //        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
