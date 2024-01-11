@@ -94,11 +94,10 @@ class CSVFileFormat {
   def buildReader(
       dataSchema: StructType,
       requiredSchema: StructType,
-      file: PartitionedFile
 //      filters: Seq[Filter],
 //      options: Map[String, String],
 //      hadoopConf: Configuration
-                          ): Iterator[InternalRow] = {
+                          ): (PartitionedFile) => Iterator[InternalRow] = {
     val columnPruning = true
     val options = Map("delimiter" -> "|", "header" -> "true")
     val parsedOptions = new CSVOptions(
@@ -117,7 +116,7 @@ class CSVFileFormat {
 //    val actualFilters =
 //      filters.filterNot(_.references.contains(parsedOptions.columnNameOfCorruptRecord))
 
-//    (file: PartitionedFile) => {
+    (file: PartitionedFile) => {
       val conf = new Configuration()
       val actualDataSchema = StructType(
         dataSchema.filterNot(_.name == parsedOptions.columnNameOfCorruptRecord))
@@ -138,7 +137,7 @@ class CSVFileFormat {
         parser,
         headerChecker,
         requiredSchema)
-//    }
+    }
   }
 
   override def toString: String = "CSV"
