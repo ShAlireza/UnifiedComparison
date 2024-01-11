@@ -123,23 +123,15 @@ public class Filter<T extends Comparable<T>> extends Operator {
                     }
                     filterResultsIndex++;
                 }
-                throw new NoSuchElementException("from filter operator");
             } else {
-                if (filterResultsIndex >= tornadoFilterResults.getSize()) {
-                    throw new NoSuchElementException("from filter operator");
-                }
-                while (tornadoFilterResults.get(filterResultsIndex) != 1) {
-                    filterResultsIndex++;
-                    if (filterResultsIndex >= tornadoFilterResults.getSize()) {
-                        throw new NoSuchElementException("from filter operator");
+                while (filterResultsIndex < listInput.size()) {
+                    if (tornadoFilterResults.get(filterResultsIndex) != 1) {
+                        return listInput.get(filterResultsIndex++);
                     }
+                    filterResultsIndex++;
                 }
-                InternalRow result = listInput.get(filterResultsIndex);
-
-                filterResultsIndex++;
-
-                return result;
             }
+            throw new NoSuchElementException("from filter operator");
         }
     }
 
