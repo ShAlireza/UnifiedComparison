@@ -59,9 +59,11 @@ public class Filter<T extends Comparable<T>> extends Operator {
         DoubleArray tornadoValues = new DoubleArray(listInput.size());
         IntArray tornadoFlags = new IntArray(listInput.size());
 
+        System.out.println("Generating TornadoValues");
         for (int i = 0; i < listInput.size(); i++) {
             tornadoValues.set(i, listInput.apply(i).getDouble(this.filterExpression.getLeft()));
         }
+        System.out.println("TornadoValues Generated");
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, tornadoValues)
