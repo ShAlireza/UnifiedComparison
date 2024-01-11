@@ -131,13 +131,12 @@ public class Main {
 //                orders
 ////        };
 //
-        Runner runner = new Runner("src/main/java/org/fdl/classes");
-        ArrayList<InternalRow> results = runner.run(inputs);
+//        Runner runner = new Runner("src/main/java/org/fdl/classes");
+//        ArrayList<InternalRow> results = runner.run(inputs);
 //
-        printInternalRows(results);
-        printInternalRows(results, outputSchema);
-        Float a = 1.0f;
-        a.compareTo(1.2f);
+//        printInternalRows(results);
+//        printInternalRows(results, outputSchema);
+
 ////        QueryPlan plan = new QueryPlan("src/main/java/org/fdl/classes", 2, "queryPlan.yaml", "query3");
 ////        System.out.println(plan);
 
