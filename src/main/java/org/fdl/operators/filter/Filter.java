@@ -66,10 +66,11 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         System.out.println("Generating TornadoValues");
         for (int i = 0; i < listInput.size(); i++) {
-            if (i % 5000 == 0) {
+            if (i % 100 == 0) {
                 System.out.println(i);
             }
 //            System.out.println(listInput.apply(i));
+            System.out.println(listInput.get(i));
             tornadoValues.set(i, listInput.get(i).getDouble(0));
         }
         System.out.println("TornadoValues Generated");
