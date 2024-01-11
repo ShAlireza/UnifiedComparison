@@ -74,10 +74,12 @@ public class Main {
 
         ArrayList<InternalRow> records = new ArrayList<>();
 
+        long startMaterialization = System.nanoTime();
         while (recordsIterator.hasNext()) {
             InternalRow row = recordsIterator.next();
             records.add(row.copy());
         }
+        long endMaterialization = System.nanoTime();
 
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
@@ -112,8 +114,9 @@ public class Main {
         }
 
         long end = System.nanoTime();
-        System.out.println("Filter time: " + (end - start));
-        System.out.println("My results: ");
+        System.out.println("Data Materialization Time: " + (end - start));
+        System.out.println("Filter Time: " + (end - start));
+        System.out.println("Results: ");
         System.out.println(counter);
 
 //        System.out.println("==========");
