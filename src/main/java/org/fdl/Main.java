@@ -77,11 +77,19 @@ public class Main {
                 0, filterValue, DataTypes.DoubleType
         );
 
+        boolean runCPU = false;
+        if (args.length > 0) {
+            String argValue = args[0];
+
+            runCPU = Boolean.parseBoolean(argValue);
+        }
+
         long start = System.nanoTime();
 
         Filter<Double> filter = new Filter<>(
                 records,
-                filterExpression
+                filterExpression,
+                runCPU
         );
 
         java.util.Iterator<InternalRow> filterResults = filter.iterator();

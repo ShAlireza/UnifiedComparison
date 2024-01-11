@@ -31,22 +31,23 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     final protected ArrayList<InternalRow> listInput;
 
-    final protected DoubleArray arrayInput;
     final private FilterExpression<T> filterExpression;
 
+    private boolean runCPU = false;
 
-    public Filter(scala.collection.Iterator<InternalRow> input, FilterExpression<T> filterExpression) {
+    public Filter(scala.collection.Iterator<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
         this.queue = new ArrayList<>(1);
         this.input = input;
         this.filterExpression = filterExpression;
         this.listInput = new ArrayList<>();
-        this.arrayInput = new DoubleArray(1000);
-        int i = 0;
-        while (input.hasNext()) {
-            InternalRow row = input.next();
-            listInput.add(row.copy());
+        this.runCPU = runCPU;
+        if (!this.runCPU) {
+            while (input.hasNext()) {
+                InternalRow row = input.next();
+                listInput.add(row.copy());
+            }
+            this.populateResults();
         }
-        this.populateResults();
     }
 
     @Override
@@ -108,28 +109,32 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         @Override
         public InternalRow next() throws NoSuchElementException {
-//            while(input.hasNext()) {
-//                InternalRow next = input.next();
-//                if (filterExpression.evaluate(next)) {
-//                    return next;
-//                }
-//            }
-//            System.out.println("Filter index: " + filterResultsIndex);
-//            System.out.println("Filter size: " + tornadoFilterResults.getSize());
-            if (filterResultsIndex >= tornadoFilterResults.getSize()) {
+            if (runCPU) {
+                while (input.hasNext()) {
+                    InternalRow next = input.next();
+                    if (filterExpression.evaluate(next)) {
+                        return next;
+                    }
+                }
                 throw new NoSuchElementException("from filter operator");
             }
-            while (tornadoFilterResults.get(filterResultsIndex) != 1) {
-                filterResultsIndex++;
+
+            else {
                 if (filterResultsIndex >= tornadoFilterResults.getSize()) {
                     throw new NoSuchElementException("from filter operator");
                 }
+                while (tornadoFilterResults.get(filterResultsIndex) != 1) {
+                    filterResultsIndex++;
+                    if (filterResultsIndex >= tornadoFilterResults.getSize()) {
+                        throw new NoSuchElementException("from filter operator");
+                    }
+                }
+                InternalRow result = listInput.get(filterResultsIndex);
+
+                filterResultsIndex++;
+
+                return result;
             }
-            InternalRow result = listInput.get(filterResultsIndex);
-
-            filterResultsIndex++;
-
-            return result;
         }
     }
 
