@@ -99,7 +99,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 //        workerGrid.setLocalWork(32, 1, 1);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
                 .task("t0", Filter::tornadoFilter, values, bitmap)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
