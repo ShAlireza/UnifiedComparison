@@ -121,6 +121,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
         executionPlan.execute();
         long e = System.nanoTime();
 
+        executionPlan.execute();
+
         this.tornadoFilterResults = bitmap;
         System.out.println("Generate tornado data input time: " + (end - start));
         System.out.println("Execution plan time: " + (e - s));
