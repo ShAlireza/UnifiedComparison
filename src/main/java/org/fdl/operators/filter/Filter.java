@@ -11,6 +11,7 @@ import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
@@ -22,7 +23,7 @@ import java.util.NoSuchElementException;
 public class Filter<T extends Comparable<T>> extends Operator {
     private ArrayList<InternalRow> queue;
 
-    protected IntArray tornadoFilterResults = null;
+    protected ByteArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
     final protected ArrayList<InternalRow> listInput;
 
@@ -45,12 +46,12 @@ public class Filter<T extends Comparable<T>> extends Operator {
         return new FilterIterator();
     }
 
-    public static void tornadoFilter(DoubleArray values, IntArray bitmap) {
+    public static void tornadoFilter(DoubleArray values, ByteArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
             if (values.get(i) > 104700) {
-                bitmap.set(i, 1);
+                bitmap.set(i, (byte) 1);
             } else {
-                bitmap.set(i, 0);
+                bitmap.set(i, (byte) 0);
             }
         }
     }
@@ -81,7 +82,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     public void populateResults() {
         DoubleArray values = new DoubleArray(listInput.size());
-        IntArray bitmap = new IntArray(listInput.size());
+        ByteArray bitmap = new ByteArray(listInput.size());
 
         System.out.println("Generating TornadoValues");
         long start = System.nanoTime();
@@ -132,7 +133,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         return queue;
     }
 
-    public IntArray getTornadoFilterResults() {
+    public ByteArray getTornadoFilterResults() {
         return tornadoFilterResults;
     }
 
@@ -154,7 +155,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 }
             } else {
                 while (filterResultsIndex < listInput.size()) {
-                    if (tornadoFilterResults.get(filterResultsIndex) == 1) {
+                    if (tornadoFilterResults.get(filterResultsIndex) == (byte) 1) {
                         return listInput.get(filterResultsIndex++);
                     }
                     filterResultsIndex++;
