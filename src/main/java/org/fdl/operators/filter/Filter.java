@@ -117,10 +117,13 @@ public class Filter<T extends Comparable<T>> extends Operator {
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
         executionPlan.withWarmUp();
 
+        long s = System.nanoTime();
         executionPlan.execute();
+        long e = System.nanoTime();
 
         this.tornadoFilterResults = bitmap;
         System.out.println("Generate tornado data input time: " + (end - start));
+        System.out.println("Execution plan time: " + (e - s));
     }
 
     public ArrayList<InternalRow> getQueue() {
