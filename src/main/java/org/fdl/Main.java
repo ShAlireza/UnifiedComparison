@@ -4,10 +4,11 @@ import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
-import org.fdl.classes.Runner;
 import org.fdl.operators.filter.Filter;
+import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
+import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import scala.collection.Iterator;
 
@@ -83,6 +84,15 @@ public class Main {
         }
         long endMaterialization = System.nanoTime();
 
+        ScanRunner scanPartitions = new ScanRunner(
+                "data/partitioned/lineitem",
+                inputSchema,
+                requiredSchema
+        );
+
+        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
+
+
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
@@ -118,6 +128,16 @@ public class Main {
 
         long y = System.nanoTime();
         long end = System.nanoTime();
+
+        FilterRunner<Double> filterRunner = new FilterRunner<>(
+                csvFileFormats,
+                filterExpression
+        );
+        Filter<Double>[] filters = filterRunner.run();
+
+        for (Filter<Double> f : filters) {
+            System.out.println(f.getResultCount());
+        }
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
         System.out.println("Filter result extraction time: " + (y - x));

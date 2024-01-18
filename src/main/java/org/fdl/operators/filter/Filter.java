@@ -5,10 +5,8 @@ import org.fdl.operators.Operator;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.jetbrains.annotations.NotNull;
 
-import scala.collection.immutable.List;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
-import uk.ac.manchester.tornado.api.annotations.Reduce;
 
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
@@ -16,7 +14,6 @@ import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -30,6 +27,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
     final private FilterExpression<T> filterExpression;
 
     private boolean runCPU = false;
+
+    private int resultCount = 0;
 
     public Filter(ArrayList<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
         this.queue = new ArrayList<>(1);
@@ -78,6 +77,25 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 bitmap.set(i, 0);
             }
         }
+    }
+
+    @Override
+    public void run() {
+        java.util.Iterator<InternalRow> filterResults = this.iterator();
+
+        long x = System.nanoTime();
+        try {
+            while (filterResults.hasNext()) {
+                filterResults.next();
+                this.resultCount += 1;
+            }
+        } catch (NoSuchElementException e) {
+            System.out.println();
+        }
+
+        long y = System.nanoTime();
+
+        System.out.println("Filter result extraction time: " + (y - x));
     }
 
     public void populateResults() {
@@ -135,6 +153,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     public ByteArray getTornadoFilterResults() {
         return tornadoFilterResults;
+    }
+
+    public int getResultCount() {
+        return resultCount;
     }
 
     private class FilterIterator implements Iterator<InternalRow> {

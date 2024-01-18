@@ -12,18 +12,16 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 
-public class ScanPartitions {
-    final private String partitionsDirectory;
+public class ScanRunner {
     final private int partitionsCount;
-    private ArrayList<Path> partitionFiles;
+    private final ArrayList<Path> partitionFiles;
     final private StructType dataSchema;
     final private StructType requiredSchema;
 
-    public ScanPartitions(String partitionsDirectory, StructType dataSchema, StructType requiredSchema) {
-        this.partitionsDirectory = partitionsDirectory;
+    public ScanRunner(String partitionsDirectory, StructType dataSchema, StructType requiredSchema) {
         this.partitionFiles = new ArrayList<>();
         try {
-            Files.walk(Paths.get(this.partitionsDirectory))
+            Files.walk(Paths.get(partitionsDirectory))
                     .filter(Files::isRegularFile)
                     .forEach(this.partitionFiles::add);
         } catch (IOException e) {
