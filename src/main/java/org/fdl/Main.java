@@ -52,7 +52,6 @@ public class Main {
 
         StructType inputSchema = lineitemSchema.getInputSchema();
         StructType requiredSchema = lineitemSchema.getProjectedSchema();
-        CSVFileFormat file = new CSVFileFormat();
 
         SparkPath path = SparkPath.fromPathString("data/lineitem.tbl");
         PartitionedFile partitionedFile = new PartitionedFile(
@@ -67,10 +66,13 @@ public class Main {
         );
 
 
-        Iterator<InternalRow> recordsIterator =  file.buildReader(
+        CSVFileFormat file = new CSVFileFormat(
+                partitionedFile,
                 inputSchema,
                 requiredSchema
-        ).apply(partitionedFile);
+        );
+
+        Iterator<InternalRow> recordsIterator =  file.buildReader();
 
         ArrayList<InternalRow> records = new ArrayList<>();
 
