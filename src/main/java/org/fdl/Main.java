@@ -134,13 +134,13 @@ public class Main {
         long endTornado = System.nanoTime();
 
 
-        long mtFilterStart = System.nanoTime();
         FilterRunner<Double> filterRunner = new FilterRunner<>(
                 csvFileFormats,
                 filterExpression
         );
         Filter<Double>[] filters = filterRunner.run();
 
+        long mtFilterStart = System.nanoTime();
         filters = filterRunner.run();
 
         int mtCount = 0;
