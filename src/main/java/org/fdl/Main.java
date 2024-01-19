@@ -148,7 +148,7 @@ public class Main {
         long mtFilterEnd = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
-        System.out.println("Data Materialization Time: " + (endMaterializationMT - startMaterializationMT));
+        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
         System.out.println("Filter result extraction time: " + (y - x));
         System.out.println("Filter Total Time: " + (endTornado - startTornado));
         System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
