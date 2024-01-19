@@ -14,6 +14,7 @@ import scala.collection.Iterator;
 
 import java.io.File;
 import java.util.*;
+import java.util.concurrent.*;
 
 public class Main {
 
@@ -48,6 +49,24 @@ public class Main {
 //
 //
         String tableName = args[1];
+//        ExecutorService threadPool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+        ThreadFactory defaultFactory = Executors.defaultThreadFactory();
+
+        ExecutorService pool = new ThreadPoolExecutor(
+                Runtime.getRuntime().availableProcessors(),
+                Runtime.getRuntime().availableProcessors(),
+                100,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(2),
+                defaultFactory);
+//        for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
+//            pool.execute(() -> {
+//                System.out.println("Creating worker");
+//            });
+//        }
+//        System.out.println("Before wait");
+//        pool.awaitTermination(1, TimeUnit.SECONDS);
+//        System.out.println("after wait");
 
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
 ////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
@@ -93,9 +112,19 @@ public class Main {
                 requiredSchema
         );
 
-        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
-
+        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions(pool);
         long endMaterializationMT = System.nanoTime();
+
+        pool.shutdown();
+        while (!pool.isTerminated()) {}
+
+        pool = new ThreadPoolExecutor(
+                Runtime.getRuntime().availableProcessors(),
+                Runtime.getRuntime().availableProcessors(),
+                100,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(2),
+                defaultFactory);
 
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
@@ -138,11 +167,11 @@ public class Main {
                 csvFileFormats,
                 filterExpression
         );
-        Filter<Double>[] filters = filterRunner.run();
-        filters = filterRunner.run();
 
         long mtFilterStart = System.nanoTime();
-        filters = filterRunner.run();
+        Filter<Double>[] filters = filterRunner.run(pool);
+//        filters = filterRunner.run(threadPool);
+//        filters = filterRunner.run(threadPool);
 
         int mtCount = 0;
         for (Filter<Double> f : filters) {
@@ -159,6 +188,8 @@ public class Main {
         System.out.println(counter);
         System.out.println("Result MultiThread: ");
         System.out.println(mtCount);
+
+        pool.shutdown();
 
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");
