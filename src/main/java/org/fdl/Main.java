@@ -54,7 +54,7 @@ public class Main {
         StructType inputSchema = lineitemSchema.getInputSchema();
         StructType requiredSchema = lineitemSchema.getProjectedSchema();
 
-        SparkPath path = SparkPath.fromPathString("data/lineitem.tbl");
+        SparkPath path = SparkPath.fromPathString("data/lineitemLarge.tbl");
         PartitionedFile partitionedFile = new PartitionedFile(
                 null,
                 path,
@@ -85,7 +85,7 @@ public class Main {
         long endMaterialization = System.nanoTime();
 
         ScanRunner scanPartitions = new ScanRunner(
-                "data/partitioned/lineitem",
+                "data/partitioned/lineitemLarge",
                 inputSchema,
                 requiredSchema
         );
