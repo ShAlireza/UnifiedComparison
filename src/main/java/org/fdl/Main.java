@@ -52,13 +52,15 @@ public class Main {
 //        ExecutorService threadPool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
         ThreadFactory defaultFactory = Executors.defaultThreadFactory();
 
-        ExecutorService pool = new ThreadPoolExecutor(
-                Runtime.getRuntime().availableProcessors(),
-                Runtime.getRuntime().availableProcessors(),
-                100,
-                TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(2),
-                defaultFactory);
+//        ExecutorService pool = new ThreadPoolExecutor(
+//                Runtime.getRuntime().availableProcessors(),
+//                Runtime.getRuntime().availableProcessors(),
+//                100,
+//                TimeUnit.SECONDS,
+//                new ArrayBlockingQueue<>(2),
+//                defaultFactory);
+        ExecutorService pool = new ForkJoinPool();
+//        ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
 //        for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
 //            pool.execute(() -> {
 //                System.out.println("Creating worker");
@@ -118,14 +120,16 @@ public class Main {
         pool.shutdown();
         while (!pool.isTerminated()) {}
 
-        pool = new ThreadPoolExecutor(
-                Runtime.getRuntime().availableProcessors(),
-                Runtime.getRuntime().availableProcessors(),
-                100,
-                TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(2),
-                defaultFactory);
+//        pool = new ThreadPoolExecutor(
+//                Runtime.getRuntime().availableProcessors(),
+//                Runtime.getRuntime().availableProcessors(),
+//                100,
+//                TimeUnit.SECONDS,
+//                new ArrayBlockingQueue<>(2),
+//                defaultFactory);
 
+        pool = new ForkJoinPool();
+        
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
