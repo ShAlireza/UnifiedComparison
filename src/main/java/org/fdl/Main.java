@@ -47,14 +47,16 @@ public class Main {
 //        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
 //
 //
-        Schema lineitemSchema = new Schema("configs/lineitemConfig.yaml");
+        String tableName = args[1];
+
+        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
 ////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
         StructType requiredSchema = lineitemSchema.getProjectedSchema();
 
-        SparkPath path = SparkPath.fromPathString("data/lineitemLarge.tbl");
+        SparkPath path = SparkPath.fromPathString("data/" + tableName + ".tbl");
         PartitionedFile partitionedFile = new PartitionedFile(
                 null,
                 path,
@@ -84,14 +86,16 @@ public class Main {
         }
         long endMaterialization = System.nanoTime();
 
+        long startMaterializationMT = System.nanoTime();
         ScanRunner scanPartitions = new ScanRunner(
-                "data/partitioned/lineitemLarge",
+                "data/partitioned/" + tableName,
                 inputSchema,
                 requiredSchema
         );
 
         CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
 
+        long endMaterializationMT = System.nanoTime();
 
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
@@ -144,10 +148,11 @@ public class Main {
         long mtFilterEnd = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
+        System.out.println("Data Materialization Time: " + (endMaterializationMT - startMaterializationMT));
         System.out.println("Filter result extraction time: " + (y - x));
-        System.out.println("Filter Total Time TornadoVM: " + (endTornado - startTornado));
+        System.out.println("Filter Total Time: " + (endTornado - startTornado));
         System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
-        System.out.println("Result TornadoVM: ");
+        System.out.println("Result: ");
         System.out.println(counter);
         System.out.println("Result MultiThread: ");
         System.out.println(mtCount);
