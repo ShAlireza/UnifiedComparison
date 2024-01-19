@@ -139,6 +139,7 @@ public class Main {
                 filterExpression
         );
         Filter<Double>[] filters = filterRunner.run();
+        filters = filterRunner.run();
 
         long mtFilterStart = System.nanoTime();
         filters = filterRunner.run();
