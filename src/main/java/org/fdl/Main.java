@@ -141,6 +141,8 @@ public class Main {
         );
         Filter<Double>[] filters = filterRunner.run();
 
+        filters = filterRunner.run();
+
         int mtCount = 0;
         for (Filter<Double> f : filters) {
             mtCount += f.getResultCount();
