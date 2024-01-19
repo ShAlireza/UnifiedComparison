@@ -143,6 +143,7 @@ public class Main {
 
         int mtCount = 0;
         for (Filter<Double> f : filters) {
+            System.out.println(f.getResultCount());
             mtCount += f.getResultCount();
         }
         long mtFilterEnd = System.nanoTime();
