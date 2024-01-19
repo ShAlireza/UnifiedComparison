@@ -105,7 +105,7 @@ public class Main {
             runCPU = Boolean.parseBoolean(argValue);
         }
 
-        long start = System.nanoTime();
+        long startTornado = System.nanoTime();
 
         Filter<Double> filter = new Filter<>(
                 records,
@@ -127,23 +127,30 @@ public class Main {
         }
 
         long y = System.nanoTime();
-        long end = System.nanoTime();
+        long endTornado = System.nanoTime();
 
+
+        long mtFilterStart = System.nanoTime();
         FilterRunner<Double> filterRunner = new FilterRunner<>(
                 csvFileFormats,
                 filterExpression
         );
         Filter<Double>[] filters = filterRunner.run();
 
+        int mtCount = 0;
         for (Filter<Double> f : filters) {
-            System.out.println(f.getResultCount());
+            mtCount += f.getResultCount();
         }
+        long mtFilterEnd = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
         System.out.println("Filter result extraction time: " + (y - x));
-        System.out.println("Filter Total Time: " + (end - start));
-        System.out.println("Result: ");
+        System.out.println("Filter Total Time TornadoVM: " + (endTornado - startTornado));
+        System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
+        System.out.println("Result TornadoVM: ");
         System.out.println(counter);
+        System.out.println("Result MultiThread: ");
+        System.out.println(mtCount);
 
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");
