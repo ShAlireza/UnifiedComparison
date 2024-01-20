@@ -141,7 +141,7 @@ public class Main {
 
         Filter<Double>[] filters = filterRunner.run();
 
-        filters = filterRunner.run();
+//        filters = filterRunner.run();
 //        filters = filterRunner.run();
 
         int mtCount = 0;

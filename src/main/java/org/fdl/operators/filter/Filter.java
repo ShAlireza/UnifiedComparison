@@ -83,7 +83,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
     public void run() {
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
-//        long x = System.nanoTime();
+        long x = System.nanoTime();
         try {
             while (filterResults.hasNext()) {
                 filterResults.next();
@@ -92,9 +92,9 @@ public class Filter<T extends Comparable<T>> extends Operator {
         } catch (NoSuchElementException e) {
         }
 
-//        long y = System.nanoTime();
+        long y = System.nanoTime();
 
-//        System.out.println("Filter result extraction time: " + (y - x));
+        System.out.println("Filter result extraction time: " + (y - x));
     }
 
     public void populateResults() {
