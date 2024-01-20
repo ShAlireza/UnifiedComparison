@@ -14,7 +14,6 @@ import scala.collection.Iterator;
 
 import java.io.File;
 import java.util.*;
-import java.util.concurrent.*;
 
 public class Main {
 
@@ -49,26 +48,6 @@ public class Main {
 //
 //
         String tableName = args[1];
-//        ExecutorService threadPool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
-        ThreadFactory defaultFactory = Executors.defaultThreadFactory();
-
-//        ExecutorService pool = new ThreadPoolExecutor(
-//                Runtime.getRuntime().availableProcessors(),
-//                Runtime.getRuntime().availableProcessors(),
-//                100,
-//                TimeUnit.SECONDS,
-//                new ArrayBlockingQueue<>(2),
-//                defaultFactory);
-        ExecutorService pool = new ForkJoinPool();
-//        ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
-//        for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
-//            pool.execute(() -> {
-//                System.out.println("Creating worker");
-//            });
-//        }
-//        System.out.println("Before wait");
-//        pool.awaitTermination(1, TimeUnit.SECONDS);
-//        System.out.println("after wait");
 
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
 ////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
@@ -114,22 +93,10 @@ public class Main {
                 requiredSchema
         );
 
-        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions(pool);
+        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
         long endMaterializationMT = System.nanoTime();
 
-        pool.shutdown();
-        while (!pool.isTerminated()) {}
 
-//        pool = new ThreadPoolExecutor(
-//                Runtime.getRuntime().availableProcessors(),
-//                Runtime.getRuntime().availableProcessors(),
-//                100,
-//                TimeUnit.SECONDS,
-//                new ArrayBlockingQueue<>(2),
-//                defaultFactory);
-
-        pool = new ForkJoinPool();
-        
         Double filterValue = 104700.0;
         FilterExpression<Double> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
@@ -172,28 +139,25 @@ public class Main {
                 filterExpression
         );
 
-        long mtFilterStart = System.nanoTime();
-        Filter<Double>[] filters = filterRunner.run(pool);
-//        filters = filterRunner.run(threadPool);
-//        filters = filterRunner.run(threadPool);
+        Filter<Double>[] filters = filterRunner.run();
+
+        filters = filterRunner.run();
+//        filters = filterRunner.run();
 
         int mtCount = 0;
         for (Filter<Double> f : filters) {
             mtCount += f.getResultCount();
         }
-        long mtFilterEnd = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
         System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
         System.out.println("Filter result extraction time: " + (y - x));
         System.out.println("Filter Total Time: " + (endTornado - startTornado));
-        System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
         System.out.println("Result: ");
         System.out.println(counter);
         System.out.println("Result MultiThread: ");
         System.out.println(mtCount);
 
-        pool.shutdown();
 
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");

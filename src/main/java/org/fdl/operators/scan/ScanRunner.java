@@ -11,9 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
 
 public class ScanRunner {
     final private int partitionsCount;
@@ -36,10 +33,9 @@ public class ScanRunner {
         this.requiredSchema = requiredSchema;
     }
 
-    public CSVFileFormat[] readCSVPartitions(ExecutorService threadPool) {
+    public CSVFileFormat[] readCSVPartitions() {
         CSVFileFormat[] csvFileFormats = new CSVFileFormat[this.partitionsCount];
         Thread[] threads = new Thread[this.partitionsCount];
-        Future[] futures = new Future[this.partitionsCount];
 
         for (int i = 0; i < this.partitionsCount; i++) {
             Path path = this.partitionFiles.get(i);
@@ -60,15 +56,14 @@ public class ScanRunner {
                     this.dataSchema,
                     this.requiredSchema
             );
-//            threads[i] = new Thread(csvFileFormats[i]);
-//            threads[i].start();
-            futures[i] = threadPool.submit(csvFileFormats[i]);
+            threads[i] = new Thread(csvFileFormats[i]);
+            threads[i].start();
         }
 
-        for (Future future : futures) {
+        for (Thread thread : threads) {
             try {
-                future.get();
-            } catch (ExecutionException | InterruptedException e) {
+                thread.join();
+            } catch (InterruptedException e) {
                 System.out.println(e.getMessage());
             }
         }

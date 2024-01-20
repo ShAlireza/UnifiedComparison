@@ -90,7 +90,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
                 this.resultCount += 1;
             }
         } catch (NoSuchElementException e) {
-            System.out.println();
         }
 
         long y = System.nanoTime();

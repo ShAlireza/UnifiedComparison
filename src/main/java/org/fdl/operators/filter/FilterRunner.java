@@ -18,10 +18,9 @@ public class FilterRunner<T extends Comparable<T>> {
         this.csvFileFormats = csvFileFormats;
     }
 
-    public Filter<T>[] run(ExecutorService threadPool) {
+    public Filter<T>[] run() {
         Filter<T>[] filters = new Filter[this.csvFileFormats.length];
         Thread[] threads = new Thread[this.csvFileFormats.length];
-        Future[] futures = new Future[this.csvFileFormats.length];
 
         for (int i = 0; i < this.csvFileFormats.length; i++) {
             filters[i] = new Filter<>(
@@ -29,18 +28,24 @@ public class FilterRunner<T extends Comparable<T>> {
                     filterExpression,
                     true
             );
-            futures[i] = threadPool.submit(filters[i]);
-//            threads[i] = new Thread(filters[i]);
-//            threads[i].start();
+            threads[i] = new Thread(filters[i]);
         }
 
-        for (Future future : futures) {
+        long mtFilterStart = System.nanoTime();
+        for (Thread thread : threads) {
+            thread.start();
+        }
+
+        for (Thread thread : threads) {
             try {
-                future.get();
-            } catch (InterruptedException | ExecutionException e) {
+                thread.join();
+            } catch (InterruptedException e) {
                 System.out.println(e.getMessage());
             }
         }
+        long mtFilterEnd = System.nanoTime();
+        System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
+
         return filters;
     }
 
