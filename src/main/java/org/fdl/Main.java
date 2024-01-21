@@ -140,17 +140,17 @@ public class Main {
         );
         Filter<Double>[] filters = filterRunner.run();
 
-        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
-                csvFileFormats,
-                filterExpression
-        );
-        Filter<Double>[] filters2 = filterRunner2.run();
+//        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
+//                csvFileFormats,
+//                filterExpression
+//        );
+//        Filter<Double>[] filters2 = filterRunner2.run();
 
 //        filters = filterRunner.run();
 //        filters = filterRunner.run();
 
         int mtCount = 0;
-        for (Filter<Double> f : filters2) {
+        for (Filter<Double> f : filters) {
             mtCount += f.getResultCount();
         }
 
