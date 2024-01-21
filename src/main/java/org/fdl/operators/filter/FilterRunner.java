@@ -29,6 +29,7 @@ public class FilterRunner<T extends Comparable<T>> {
                     true
             );
             threads[i] = new Thread(filters[i]);
+            threads[i].setPriority(Thread.MAX_PRIORITY);
         }
 
         long mtFilterStart = System.nanoTime();

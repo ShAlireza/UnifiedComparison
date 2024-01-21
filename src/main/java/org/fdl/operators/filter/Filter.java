@@ -42,6 +42,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     @Override
     public @NotNull Iterator<InternalRow> iterator() {
+        this.filterResultsIndex = 0;
         return new FilterIterator();
     }
 
@@ -91,6 +92,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
             }
         } catch (NoSuchElementException e) {
         }
+//        System.out.println(Thread.currentThread().getThreadGroup());
 
         long y = System.nanoTime();
 
