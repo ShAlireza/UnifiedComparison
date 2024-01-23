@@ -34,6 +34,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.queue = new ArrayList<>(1);
         this.filterExpression = filterExpression;
         this.listInput = input;
+        System.out.println("Total inputs to filter: " + listInput.size());
         this.runCPU = runCPU;
         if (!this.runCPU) {
             this.populateResults();
@@ -82,9 +83,10 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     @Override
     public void run() {
+//        System.out.println(Thread.currentThread().getName() + " Started");
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
-//        long x = System.nanoTime();
+        long x = System.nanoTime();
         try {
             while (filterResults.hasNext()) {
                 filterResults.next();
@@ -94,9 +96,9 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
 //        System.out.println(Thread.currentThread().getThreadGroup());
 
-//        long y = System.nanoTime();
+        long y = System.nanoTime();
 
-//        System.out.println("Filter result extraction time: " + (y - x));
+        System.out.println("Filter result extraction time: " + (y - x) + " " + Thread.currentThread().getName());
     }
 
     public void populateResults() {

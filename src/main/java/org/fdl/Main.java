@@ -10,13 +10,40 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
+import org.fdl.partitioner.Partitioner;
 import scala.collection.Iterator;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
+import java.util.function.Consumer;
 
 public class Main {
 
+    public static void partitionData(String fileName, int partitionsCount) {
+        Partitioner partitioner = new Partitioner(fileName, "data/partitioned/lineitem/", partitionsCount, true);
+        partitioner.run();
+    }
+
+    public static void deletePartitions(String dirPathString, String endsWith) {
+        Path dirPath = Paths.get(dirPathString);
+        try {
+            Files.walk(dirPath)
+                    .filter(path -> path.toString().endsWith(endsWith))
+                    .forEach(path -> {
+                        try {
+                            Files.delete(path);
+                        } catch (IOException e) {
+                            System.out.println(e.getMessage());
+                        }
+                    });
+        } catch (IOException e) {
+            System.out.println(e.getMessage());
+        }
+    }
     public static void printInternalRows(InternalRow[] internalRows) {
         for (InternalRow row : internalRows) {
             System.out.println(row);
@@ -48,6 +75,7 @@ public class Main {
 //
 //
         String tableName = args[1];
+//        partitionData("lineitem.tbl", Runtime.getRuntime().availableProcessors());
 
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
 ////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
@@ -140,10 +168,10 @@ public class Main {
         );
         Filter<Double>[] filters = filterRunner.run();
 
-//        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
-//                csvFileFormats,
-//                filterExpression
-//        );
+        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
+                csvFileFormats,
+                filterExpression
+        );
 //        Filter<Double>[] filters2 = filterRunner2.run();
 
 //        filters = filterRunner.run();
@@ -163,6 +191,7 @@ public class Main {
         System.out.println("Result MultiThread: ");
         System.out.println(mtCount);
 
+//        deletePartitions("data/partitioned/lineitem/", ".partition");
 
 //
 //        Schema supplierSchema = new Schema("supplierConfig.yaml");

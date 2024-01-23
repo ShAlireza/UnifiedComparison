@@ -23,7 +23,10 @@ public class ScanRunner {
         try {
             Files.walk(Paths.get(partitionsDirectory))
                     .filter(Files::isRegularFile)
-                    .forEach(this.partitionFiles::add);
+                    .forEach(path -> {
+                        System.out.println("File " + path + " added!");
+                        this.partitionFiles.add(path);
+                    });
         } catch (IOException e) {
             System.out.println(e.getMessage());
         }
