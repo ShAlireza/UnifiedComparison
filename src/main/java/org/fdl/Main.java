@@ -168,13 +168,23 @@ public class Main {
         );
         Filter<Double>[] filters = filterRunner.run();
 
-        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
-                csvFileFormats,
-                filterExpression
-        );
+//        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
+//                csvFileFormats,
+//                filterExpression
+//        );
 //        Filter<Double>[] filters2 = filterRunner2.run();
-
+//
 //        filters = filterRunner.run();
+
+        for (int i = 0; i < 1000; i++) {
+            FilterRunner<Double> filterRunner2 = new FilterRunner<>(
+                    csvFileFormats,
+                    filterExpression
+            );
+
+            filters = filterRunner2.run();
+        }
+
 //        filters = filterRunner.run();
 
         int mtCount = 0;
