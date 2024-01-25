@@ -30,11 +30,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     private int resultCount = 0;
 
+    private long executionTime = 0;
+
+    private long tornadoDataGenerationTime = 0;
+
     public Filter(ArrayList<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
         this.queue = new ArrayList<>(1);
         this.filterExpression = filterExpression;
         this.listInput = input;
-        System.out.println("Total inputs to filter: " + listInput.size());
         this.runCPU = runCPU;
         if (!this.runCPU) {
             this.populateResults();
@@ -69,18 +72,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
     }
 
-    public static void tornadoFilterIterator(scala.collection.Iterator<InternalRow> values, IntArray bitmap) {
-        for (@Parallel int i = 0; i < 6001215; i++) {
-            InternalRow row = values.next().copy();
-            double value = row.getDouble(0);
-            if (value > 104700) {
-                bitmap.set(i, 1);
-            } else {
-                bitmap.set(i, 0);
-            }
-        }
-    }
-
     @Override
     public void run() {
 //        System.out.println(Thread.currentThread().getName() + " Started");
@@ -98,20 +89,18 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         long y = System.nanoTime();
 
-        System.out.println("Filter result extraction time: " + (y - x) + " " + Thread.currentThread().getName());
+        this.executionTime = (y - x);
     }
 
     public void populateResults() {
         DoubleArray values = new DoubleArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
-        System.out.println("Generating TornadoValues");
         long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
             values.set(i, listInput.get(i).getDouble(0));
         }
         long end = System.nanoTime();
-        System.out.println("TornadoValues Generated");
 
 //        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
 //        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
@@ -130,24 +119,19 @@ public class Filter<T extends Comparable<T>> extends Operator {
 //                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-//                .task("t0", Filter::tornadoFilterIterator, input, bitmap)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
-
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
         executionPlan.withWarmUp();
+        executionPlan.execute();
 
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
 
-        executionPlan.execute();
-
         this.tornadoFilterResults = bitmap;
-        System.out.println("Generate tornado data input time: " + (end - start));
-        System.out.println("Execution plan time: " + (e - s));
+        this.tornadoDataGenerationTime = (end - start);
+        this.executionTime = (e - s);
     }
 
     public ArrayList<InternalRow> getQueue() {
@@ -160,6 +144,22 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     public int getResultCount() {
         return resultCount;
+    }
+
+    public double getExecutionTime() {
+        return executionTime;
+    }
+
+    public void printExecutionTime() {
+        System.out.println("Filter Generate results time: " + this.executionTime);
+    }
+
+    public void printTornadoDataGenerationTime() {
+        System.out.println("Generate tornado data input time: " + this.tornadoDataGenerationTime);
+    }
+
+    public double getTornadoDataGenerationTime() {
+        return tornadoDataGenerationTime;
     }
 
     private class FilterIterator implements Iterator<InternalRow> {
