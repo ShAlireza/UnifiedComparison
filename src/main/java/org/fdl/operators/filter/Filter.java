@@ -11,6 +11,7 @@ import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
+import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         return new FilterIterator();
     }
 
-    public static void tornadoFilter(DoubleArray values, ByteArray bitmap) {
+    public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
             if (values.get(i) > 104700) {
                 bitmap.set(i, (byte) 1);
@@ -93,12 +94,12 @@ public class Filter<T extends Comparable<T>> extends Operator {
     }
 
     public void populateResults() {
-        DoubleArray values = new DoubleArray(listInput.size());
+        FloatArray values = new FloatArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
         long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
-            values.set(i, listInput.get(i).getDouble(0));
+            values.set(i, listInput.get(i).getFloat(0));
         }
         long end = System.nanoTime();
 
