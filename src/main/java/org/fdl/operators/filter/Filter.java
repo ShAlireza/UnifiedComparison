@@ -61,14 +61,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
     }
 
-    public static void tornadoFilterKernel(KernelContext context, DoubleArray values, IntArray bitmap) {
+    public static void tornadoFilterKernel(KernelContext context, FloatArray values, ByteArray bitmap) {
         int idx = context.globalIdx;
 
         if (idx < values.getSize()) {
             if (values.get(idx) > 104700) {
-                bitmap.set(idx, 1);
+                bitmap.set(idx, (byte)1);
             } else {
-                bitmap.set(idx, 0);
+                bitmap.set(idx, (byte)0);
             }
         }
     }
@@ -103,27 +103,28 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
         long end = System.nanoTime();
 
-//        WorkerGrid workerGrid = new WorkerGrid1D(1024 * 16);
-//        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
-//        KernelContext context = new KernelContext();
+        WorkerGrid workerGrid = new WorkerGrid1D(listInput.size());
+        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
+        KernelContext context = new KernelContext();
 
-//        workerGrid.setGlobalWork(1024 * 16, 1, 1);
-//        workerGrid.setLocalWork(32, 1, 1);
-
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
-                .task("t0", Filter::tornadoFilter, values, bitmap)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+        workerGrid.setGlobalWork(listInput.size(), 1, 1);
+        workerGrid.setLocalWork(983, 1, 1);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
-//                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
+//                .task("t0", Filter::tornadoFilter, values, bitmap)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
+                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         executionPlan.withWarmUp();
+        executionPlan.withGridScheduler(gridScheduler);
         executionPlan.execute();
 
         long s = System.nanoTime();
