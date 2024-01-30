@@ -109,7 +109,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
 //        workerGrid.setGlobalWork(listInput.size(), 1, 1);
         workerGrid.setLocalWork(1024, 1, 1);
-        workerGrid.setLocalWorkToNull();
+//        workerGrid.setLocalWorkToNull();
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
