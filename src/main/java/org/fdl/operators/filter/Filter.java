@@ -107,8 +107,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
         GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
         KernelContext context = new KernelContext();
 
-//        workerGrid.setGlobalWork(listInput.size(), 1, 1);
-//        workerGrid.setLocalWork(600, 1, 1);
+        workerGrid.setGlobalWork(listInput.size(), 1, 1);
+        workerGrid.setLocalWork(555, 1, 1);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
