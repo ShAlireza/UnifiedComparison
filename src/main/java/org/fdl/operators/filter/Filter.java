@@ -101,6 +101,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         for (int i = 0; i < listInput.size(); i++) {
             values.set(i, listInput.get(i).getFloat(0));
         }
+        System.out.println(values.get(values.getSize() - 1));
         long end = System.nanoTime();
 
 //        WorkerGrid workerGrid = new WorkerGrid1D(listInput.size());
