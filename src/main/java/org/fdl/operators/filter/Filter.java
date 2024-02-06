@@ -52,14 +52,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
     }
 
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
-        bitmap.set(0, (byte)1);
-//        for (@Parallel int i = 0; i < values.getSize(); i++) {
-//            if (values.get(i) > 104700) {
-//                bitmap.set(i, (byte) 1);
-//            } else {
-//                bitmap.set(i, (byte) 0);
-//            }
-//        }
+//        bitmap.set(0, (byte)1);
+        for (int i = 0; i < values.getSize(); i++) {
+            if (values.get(i) > 104700) {
+                bitmap.set(i, (byte) 1);
+            } else {
+                bitmap.set(i, (byte) 0);
+            }
+        }
     }
 
     public static void tornadoFilterKernel(KernelContext context, FloatArray values, ByteArray bitmap) {
