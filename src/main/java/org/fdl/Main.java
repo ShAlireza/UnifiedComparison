@@ -114,15 +114,15 @@ public class Main {
         }
         long endMaterialization = System.nanoTime();
 
-//        long startMaterializationMT = System.nanoTime();
-//        ScanRunner scanPartitions = new ScanRunner(
-//                "data/partitioned/" + tableName,
-//                inputSchema,
-//                requiredSchema
-//        );
-//
-//        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
-//        long endMaterializationMT = System.nanoTime();
+        long startMaterializationMT = System.nanoTime();
+        ScanRunner scanPartitions = new ScanRunner(
+                "data/partitioned/" + tableName,
+                inputSchema,
+                requiredSchema
+        );
+
+        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
+        long endMaterializationMT = System.nanoTime();
 
 
         Float filterValue = 104700.0f;
@@ -164,11 +164,11 @@ public class Main {
         filter.printExecutionTime();
 
 
-//        FilterRunner<Float> filterRunner = new FilterRunner<>(
-//                csvFileFormats,
-//                filterExpression
-//        );
-//        Filter<Float>[] filters = filterRunner.run();
+        FilterRunner<Float> filterRunner = new FilterRunner<>(
+                csvFileFormats,
+                filterExpression
+        );
+        Filter<Float>[] filters = filterRunner.run();
 
 //        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
 //                csvFileFormats,
@@ -189,19 +189,19 @@ public class Main {
 
 //        filters = filterRunner.run();
 
-//        int mtCount = 0;
-//        for (Filter<Float> f : filters) {
-//            mtCount += f.getResultCount();
-//        }
+        int mtCount = 0;
+        for (Filter<Float> f : filters) {
+            mtCount += f.getResultCount();
+        }
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
-//        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
+        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
         System.out.println("Filter result extraction time: " + (y - x));
         System.out.println("Filter Total Time: " + (endTornado - startTornado));
         System.out.println("Result: ");
         System.out.println(counter);
-//        System.out.println("Result MultiThread: ");
-//        System.out.println(mtCount);
+        System.out.println("Result MultiThread: ");
+        System.out.println(mtCount);
 
 //        deletePartitions("data/partitioned/lineitem/", ".partition");
 
