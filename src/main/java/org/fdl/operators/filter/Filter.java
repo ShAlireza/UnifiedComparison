@@ -76,7 +76,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     @Override
     public void run() {
-//        System.out.println(Thread.currentThread().getName() + " Started");
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
         long x = System.nanoTime();
@@ -87,8 +86,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
             }
         } catch (NoSuchElementException e) {
         }
-//        System.out.println(Thread.currentThread().getThreadGroup());
-
         long y = System.nanoTime();
 
         this.executionTime = (y - x);

@@ -139,6 +139,7 @@ public class Main {
 
         long startTornado = System.nanoTime();
 
+
         Filter<Float> filter = new Filter<>(
                 records,
                 filterExpression,
@@ -148,6 +149,25 @@ public class Main {
         java.util.Iterator<InternalRow> filterResults = filter.iterator();
 
         int counter = 0;
+        try {
+            while (filterResults.hasNext()) {
+                filterResults.next();
+                counter += 1;
+            }
+        } catch (NoSuchElementException e) {
+            System.out.println();
+        }
+
+
+        filter = new Filter<>(
+                records,
+                filterExpression,
+                runCPU
+        );
+
+        filterResults = filter.iterator();
+
+        counter = 0;
         long x = System.nanoTime();
         try {
             while (filterResults.hasNext()) {
