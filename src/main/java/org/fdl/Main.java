@@ -19,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.function.Consumer;
 
 public class Main {
 
@@ -44,6 +43,7 @@ public class Main {
             System.out.println(e.getMessage());
         }
     }
+
     public static void printInternalRows(InternalRow[] internalRows) {
         for (InternalRow row : internalRows) {
             System.out.println(row);
@@ -64,21 +64,74 @@ public class Main {
         }
     }
 
+    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
+        Float filterValue = 104700.0f;
+        FilterExpression<Float> filterExpression = new GreaterFilter<>(
+                0, filterValue, DataTypes.DoubleType
+        );
 
-    public static void main(String[] args) throws Exception {
-////        CSVReader reader = new CSVReader("fdl");
-////        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2-c5.tbl");
-//        System.out.println(lineitemRecords);
-//        List<CSVRecord> supplierRecords = reader.readCSVRecords("supplier.tbl");
-//        List<CSVRecord> nationRecords = reader.readCSVRecords("nation.tbl");
-//        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
-//
-//
-        String tableName = args[1];
-//        partitionData("lineitem.tbl", Runtime.getRuntime().availableProcessors());
+        long startTornado = System.nanoTime();
 
+
+        Filter<Float> filter = new Filter<>(
+                records,
+                filterExpression,
+                runCPU
+        );
+        java.util.Iterator<InternalRow> filterResults = filter.iterator();
+
+        int counter = 0;
+        long x = System.nanoTime();
+        try {
+            if (useRaw) {
+                System.out.println("Raw filtering");
+                filter.rawFilter();
+                counter = filter.getResultCount();
+            } else {
+                while (filterResults.hasNext()) {
+                    filterResults.next();
+                    counter += 1;
+                }
+            }
+        } catch (NoSuchElementException e) {
+            System.out.println();
+        }
+
+        long y = System.nanoTime();
+        long endTornado = System.nanoTime();
+        if (!runCPU) {
+            filter.printTornadoDataGenerationTime();
+        }
+        filter.printExecutionTime();
+        System.out.println("Filter result extraction time: " + (y - x));
+        System.out.println("Filter Total Time: " + (endTornado - startTornado));
+        System.out.println("Filter Result: ");
+        System.out.println(counter);
+    }
+
+    public static void runFilterMT(CSVFileFormat[] csvFileFormats) {
+        Float filterValue = 104700.0f;
+        FilterExpression<Float> filterExpression = new GreaterFilter<>(
+                0, filterValue, DataTypes.DoubleType
+        );
+
+        FilterRunner<Float> filterRunner = new FilterRunner<>(
+                csvFileFormats,
+                filterExpression
+        );
+        Filter<Float>[] filters = filterRunner.run();
+
+        int mtCount = 0;
+        for (Filter<Float> f : filters) {
+            mtCount += f.getResultCount();
+        }
+
+        System.out.println("Result MultiThread: ");
+        System.out.println(mtCount);
+    }
+
+    public static ArrayList<InternalRow> materializeData(String tableName) {
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
-////        InternalRow[] lineitemInternalRows = lineitemSchema.generateInternalRows(lineitemRecords);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
@@ -103,7 +156,7 @@ public class Main {
                 requiredSchema
         );
 
-        Iterator<InternalRow> recordsIterator =  file.buildReader();
+        Iterator<InternalRow> recordsIterator = file.buildReader();
 
         ArrayList<InternalRow> records = new ArrayList<>();
 
@@ -114,7 +167,19 @@ public class Main {
         }
         long endMaterialization = System.nanoTime();
 
+        System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
+
+        return records;
+    }
+
+    public static CSVFileFormat[] materializeDataMT(String tableName) {
         long startMaterializationMT = System.nanoTime();
+        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        StructType inputSchema = lineitemSchema.getInputSchema();
+        StructType requiredSchema = lineitemSchema.getProjectedSchema();
+
         ScanRunner scanPartitions = new ScanRunner(
                 "data/partitioned/" + tableName,
                 inputSchema,
@@ -124,11 +189,25 @@ public class Main {
         CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
         long endMaterializationMT = System.nanoTime();
 
+        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
 
-        Float filterValue = 104700.0f;
-        FilterExpression<Float> filterExpression = new GreaterFilter<>(
-                0, filterValue, DataTypes.DoubleType
-        );
+        return csvFileFormats;
+    }
+
+
+    public static void main(String[] args) throws Exception {
+////        CSVReader reader = new CSVReader("fdl");
+////        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2-c5.tbl");
+//        System.out.println(lineitemRecords);
+//        List<CSVRecord> supplierRecords = reader.readCSVRecords("supplier.tbl");
+//        List<CSVRecord> nationRecords = reader.readCSVRecords("nation.tbl");
+//        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
+//
+//
+        String tableName = args[1];
+//        partitionData("lineitem.tbl", Runtime.getRuntime().availableProcessors());
+//        ArrayList<InternalRow> records = materializeData(tableName);
+
 
         boolean runCPU = false;
         if (args.length > 0) {
@@ -136,92 +215,14 @@ public class Main {
 
             runCPU = Boolean.parseBoolean(argValue);
         }
+//        runFilter(runCPU, true, records);
+//        runFilter(runCPU, false, records);
 
-        long startTornado = System.nanoTime();
+        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
 
-
-        Filter<Float> filter = new Filter<>(
-                records,
-                filterExpression,
-                runCPU
-        );
-
-        java.util.Iterator<InternalRow> filterResults = filter.iterator();
-
-        int counter = 0;
-        try {
-            while (filterResults.hasNext()) {
-                filterResults.next();
-                counter += 1;
-            }
-        } catch (NoSuchElementException e) {
-            System.out.println();
-        }
-
-
-        filter = new Filter<>(
-                records,
-                filterExpression,
-                runCPU
-        );
-
-        filterResults = filter.iterator();
-
-        counter = 0;
-        long x = System.nanoTime();
-        try {
-            while (filterResults.hasNext()) {
-                filterResults.next();
-                counter += 1;
-            }
-        } catch (NoSuchElementException e) {
-            System.out.println();
-        }
-
-        long y = System.nanoTime();
-        long endTornado = System.nanoTime();
-        filter.printTornadoDataGenerationTime();
-        filter.printExecutionTime();
-
-
-        FilterRunner<Float> filterRunner = new FilterRunner<>(
-                csvFileFormats,
-                filterExpression
-        );
-        Filter<Float>[] filters = filterRunner.run();
-
-//        FilterRunner<Double> filterRunner2 = new FilterRunner<>(
-//                csvFileFormats,
-//                filterExpression
-//        );
-//        Filter<Double>[] filters2 = filterRunner2.run();
-//
-//        filters = filterRunner.run();
-
-//        for (int i = 0; i < 1000; i++) {
-//            FilterRunner<Float> filterRunner2 = new FilterRunner<>(
-//                    csvFileFormats,
-//                    filterExpression
-//            );
-//
-//            filters = filterRunner2.run();
-//        }
-
-//        filters = filterRunner.run();
-
-        int mtCount = 0;
-        for (Filter<Float> f : filters) {
-            mtCount += f.getResultCount();
-        }
-
-        System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
-        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
-        System.out.println("Filter result extraction time: " + (y - x));
-        System.out.println("Filter Total Time: " + (endTornado - startTornado));
-        System.out.println("Result: ");
-        System.out.println(counter);
-        System.out.println("Result MultiThread: ");
-        System.out.println(mtCount);
+        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
 
 //        deletePartitions("data/partitioned/lineitem/", ".partition");
 
@@ -239,9 +240,9 @@ public class Main {
 //        Iterator<InternalRow> supplier = JavaConverters.asScalaIteratorConverter(Arrays.asList(supplierInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> nation = JavaConverters.asScalaIteratorConverter(Arrays.asList(nationInternalRows).iterator()).asScala();
 //        Iterator<InternalRow> orders = JavaConverters.asScalaIteratorConverter(Arrays.asList(ordersInternalRows).iterator()).asScala();
-        Iterator<InternalRow>[] inputs = new Iterator[] {
-                recordsIterator
-        };
+//        Iterator<InternalRow>[] inputs = new Iterator[] {
+//                recordsIterator
+//        };
 ////                linitems,
 //                supplier,
 //                nation,

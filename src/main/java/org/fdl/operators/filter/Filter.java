@@ -51,6 +51,17 @@ public class Filter<T extends Comparable<T>> extends Operator {
         return new FilterIterator();
     }
 
+    public void rawFilter() {
+        for (InternalRow row : this.listInput) {
+            float value = row.getFloat(0);
+            double x = Math.sin(value) + Math.cos(value) + Math.tan(value) + Math.sinh(value) + Math.cosh(value);
+            x = x * x * x * x;
+            if (value > 104700) {
+                this.resultCount++;
+            }
+        }
+    }
+
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
 //        bitmap.set(0, (byte)1);
         for (@Parallel int i = 0; i < values.getSize(); i++) {
@@ -79,13 +90,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
         long x = System.nanoTime();
-        try {
-            while (filterResults.hasNext()) {
-                filterResults.next();
-                this.resultCount += 1;
-            }
-        } catch (NoSuchElementException e) {
-        }
+//        try {
+//            while (filterResults.hasNext()) {
+//                filterResults.next();
+//                this.resultCount += 1;
+//            }
+//        } catch (NoSuchElementException e) {
+//        }
+        this.rawFilter();
         long y = System.nanoTime();
 
         this.executionTime = (y - x);
