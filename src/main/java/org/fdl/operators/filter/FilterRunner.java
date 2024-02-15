@@ -24,7 +24,8 @@ public class FilterRunner<T extends Comparable<T>> {
 
         for (int i = 0; i < this.csvFileFormats.length; i++) {
             filters[i] = new Filter<>(
-                    csvFileFormats[i].getMaterializedData(),
+//                    csvFileFormats[i].getMaterializedData(),
+                    csvFileFormats[i].getColumn(),
                     filterExpression,
                     true
             );

@@ -10,6 +10,7 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
+import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.partitioner.Partitioner;
 import scala.collection.Iterator;
 
@@ -64,13 +65,12 @@ public class Main {
         }
     }
 
-    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
+    public static void runFilter(boolean runCPU, boolean useRaw, float[] records) {
         Float filterValue = 104700.0f;
         FilterExpression<Float> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
         );
 
-        long startTornado = System.nanoTime();
 
 
         Filter<Float> filter = new Filter<>(
@@ -80,11 +80,12 @@ public class Main {
         );
         java.util.Iterator<InternalRow> filterResults = filter.iterator();
 
+        long startTornado = System.nanoTime();
         int counter = 0;
         long x = System.nanoTime();
         try {
             if (useRaw) {
-                System.out.println("Raw filtering");
+//                System.out.println("Raw filtering");
                 filter.rawFilter();
                 counter = filter.getResultCount();
             } else {
@@ -130,7 +131,7 @@ public class Main {
         System.out.println(mtCount);
     }
 
-    public static ArrayList<InternalRow> materializeData(String tableName) {
+    public static float[] materializeData(String tableName) {
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
@@ -156,20 +157,21 @@ public class Main {
                 requiredSchema
         );
 
-        Iterator<InternalRow> recordsIterator = file.buildReader();
+//        Iterator<InternalRow> recordsIterator = file.buildReader();
 
-        ArrayList<InternalRow> records = new ArrayList<>();
+//        ArrayList<InternalRow> records = new ArrayList<>();
 
         long startMaterialization = System.nanoTime();
-        while (recordsIterator.hasNext()) {
-            InternalRow row = recordsIterator.next();
-            records.add(row.copy());
-        }
+//        while (recordsIterator.hasNext()) {
+//            InternalRow row = recordsIterator.next();
+//            records.add(row.copy());
+//        }
+        file.run();
         long endMaterialization = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
 
-        return records;
+        return file.getColumn();
     }
 
     public static CSVFileFormat[] materializeDataMT(String tableName) {
@@ -194,61 +196,46 @@ public class Main {
         return csvFileFormats;
     }
 
+    public static void scanFilter(String tableName) {
+        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        StructType inputSchema = lineitemSchema.getInputSchema();
+        StructType requiredSchema = lineitemSchema.getProjectedSchema();
+
+        Float filterValue = 104700.0f;
+        FilterExpression<Float> filterExpression = new GreaterFilter<>(
+                0, filterValue, DataTypes.DoubleType
+        );
+
+        ScanFilterRunner scanFilterRunner = new ScanFilterRunner(
+                "data/partitioned/" + tableName,
+                inputSchema,
+                requiredSchema,
+                filterExpression
+        );
+
+        scanFilterRunner.run();
+    }
+
 
     public static void main(String[] args) throws Exception {
-////        CSVReader reader = new CSVReader("fdl");
-////        List<CSVRecord> lineitemRecords = reader.readCSVRecords("lineitem2-c5.tbl");
-//        System.out.println(lineitemRecords);
-//        List<CSVRecord> supplierRecords = reader.readCSVRecords("supplier.tbl");
-//        List<CSVRecord> nationRecords = reader.readCSVRecords("nation.tbl");
-//        List<CSVRecord> ordersRecords = reader.readCSVRecords("orders.tbl");
-//
-//
+        boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
-//        partitionData("lineitem.tbl", Runtime.getRuntime().availableProcessors());
-//        ArrayList<InternalRow> records = materializeData(tableName);
 
-
-        boolean runCPU = false;
-        if (args.length > 0) {
-            String argValue = args[0];
-
-            runCPU = Boolean.parseBoolean(argValue);
-        }
+//        float[] records = materializeData(tableName);
+//        runFilter(runCPU, true, records);
+//        runFilter(runCPU, true, records);
 //        runFilter(runCPU, true, records);
 //        runFilter(runCPU, false, records);
 
-        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
+        scanFilter(tableName);
 
-        runFilterMT(csvFileFormats);
+//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
 //        runFilterMT(csvFileFormats);
 //        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
 
-//        deletePartitions("data/partitioned/lineitem/", ".partition");
-
-//
-//        Schema supplierSchema = new Schema("supplierConfig.yaml");
-//        InternalRow[] supplierInternalRows = supplierSchema.generateInternalRows(lineitemRecords);
-//
-//        Schema nationSchema = new Schema("nationConfig.yaml");
-//        InternalRow[] nationInternalRows = nationSchema.generateInternalRows(lineitemRecords);
-//
-//        Schema ordersSchema = new Schema("ordersConfig.yaml");
-//        InternalRow[] ordersInternalRows = ordersSchema.generateInternalRows(lineitemRecords);
-//
-////        Iterator<InternalRow> linitems = JavaConverters.asScalaIteratorConverter(Arrays.asList(lineitemInternalRows).iterator()).asScala();
-//        Iterator<InternalRow> supplier = JavaConverters.asScalaIteratorConverter(Arrays.asList(supplierInternalRows).iterator()).asScala();
-//        Iterator<InternalRow> nation = JavaConverters.asScalaIteratorConverter(Arrays.asList(nationInternalRows).iterator()).asScala();
-//        Iterator<InternalRow> orders = JavaConverters.asScalaIteratorConverter(Arrays.asList(ordersInternalRows).iterator()).asScala();
-//        Iterator<InternalRow>[] inputs = new Iterator[] {
-//                recordsIterator
-//        };
-////                linitems,
-//                supplier,
-//                nation,
-//                orders
-////        };
-//
 //        Runner runner = new Runner("src/main/java/org/fdl/classes");
 //        ArrayList<InternalRow> results = runner.run(inputs);
 //

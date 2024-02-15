@@ -92,4 +92,12 @@ public class CSVFileFormat implements Runnable {
     public ArrayList<InternalRow> getMaterializedData() {
         return materializedData;
     }
+
+    public float[] getColumn() {
+        float[] column = new float[this.materializedData.size()];
+        for (int i = 0; i < this.materializedData.size(); i++) {
+            column[i] = this.materializedData.get(i).getFloat(0);
+        }
+        return column;
+    }
 }
