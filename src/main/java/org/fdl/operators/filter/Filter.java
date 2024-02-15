@@ -17,13 +17,16 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.Random;
 
 public class Filter<T extends Comparable<T>> extends Operator {
     private ArrayList<InternalRow> queue;
 
     protected ByteArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
-    final protected ArrayList<InternalRow> listInput;
+    protected ArrayList<InternalRow> listInput;
+
+    private float[] listInpuColumn;
 
     final private FilterExpression<T> filterExpression;
 
@@ -45,10 +48,46 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
     }
 
+    public Filter(float[] input, FilterExpression<T> filterExpression, boolean runCPU) {
+        this.queue = new ArrayList<>(1);
+        this.filterExpression = filterExpression;
+        this.listInpuColumn = generateRandomData(input.length * 4);
+//        System.out.println(this.listInpuColumn.length);
+        this.runCPU = runCPU;
+        if (!this.runCPU) {
+            this.populateResults();
+        }
+    }
+
+    public float[] generateRandomData(int size) {
+        float[] data = new float[size];
+        Random r = new Random();
+        for (int i = 0; i < size; i++) {
+            data[i] = r.nextFloat();
+        }
+
+        return data;
+    }
     @Override
     public @NotNull Iterator<InternalRow> iterator() {
         this.filterResultsIndex = 0;
         return new FilterIterator();
+    }
+
+    public boolean evaluate(Float value) {
+        return value > 104700;
+    }
+
+    public void rawFilter() {
+
+//        for (float value : this.listInpuColumn) {
+        for (InternalRow row : this.listInput) {
+            float value = row.getFloat(0);
+//            if (evaluate(value)) {
+            if (value > 104700) {
+                this.resultCount++;
+            }
+        }
     }
 
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
@@ -79,13 +118,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
         long x = System.nanoTime();
-        try {
-            while (filterResults.hasNext()) {
-                filterResults.next();
-                this.resultCount += 1;
-            }
-        } catch (NoSuchElementException e) {
-        }
+//        try {
+//            while (filterResults.hasNext()) {
+//                filterResults.next();
+//                this.resultCount += 1;
+//            }
+//        } catch (NoSuchElementException e) {
+//        }
+        this.rawFilter();
         long y = System.nanoTime();
 
         this.executionTime = (y - x);
