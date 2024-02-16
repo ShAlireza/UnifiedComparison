@@ -63,6 +63,12 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
             columnCopy[i] = column[i];
         }
 
+        try {
+            Thread.sleep(5000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
         long startFilter = System.nanoTime();
 //        filter.rawFilter();
 //        result = filter.getResultCount();
