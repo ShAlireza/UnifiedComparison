@@ -40,6 +40,8 @@ public class ScanFilterRunner<T extends Comparable<T>> {
     }
 
     public void run() {
+        int randomDataSize = 6_000_000;
+
         Thread[] threads = new Thread[this.partitionsCount];
         ScanFilter[] scanFilters = new ScanFilter[this.partitionsCount];
 
@@ -48,7 +50,8 @@ public class ScanFilterRunner<T extends Comparable<T>> {
                     this.partitionFiles.get(i),
                     dataSchema,
                     requiredSchema,
-                    filterExpression
+                    filterExpression,
+                    randomDataSize / partitionsCount
             );
            threads[i] = new Thread(scanFilter);
            scanFilters[i] = scanFilter;

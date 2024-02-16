@@ -13,6 +13,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class ScanFilter<T extends Comparable<T>> implements Runnable {
 
@@ -24,6 +25,9 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
     private long filterTime;
     private int result;
     private String threadName;
+    private double randomValue;
+
+    private int randomDataSize;
 
     public ScanFilter(Path partitionFilePath, StructType dataSchema, StructType requiredSchema,
                       FilterExpression<T> filterExpression) {
@@ -33,13 +37,24 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
         this.filterExpression = filterExpression;
     }
 
+    public ScanFilter(Path partitionFilePath, StructType dataSchema, StructType requiredSchema,
+                      FilterExpression<T> filterExpression, int randomDataSize) {
+        this.partitionFilePath = partitionFilePath;
+        this.dataSchema = dataSchema;
+        this.requiredSchema = requiredSchema;
+        this.filterExpression = filterExpression;
+        this.randomDataSize = randomDataSize;
+        System.out.println(randomDataSize);
+    }
     @Override
     public void run() {
         threadName = Thread.currentThread().getName();
 
         float[] column = getColum();
+//        float[] column = generateRandomData();
 
 //        Filter<T> filter = new Filter<>(materializedData, filterExpression, true);
+
 
         long startFilter = System.nanoTime();
 //        filter.rawFilter();
@@ -54,7 +69,14 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
     }
     public void rawFilter(float[] inputs) {
         int count = 0;
-        for (float value : inputs) {
+//        for (float value : inputs) {
+        int size = inputs.length;
+        float value;
+        for (int i = 0; i < size; i++) {
+            value = inputs[i];
+//            for (int j = 0; i < 10; j++) {
+//                this.randomValue = Math.sqrt(Math.log(Math.pow(Math.sin(i), Math.cos(i))));
+//            }
             if (value > 104700) {
                 count++;
             }
@@ -71,6 +93,17 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
             }
         }
         this.result = count;
+    }
+
+    public float[] generateRandomData() {
+        float[] data = new float[randomDataSize];
+        Random random = new Random();
+
+        for (int i = 0; i < randomDataSize; i++) {
+            data[i] = random.nextFloat() * 200000;
+        }
+
+        return data;
     }
 
     public float[] getColum() {
