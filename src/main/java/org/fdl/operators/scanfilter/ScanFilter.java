@@ -56,10 +56,12 @@ public class ScanFilter<T extends Comparable<T>> implements Runnable {
 //        Filter<T> filter = new Filter<>(materializedData, filterExpression, true);
 
 
+        float[] columnCopy = column.clone();
+
         long startFilter = System.nanoTime();
 //        filter.rawFilter();
 //        result = filter.getResultCount();
-        rawFilter(column);
+        rawFilter(columnCopy);
         filterTime = System.nanoTime() - startFilter;
 
 //        System.out.println(Thread.currentThread().getName() + " ==> Data materialization time: " + materializationTime);
