@@ -45,8 +45,8 @@ public class FilterRunner<T extends Comparable<T>> {
                 System.out.println(e.getMessage());
             }
         }
-        long mtFilterEnd = System.nanoTime();
-        System.out.println("Filter Total Time MultiThread: " + (mtFilterEnd - mtFilterStart));
+        long mtFilterTime = System.nanoTime() - mtFilterStart;
+        System.out.println("Filter Total Time MultiThread: " + mtFilterTime);
         for (Filter f : filters) {
             f.printExecutionTime();
         }

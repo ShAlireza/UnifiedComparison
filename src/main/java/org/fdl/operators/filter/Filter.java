@@ -91,7 +91,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
     }
 
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
-//        bitmap.set(0, (byte)1);
         for (@Parallel int i = 0; i < values.getSize(); i++) {
             if (values.get(i) > 104700) {
                 bitmap.set(i, (byte) 1);
@@ -126,9 +125,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         } catch (NoSuchElementException e) {
         }
 //        this.rawFilter();
-        long y = System.nanoTime();
-
-        this.executionTime = (y - x);
+        this.executionTime = (System.nanoTime() - x);
     }
 
     public void populateResults() {
