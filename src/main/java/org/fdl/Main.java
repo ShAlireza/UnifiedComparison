@@ -216,13 +216,6 @@ public class Main {
         String tableName = args[1];
 
         ArrayList<InternalRow> records = materializeData(tableName);
-        System.out.println("Warmup: ");
-        runFilter(runCPU, false, records);
-        runFilter(runCPU, false, records);
-        runFilter(runCPU, false, records);
-        runFilter(runCPU, false, records);
-        runFilter(runCPU, false, records);
-
         System.out.println("Main run: ");
         runFilter(runCPU, false, records);
 

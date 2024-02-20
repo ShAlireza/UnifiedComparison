@@ -136,32 +136,17 @@ public class Filter<T extends Comparable<T>> extends Operator {
         for (int i = 0; i < listInput.size(); i++) {
             values.set(i, listInput.get(i).getFloat(0));
         }
-        System.out.println(values.get(values.getSize() - 1));
         long end = System.nanoTime();
-
-//        WorkerGrid workerGrid = new WorkerGrid1D(listInput.size());
-//        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
-//        KernelContext context = new KernelContext();
-
-//        workerGrid.setGlobalWork(listInput.size(), 1, 1);
-//        workerGrid.setLocalWork(listInput.size(), 1, 1);
-//        workerGrid.setLocalWorkToNull();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
                 .task("t0", Filter::tornadoFilter, values, bitmap)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, values)
-//                .task("t0", Filter::tornadoFilterKernel, context, values, bitmap)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
-
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         executionPlan.withWarmUp();
-//        executionPlan.withGridScheduler(gridScheduler);
         executionPlan.execute();
 
         long s = System.nanoTime();
