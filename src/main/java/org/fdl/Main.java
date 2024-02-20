@@ -229,12 +229,14 @@ public class Main {
 //        runFilter(runCPU, true, records);
 //        runFilter(runCPU, false, records);
 
-        scanFilter(tableName);
+//        scanFilter(tableName);
 
-//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
+        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
+
+        System.out.println("Warmup phase: ");
+        runFilterMT(csvFileFormats);
+        System.out.println("Main run: ");
+        runFilterMT(csvFileFormats);
 
 //        Runner runner = new Runner("src/main/java/org/fdl/classes");
 //        ArrayList<InternalRow> results = runner.run(inputs);
