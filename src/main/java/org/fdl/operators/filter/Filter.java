@@ -118,14 +118,14 @@ public class Filter<T extends Comparable<T>> extends Operator {
         java.util.Iterator<InternalRow> filterResults = this.iterator();
 
         long x = System.nanoTime();
-//        try {
-//            while (filterResults.hasNext()) {
-//                filterResults.next();
-//                this.resultCount += 1;
-//            }
-//        } catch (NoSuchElementException e) {
-//        }
-        this.rawFilter();
+        try {
+            while (filterResults.hasNext()) {
+                filterResults.next();
+                this.resultCount += 1;
+            }
+        } catch (NoSuchElementException e) {
+        }
+//        this.rawFilter();
         long y = System.nanoTime();
 
         this.executionTime = (y - x);
