@@ -235,6 +235,8 @@ public class Main {
 
         System.out.println("Warmup phase: ");
         runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
         System.out.println("Main run: ");
         runFilterMT(csvFileFormats);
 
