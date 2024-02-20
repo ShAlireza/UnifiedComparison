@@ -233,11 +233,11 @@ public class Main {
 
         CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
 
-        System.out.println("Warmup phase: ");
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        System.out.println("Main run: ");
+//        System.out.println("Warmup phase: ");
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        System.out.println("Main run: ");
         runFilterMT(csvFileFormats);
 
 //        Runner runner = new Runner("src/main/java/org/fdl/classes");
