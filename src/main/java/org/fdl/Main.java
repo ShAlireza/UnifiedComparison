@@ -65,7 +65,7 @@ public class Main {
         }
     }
 
-    public static void runFilter(boolean runCPU, boolean useRaw, float[] records) {
+    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
         Float filterValue = 104700.0f;
         FilterExpression<Float> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
@@ -131,7 +131,7 @@ public class Main {
         System.out.println(mtCount);
     }
 
-    public static float[] materializeData(String tableName) {
+    public static ArrayList<InternalRow> materializeData(String tableName) {
         Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
@@ -157,21 +157,13 @@ public class Main {
                 requiredSchema
         );
 
-//        Iterator<InternalRow> recordsIterator = file.buildReader();
-
-//        ArrayList<InternalRow> records = new ArrayList<>();
-
         long startMaterialization = System.nanoTime();
-//        while (recordsIterator.hasNext()) {
-//            InternalRow row = recordsIterator.next();
-//            records.add(row.copy());
-//        }
         file.run();
         long endMaterialization = System.nanoTime();
 
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
 
-        return file.getColumn();
+        return file.getMaterializedData();
     }
 
     public static CSVFileFormat[] materializeDataMT(String tableName) {
@@ -223,24 +215,29 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-//        float[] records = materializeData(tableName);
-//        runFilter(runCPU, true, records);
-//        runFilter(runCPU, true, records);
-//        runFilter(runCPU, true, records);
-//        runFilter(runCPU, false, records);
+        ArrayList<InternalRow> records = materializeData(tableName);
+        System.out.println("Warmup: ");
+        runFilter(runCPU, false, records);
+        runFilter(runCPU, false, records);
+        runFilter(runCPU, false, records);
+        runFilter(runCPU, false, records);
+        runFilter(runCPU, false, records);
+
+        System.out.println("Main run: ");
+        runFilter(runCPU, false, records);
 
 //        scanFilter(tableName);
 
-        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
+//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
 
-        System.out.println("Warmup: ");
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        runFilterMT(csvFileFormats);
-        System.out.println("Main run: ");
-        runFilterMT(csvFileFormats);
+//        System.out.println("Warmup: ");
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        runFilterMT(csvFileFormats);
+//        System.out.println("Main run: ");
+//        runFilterMT(csvFileFormats);
 
 //        Runner runner = new Runner("src/main/java/org/fdl/classes");
 //        ArrayList<InternalRow> results = runner.run(inputs);
