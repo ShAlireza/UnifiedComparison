@@ -239,6 +239,11 @@ public class Main {
 //        runFilterMT(csvFileFormats);
 //        System.out.println("Main run: ");
         runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
+        runFilterMT(csvFileFormats);
 
 //        Runner runner = new Runner("src/main/java/org/fdl/classes");
 //        ArrayList<InternalRow> results = runner.run(inputs);
