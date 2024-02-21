@@ -8,6 +8,7 @@ import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
+import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
@@ -215,9 +216,12 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow> records = materializeData(tableName);
-        System.out.println("Main run: ");
-        runFilter(runCPU, false, records);
+        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
+        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
+        hashJoinRunner.run();
+//        System.out.println("Main run: ");
+//        runFilter(runCPU, false, lineitemRecords);
 
 //        scanFilter(tableName);
 
