@@ -88,6 +88,8 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
+        executionPlan.execute();
+        executionPlan.execute();
     }
 
     public void runTornadoJoin() {
