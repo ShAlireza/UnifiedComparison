@@ -4,11 +4,13 @@ import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
+import org.fdl.operators.RunMode;
 import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.hashjoin.HashJoinRunner;
+import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
@@ -218,8 +220,18 @@ public class Main {
 
         ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
         ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
-        hashJoinRunner.run();
+        NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
+                supplierRecords,
+                lineitemRecords,
+                0,
+                1
+
+        );
+        nestedLoopJoinRunner.run(RunMode.TORNADO);
+
+//        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
+//        hashJoinRunner.run();
+
 //        System.out.println("Main run: ");
 //        runFilter(runCPU, false, lineitemRecords);
 
