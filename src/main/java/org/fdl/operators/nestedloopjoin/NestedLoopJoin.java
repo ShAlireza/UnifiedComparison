@@ -39,13 +39,13 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, ByteArray bitmap) {
-        for (int i = 0; i < firstKeys.getSize(); i++) {
+        for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
                 if (key1 == secondKeys.get(j)) {
-                    bitmap.set(j, (byte)1);
+                    bitmap.set(i * secondKeys.getSize() + j, (byte)1);
                 } else {
-                    bitmap.set(j, (byte)0);
+                    bitmap.set(i * secondKeys.getSize() + j, (byte)0);
                 }
             }
         }
@@ -59,7 +59,7 @@ public class NestedLoopJoin implements Runnable {
     public void runTornadoJoin() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
         LongArray secondKeys = new LongArray(this.secondTable.size());
-        ByteArray bitmap = new ByteArray(secondTable.size());
+        ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
