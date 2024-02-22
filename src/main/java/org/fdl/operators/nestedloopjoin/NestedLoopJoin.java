@@ -87,9 +87,10 @@ public class NestedLoopJoin implements Runnable {
         System.out.println(Arrays.toString(firstKeys.toHeapArray()));
         System.out.println(Arrays.toString(secondKeys.toHeapArray()));
         System.out.println(Arrays.toString(bitmap.toHeapArray()));
+
         for (int i = 0; i < bitmap.getSize(); i++) {
             if (bitmap.get(i) == 1) {
-                this.joinedTable.add(this.secondTable.get(i));
+                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
             }
         }
 
