@@ -12,6 +12,7 @@ import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class NestedLoopJoin implements Runnable {
@@ -82,7 +83,7 @@ public class NestedLoopJoin implements Runnable {
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
-
+        System.out.println(Arrays.toString(bitmap.toHeapArray()));
         for (int i = 0; i < bitmap.getSize(); i++) {
             if (bitmap.get(i) == 1) {
                 this.joinedTable.add(this.secondTable.get(i));
