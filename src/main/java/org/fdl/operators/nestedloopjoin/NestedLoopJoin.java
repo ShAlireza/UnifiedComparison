@@ -40,7 +40,7 @@ public class NestedLoopJoin implements Runnable {
 
     public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, ByteArray bitmap) {
         for (int i = 0; i < firstKeys.getSize(); i++) {
-            for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
+            for (int j = 0; j < secondKeys.getSize(); j++) {
                 if (firstKeys.get(i) == secondKeys.get(j)) {
                     bitmap.set(j, (byte)1);
                 } else {
