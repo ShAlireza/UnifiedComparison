@@ -87,7 +87,7 @@ public class NestedLoopJoin implements Runnable {
         this.tornadoJoinResults = bitmap;
 
         executionPlan.withWarmUp();
-//        executionPlan.execute();
+        executionPlan.execute();
     }
 
     public void runTornadoJoin() {
