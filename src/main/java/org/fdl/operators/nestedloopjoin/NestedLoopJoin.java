@@ -1,5 +1,6 @@
 package org.fdl.operators.nestedloopjoin;
 
+import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.filter.Filter;
 import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
@@ -26,6 +27,7 @@ public class NestedLoopJoin implements Runnable {
     private long executionTime = 0;
     private long tornadoDataGenerationTime = 0;
     private final boolean runCPU;
+    private TornadoExecutionPlan executionPlan;
 
 
     public NestedLoopJoin(List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey,
@@ -36,6 +38,9 @@ public class NestedLoopJoin implements Runnable {
         this.secondKey = secondKey;
         this.joinedTable = new ArrayList<>();
         this.runCPU = runCPU;
+        if (!runCPU) {
+            tornadoSetup();
+        }
     }
 
     public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, ByteArray bitmap) {
@@ -56,7 +61,7 @@ public class NestedLoopJoin implements Runnable {
         this.join();
     }
 
-    public void runTornadoJoin() {
+    public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
         LongArray secondKeys = new LongArray(this.secondTable.size());
         ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
@@ -76,23 +81,26 @@ public class NestedLoopJoin implements Runnable {
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
-        TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
+        this.tornadoDataGenerationTime = (end - start);
+        this.tornadoJoinResults = bitmap;
 
         executionPlan.withWarmUp();
-        executionPlan.execute();
+//        executionPlan.execute();
+    }
 
+    public void runTornadoJoin() {
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
 
-        for (int i = 0; i < bitmap.getSize(); i++) {
-            if (bitmap.get(i) == 1) {
+        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
+            if (tornadoJoinResults.get(i) == 1) {
                 this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
             }
         }
 
-        this.tornadoJoinResults = bitmap;
-        this.tornadoDataGenerationTime = (end - start);
         this.executionTime = (e - s);
     }
 
