@@ -101,7 +101,7 @@ public class NestedLoopJoin implements Runnable {
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
         LongArray secondKeys = new LongArray(this.secondTable.size());
-        ByteArray bitmap = new ByteArray(secondTable.size());
+        ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
