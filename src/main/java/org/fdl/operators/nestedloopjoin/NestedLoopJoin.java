@@ -49,9 +49,9 @@ public class NestedLoopJoin implements Runnable {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
                 if (key1 == secondKeys.get(j)) {
-                    bitmap.set(i * secondKeys.getSize() + j, (byte)1);
+                    bitmap.set(i * secondKeys.getSize() + j, (byte) 1);
                 } else {
-                    bitmap.set(i * secondKeys.getSize() + j, (byte)0);
+                    bitmap.set(i * secondKeys.getSize() + j, (byte) 0);
                 }
             }
         }
@@ -60,9 +60,9 @@ public class NestedLoopJoin implements Runnable {
     public static void tornadoPartitionedJoin(LongArray firstKey, LongArray secondKeys, ByteArray bitmap) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
             if (firstKey.get(0) == secondKeys.get(i)) {
-                bitmap.set(i, (byte)1);
+                bitmap.set(i, (byte) 1);
             } else {
-                bitmap.set(i, (byte)0);
+                bitmap.set(i, (byte) 0);
             }
         }
     }
@@ -72,16 +72,12 @@ public class NestedLoopJoin implements Runnable {
         this.join();
     }
 
-    public void tornadoSetup() {
-//        LongArray firstKeys = new LongArray(this.firstTable.size());
+    public void tornadoPartitionedSetup() {
         firstKeys.set(0, this.firstTable.get(0).getLong(this.firstKey));
         LongArray secondKeys = new LongArray(this.secondTable.size());
         ByteArray bitmap = new ByteArray(secondTable.size());
 
         long start = System.nanoTime();
-//        for (int i = 0; i < firstTable.size(); i++) {
-//            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
-//        }
         for (int i = 0; i < secondTable.size(); i++) {
             secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
         }
@@ -102,7 +98,50 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.execute();
     }
 
+    public void tornadoSetup() {
+        LongArray firstKeys = new LongArray(this.firstTable.size());
+        LongArray secondKeys = new LongArray(this.secondTable.size());
+        ByteArray bitmap = new ByteArray(secondTable.size());
+
+        long start = System.nanoTime();
+        for (int i = 0; i < firstTable.size(); i++) {
+            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
+        }
+        for (int i = 0; i < secondTable.size(); i++) {
+            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
+        }
+        long end = System.nanoTime();
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, bitmap)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+
+        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
+        this.tornadoDataGenerationTime = (end - start);
+        this.tornadoJoinResults = bitmap;
+
+        executionPlan.withWarmUp();
+        executionPlan.execute();
+    }
+
     public void runTornadoJoin() {
+        long s = System.nanoTime();
+        executionPlan.execute();
+        long e = System.nanoTime();
+
+        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
+            if (tornadoJoinResults.get(i) == 1) {
+                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
+            }
+        }
+
+        this.executionTime = (e - s);
+    }
+
+    public void runTornadoPartitionedJoin() {
         long s = System.nanoTime();
         for (InternalRow row : this.firstTable) {
             firstKeys.set(0, row.getLong(firstKey));
@@ -114,13 +153,6 @@ public class NestedLoopJoin implements Runnable {
             }
         }
         long e = System.nanoTime();
-
-//        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
-//            if (tornadoJoinResults.get(i) == 1) {
-//                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
-//            }
-//        }
-
         this.executionTime = (e - s);
     }
 
