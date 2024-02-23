@@ -47,14 +47,17 @@ public class NestedLoopJoin implements Runnable {
 
     public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn) {
         int counter = 0;
-        LongArray suppKey = new LongArray(2956);
-        IntArray orderKey = new IntArray(2956);
+//        LongArray suppKey = new LongArray(2956);
+//        IntArray orderKey = new IntArray(2956);
+
+        long[] suppKey = new long[2956];
+        int[] orderKey = new int[2956];
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
                 if (key1 == secondKeys.get(j)) {
-                    suppKey.set(counter, key1);
-                    orderKey.set(counter, orderKeyColumn.get(j));
+                    suppKey[counter] = key1;
+                    orderKey[counter] = orderKeyColumn.get(j);
                     counter++;
                 }
             }
