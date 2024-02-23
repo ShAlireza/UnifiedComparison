@@ -22,6 +22,7 @@ public class NestedLoopJoin implements Runnable {
     private final List<InternalRow> secondTable;
     private final int firstKey;
     private final int secondKey;
+    private final LongArray firstKeys = new LongArray(1);
     private ArrayList<InternalRow> joinedTable;
     private ByteArray tornadoJoinResults;
     private long executionTime = 0;
@@ -56,20 +57,31 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
+    public static void tornadoPartitionedJoin(LongArray firstKey, LongArray secondKeys, ByteArray bitmap) {
+        for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
+            if (firstKey.get(0) == secondKeys.get(i)) {
+                bitmap.set(i, (byte)1);
+            } else {
+                bitmap.set(i, (byte)0);
+            }
+        }
+    }
+
     @Override
     public void run() {
         this.join();
     }
 
     public void tornadoSetup() {
-        LongArray firstKeys = new LongArray(this.firstTable.size());
+//        LongArray firstKeys = new LongArray(this.firstTable.size());
+        firstKeys.set(0, this.firstTable.get(0).getLong(this.firstKey));
         LongArray secondKeys = new LongArray(this.secondTable.size());
-        ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
+        ByteArray bitmap = new ByteArray(secondTable.size());
 
         long start = System.nanoTime();
-        for (int i = 0; i < firstTable.size(); i++) {
-            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
-        }
+//        for (int i = 0; i < firstTable.size(); i++) {
+//            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
+//        }
         for (int i = 0; i < secondTable.size(); i++) {
             secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
         }
@@ -77,7 +89,7 @@ public class NestedLoopJoin implements Runnable {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, bitmap)
+                .task("t0", NestedLoopJoin::tornadoPartitionedJoin, firstKeys, secondKeys, bitmap)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -88,20 +100,26 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
-        executionPlan.execute();
-        executionPlan.execute();
+        for (int i = 0; i < this.secondTable.size(); i++) {
+            if (bitmap.get(i) == 1) {
+                this.joinedTable.add(this.secondTable.get(i));
+            }
+        }
     }
 
     public void runTornadoJoin() {
         long s = System.nanoTime();
-        executionPlan.execute();
+        for (int i = 1; i < this.firstTable.size(); i++) {
+            firstKeys.set(0, firstTable.get(i).getLong(firstKey));
+            executionPlan.execute();
+        }
         long e = System.nanoTime();
 
-        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
-            if (tornadoJoinResults.get(i) == 1) {
-                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
-            }
-        }
+//        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
+//            if (tornadoJoinResults.get(i) == 1) {
+//                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
+//            }
+//        }
 
         this.executionTime = (e - s);
     }
