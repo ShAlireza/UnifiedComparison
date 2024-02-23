@@ -45,16 +45,13 @@ public class NestedLoopJoinRunner {
         if (runCPU) {
             joiner.run();
         } else {
-            joiner.runTornadoJoin();
+            joiner.runTornadoPartitionedJoin();
         }
         long joinTime = System.nanoTime() - start;
 
         List<InternalRow> results = joiner.getJoinedTable();
         System.out.println("Total join results: " + results.size());
         System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
-//        for (InternalRow row : results) {
-//            System.out.println(row.getInt(0));
-//        }
 
         System.out.println("Total Join time: " + joinTime);
         if (!runCPU) {
