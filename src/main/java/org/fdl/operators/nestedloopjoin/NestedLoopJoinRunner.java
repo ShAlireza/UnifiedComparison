@@ -45,7 +45,7 @@ public class NestedLoopJoinRunner {
         if (runCPU) {
             joiner.run();
         } else {
-            joiner.runTornadoJoin();
+            joiner.tornadoPartitionedSetup();
         }
         long joinTime = System.nanoTime() - start;
 
