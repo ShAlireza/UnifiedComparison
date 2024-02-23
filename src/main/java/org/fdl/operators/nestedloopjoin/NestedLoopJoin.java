@@ -125,6 +125,8 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
+        System.out.println(Arrays.toString(firstKeys.toHeapArray()));
+        System.out.println(Arrays.toString(secondKeys.toHeapArray()));
     }
 
     public void runTornadoJoin() {
