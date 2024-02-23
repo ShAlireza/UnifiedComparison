@@ -10,6 +10,7 @@ import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.ArrayList;
@@ -44,14 +45,17 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, ByteArray bitmap) {
+    public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn) {
+        int counter = 0;
+        LongArray suppKey = new LongArray(2956);
+        IntArray orderKey = new IntArray(2956);
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
                 if (key1 == secondKeys.get(j)) {
-                    bitmap.set(i * secondKeys.getSize() + j, (byte) 1);
-                } else {
-                    bitmap.set(i * secondKeys.getSize() + j, (byte) 0);
+                    suppKey.set(counter, key1);
+                    orderKey.set(counter, orderKeyColumn.get(j));
+                    counter++;
                 }
             }
         }
@@ -103,6 +107,8 @@ public class NestedLoopJoin implements Runnable {
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
         LongArray secondKeys = new LongArray(this.secondTable.size());
+        IntArray orderKeyColumn = new IntArray(this.secondTable.size());
+
         ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
 
         long start = System.nanoTime();
@@ -111,13 +117,13 @@ public class NestedLoopJoin implements Runnable {
         }
         for (int i = 0; i < secondTable.size(); i++) {
             secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
+            orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
         long end = System.nanoTime();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, bitmap)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, orderKeyColumn)
+                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, orderKeyColumn);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
