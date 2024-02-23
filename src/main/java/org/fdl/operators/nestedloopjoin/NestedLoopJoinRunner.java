@@ -50,9 +50,11 @@ public class NestedLoopJoinRunner {
         long joinTime = System.nanoTime() - start;
 
         List<InternalRow> results = joiner.getJoinedTable();
-        for (InternalRow row : results) {
-            System.out.println(row.getInt(0));
-        }
+        System.out.println("Total join results: " + results.size());
+        System.out.println("Middle: " + results.get(results.size() / 2));
+//        for (InternalRow row : results) {
+//            System.out.println(row.getInt(0));
+//        }
 
         System.out.println("Total Join time: " + joinTime);
         if (!runCPU) {

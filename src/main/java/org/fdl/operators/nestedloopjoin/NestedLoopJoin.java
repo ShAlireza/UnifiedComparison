@@ -125,15 +125,12 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
-        System.out.println(Arrays.toString(firstKeys.toHeapArray()));
-        System.out.println(Arrays.toString(secondKeys.toHeapArray()));
     }
 
     public void runTornadoJoin() {
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
-        System.out.println(Arrays.toString(tornadoJoinResults.toHeapArray()));
 
         for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
             if (tornadoJoinResults.get(i) == 1) {
