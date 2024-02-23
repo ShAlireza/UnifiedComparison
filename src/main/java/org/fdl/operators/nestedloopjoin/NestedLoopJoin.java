@@ -100,16 +100,11 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
-        for (int i = 0; i < this.secondTable.size(); i++) {
-            if (bitmap.get(i) == 1) {
-                this.joinedTable.add(this.secondTable.get(i));
-            }
-        }
     }
 
     public void runTornadoJoin() {
         long s = System.nanoTime();
-        for (int i = 1; i < this.firstTable.size(); i++) {
+        for (int i = 0; i < this.firstTable.size(); i++) {
             firstKeys.set(0, firstTable.get(i).getLong(firstKey));
             executionPlan.execute();
             for (int j = 0; j < this.secondTable.size(); j++) {
