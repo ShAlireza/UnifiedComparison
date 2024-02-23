@@ -51,7 +51,7 @@ public class NestedLoopJoinRunner {
 
         List<InternalRow> results = joiner.getJoinedTable();
         System.out.println("Total join results: " + results.size());
-        System.out.println("Middle: " + results.get(results.size() / 2));
+        System.out.println("Middle: " + results.get(results.size() / 2).getLong(0));
 //        for (InternalRow row : results) {
 //            System.out.println(row.getInt(0));
 //        }
