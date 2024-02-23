@@ -227,8 +227,11 @@ public class Main {
                 1
 
         );
-        nestedLoopJoinRunner.run(RunMode.TORNADO);
-
+        if (runCPU) {
+            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+        } else {
+           nestedLoopJoinRunner.run(RunMode.TORNADO);
+        }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
 
