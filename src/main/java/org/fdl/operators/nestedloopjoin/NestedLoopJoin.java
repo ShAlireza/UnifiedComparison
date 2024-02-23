@@ -84,11 +84,13 @@ public class NestedLoopJoin implements Runnable {
         long end = System.nanoTime();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondKeys)
                 .task("t0", NestedLoopJoin::tornadoPartitionedJoin, firstKeys, secondKeys, bitmap)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, bitmap);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
+
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         this.tornadoDataGenerationTime = (end - start);
