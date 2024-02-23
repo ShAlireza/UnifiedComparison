@@ -41,7 +41,7 @@ public class NestedLoopJoin implements Runnable {
         this.joinedTable = new ArrayList<>();
         this.runCPU = runCPU;
         if (!runCPU) {
-            tornadoPartitionedSetup();
+            tornadoSetup();
         }
     }
 
