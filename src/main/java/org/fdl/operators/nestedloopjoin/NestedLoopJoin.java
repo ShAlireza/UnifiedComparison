@@ -142,18 +142,19 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void runTornadoPartitionedJoin() {
-        long s = System.nanoTime();
         for (InternalRow row : this.firstTable) {
             firstKeys.set(0, row.getLong(firstKey));
+            long s = System.nanoTime();
             executionPlan.execute();
+            long e = System.nanoTime();
+            this.executionTime += (e - s);
+
             for (int j = 0; j < this.secondTable.size(); j++) {
                 if (tornadoJoinResults.get(j) == 1) {
                     this.joinedTable.add(this.secondTable.get(j));
                 }
             }
         }
-        long e = System.nanoTime();
-        this.executionTime = (e - s);
     }
 
     public void join() {
