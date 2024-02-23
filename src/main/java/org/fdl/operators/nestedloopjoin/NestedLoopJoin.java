@@ -112,6 +112,11 @@ public class NestedLoopJoin implements Runnable {
         for (int i = 1; i < this.firstTable.size(); i++) {
             firstKeys.set(0, firstTable.get(i).getLong(firstKey));
             executionPlan.execute();
+            for (int j = 0; j < this.secondTable.size(); j++) {
+                if (tornadoJoinResults.get(j) == 1) {
+                    this.joinedTable.add(this.secondTable.get(j));
+                }
+            }
         }
         long e = System.nanoTime();
 
