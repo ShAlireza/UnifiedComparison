@@ -13,6 +13,9 @@ import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -45,20 +48,22 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn) {
-        int counter = 0;
-//        LongArray suppKey = new LongArray(2956);
-//        IntArray orderKey = new IntArray(2956);
+    public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn,
+                                   LongArray suppKeyOut, IntArray orderKeyOut, IntArray joinMapping
+    ) {
+//        int counter = 0;
 
-        long[] suppKey = new long[2956];
-        int[] orderKey = new int[2956];
+//        long[] suppKey = new long[2956];
+//        int[] orderKey = new int[2956];
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
                 if (key1 == secondKeys.get(j)) {
-                    suppKey[counter] = key1;
-                    orderKey[counter] = orderKeyColumn.get(j);
-                    counter++;
+//                    suppKey[counter] = key1;
+                    suppKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), key1);
+//                    orderKey[counter] = orderKeyColumn.get(j);
+                    orderKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), orderKeyColumn.get(j));
+//                    counter++;
                 }
             }
         }
@@ -107,10 +112,29 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.execute();
     }
 
+    private List<Integer> getJoinResultsOrderKeyMap(String filename) {
+        List<Integer> numbers = new ArrayList<>();
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                numbers.add(Integer.parseInt(line));
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return numbers;
+    }
+
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
         LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
+
+        List<Integer> joinResultsMapping = getJoinResultsOrderKeyMap("joinResults.txt");
+        IntArray joinResultMappingTornado = new IntArray(secondTable.size());
+        LongArray suppKeyOut = new LongArray(joinResultsMapping.size());
+        IntArray orderKeyOut = new IntArray(joinResultsMapping.size());
 
         ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
 
@@ -122,11 +146,17 @@ public class NestedLoopJoin implements Runnable {
             secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
+
+        for (int i = 0; i < joinResultsMapping.size(); i++) {
+            joinResultMappingTornado.set(joinResultsMapping.get(i), i);
+        }
         long end = System.nanoTime();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, orderKeyColumn)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, orderKeyColumn);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, orderKeyColumn, joinResultMappingTornado)
+                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, orderKeyColumn, suppKeyOut, orderKeyOut,
+                        joinResultMappingTornado)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, suppKeyOut, orderKeyOut);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);

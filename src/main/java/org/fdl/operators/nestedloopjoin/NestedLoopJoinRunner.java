@@ -3,6 +3,9 @@ package org.fdl.operators.nestedloopjoin;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.RunMode;
 
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.List;
 
 public class NestedLoopJoinRunner {
@@ -52,6 +55,14 @@ public class NestedLoopJoinRunner {
         List<InternalRow> results = joiner.getJoinedTable();
         System.out.println("Total join results: " + results.size());
         System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter("joinResults.txt"))) {
+            for (InternalRow row : results) {
+                writer.write(Integer.toString(row.getInt(0)));
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
         System.out.println("Total Join time: " + joinTime);
         if (!runCPU) {
