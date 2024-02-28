@@ -106,6 +106,15 @@ public class NestedLoopJoinRunner {
         long start = System.nanoTime();
         if (runCPU) {
             joiner.run();
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter("joinResults.txt"))) {
+                for (InternalRow row : joiner.getJoinedTable()) {
+                    writer.write(Integer.toString(row.getInt(0)));
+                    writer.newLine();
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+
         } else {
             joiner.runTornadoJoin();
             System.out.println("Tornado Results: " + joiner.getTornadoJoinResults().getSize());
@@ -115,14 +124,6 @@ public class NestedLoopJoinRunner {
         List<InternalRow> results = joiner.getJoinedTable();
         System.out.println("Total join results: " + results.size());
         System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter("joinResults.txt"))) {
-            for (InternalRow row : results) {
-                writer.write(Integer.toString(row.getInt(0)));
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
 
         System.out.println("Total Join time: " + joinTime);
         if (!runCPU) {
