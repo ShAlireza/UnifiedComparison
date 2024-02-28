@@ -4,9 +4,11 @@ import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.filter.Filter;
 import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
+import uk.ac.manchester.tornado.api.KernelContext;
 import uk.ac.manchester.tornado.api.TaskGraph;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
+import uk.ac.manchester.tornado.api.annotations.Reduce;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
@@ -52,10 +54,6 @@ public class NestedLoopJoin implements Runnable {
     public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn,
                                    LongArray suppKeyOut, IntArray orderKeyOut, IntArray joinMapping
     ) {
-//        int counter = 0;
-
-//        long[] suppKey = new long[2956];
-//        int[] orderKey = new int[2956];
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
@@ -64,6 +62,12 @@ public class NestedLoopJoin implements Runnable {
                     orderKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), orderKeyColumn.get(j));
                 }
             }
+        }
+    }
+
+    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray groupByResults) {
+        for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
+            groupByResults.set((int) secondKeys.get(j), groupByResults.get(j) + 1);
         }
     }
 
@@ -132,12 +136,7 @@ public class NestedLoopJoin implements Runnable {
         LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        List<Integer> joinResultsMapping = getJoinResultsOrderKeyMap("joinResults.txt");
-        IntArray joinResultMappingTornado = new IntArray(secondTable.size());
-        LongArray suppKeyOut = new LongArray(joinResultsMapping.size());
-        IntArray orderKeyOut = new IntArray(joinResultsMapping.size());
-
-        ByteArray bitmap = new ByteArray(this.firstTable.size() * secondTable.size());
+        IntArray groupByResults = new IntArray(1000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -147,23 +146,22 @@ public class NestedLoopJoin implements Runnable {
             secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
-
-        for (int i = 0; i < joinResultsMapping.size(); i++) {
-            joinResultMappingTornado.set(joinResultsMapping.get(i), i);
-        }
         long end = System.nanoTime();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, orderKeyColumn, joinResultMappingTornado)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, orderKeyColumn, suppKeyOut, orderKeyOut,
-                        joinResultMappingTornado)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, suppKeyOut, orderKeyOut);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         this.tornadoDataGenerationTime = (end - start);
-        this.tornadoJoinResults = orderKeyOut;
+//        this.tornadoJoinResults = orderKeyOut;
+
+        for (int i = 0; i < groupByResults.getSize(); i++) {
+            System.out.println(groupByResults.get(i));
+        }
 
         executionPlan.withWarmUp();
         executionPlan.execute();
