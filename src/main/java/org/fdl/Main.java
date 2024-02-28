@@ -218,12 +218,12 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
-//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
+//        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
+        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
         ArrayList<InternalRow> supplierRecords = materializeData("supplier");
         NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
                 supplierRecords,
-                lineitemRecords,
+                csvFileFormats,
                 0,
                 1
 
