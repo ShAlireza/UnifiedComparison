@@ -161,15 +161,15 @@ public class NestedLoopJoin implements Runnable {
         FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5);
         FloatArray result = FloatArray.fromElements(0);
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
-
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
-                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
+//                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
