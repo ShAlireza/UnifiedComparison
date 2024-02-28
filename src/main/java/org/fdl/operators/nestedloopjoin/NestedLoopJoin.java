@@ -1,5 +1,6 @@
 package org.fdl.operators.nestedloopjoin;
 
+import org.apache.arrow.flatbuf.Int;
 import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.filter.Filter;
@@ -65,9 +66,9 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray groupByResults) {
+    public static void tornadoReduceGroupBy(IntArray secondKeys, @Reduce IntArray groupByResults) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
-            groupByResults.set(0, groupByResults.get(0) + (int)secondKeys.get(i) / (int)secondKeys.get(i));
+            groupByResults.set(0, groupByResults.get(0) + secondKeys.get(i) / secondKeys.get(i));
         }
     }
 
@@ -138,18 +139,18 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-        LongArray firstKeys = new LongArray(this.firstTable.size());
-        LongArray secondKeys = new LongArray(this.secondTable.size());
+        IntArray firstKeys = new IntArray(this.firstTable.size());
+        IntArray secondKeys = new IntArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray groupByResults = new IntArray(10000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
-            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
+            firstKeys.set(i, (int)firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
 
