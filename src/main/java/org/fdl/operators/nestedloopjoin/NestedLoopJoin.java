@@ -142,7 +142,7 @@ public class NestedLoopJoin implements Runnable {
         LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(1000);
+        IntArray groupByResults = new IntArray(10000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -158,13 +158,10 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        FloatArray input = FloatArray.fromElements(2, 3, 4, 5);
-        FloatArray result = FloatArray.fromElements(0);
-
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, input)
-                .task("t0", NestedLoopJoin::reductionAddFloats, input, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -174,8 +171,6 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
-
-        System.out.println(result.get(0));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
