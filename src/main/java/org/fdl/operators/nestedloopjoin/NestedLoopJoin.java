@@ -59,10 +59,9 @@ public class NestedLoopJoin implements Runnable {
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             long key1 = firstKeys.get(i);
             for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
-                int orderKey = orderKeyColumn.get(j);
                 if (key1 == secondKeys.get(j)) {
-                    suppKeyOut.set(orderKey, key1);
-                    orderKeyOut.set(joinMapping.get(orderKey), orderKey);
+                    suppKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), key1);
+                    orderKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), orderKeyColumn.get(j));
                 }
             }
         }
