@@ -219,6 +219,7 @@ public class Main {
         String tableName = args[1];
 
         ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
+//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
         ArrayList<InternalRow> supplierRecords = materializeData("supplier");
         NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
                 supplierRecords,
@@ -228,7 +229,7 @@ public class Main {
 
         );
         if (runCPU) {
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
         } else {
            nestedLoopJoinRunner.run(RunMode.TORNADO);
         }

@@ -30,6 +30,7 @@ public class NestedLoopJoin implements Runnable {
     private ArrayList<InternalRow> joinedTable;
     private ByteArray tornadoJoinResults;
     private long executionTime = 0;
+    private String threadName;
     private long tornadoDataGenerationTime = 0;
     private final boolean runCPU;
     private TornadoExecutionPlan executionPlan;
@@ -81,7 +82,10 @@ public class NestedLoopJoin implements Runnable {
 
     @Override
     public void run() {
+        threadName = Thread.currentThread().getName();
+        long start = System.nanoTime();
         this.join();
+        executionTime = System.nanoTime() - start;
     }
 
     public void tornadoPartitionedSetup() {
@@ -220,5 +224,9 @@ public class NestedLoopJoin implements Runnable {
 
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    public String getThreadName() {
+        return threadName;
     }
 }
