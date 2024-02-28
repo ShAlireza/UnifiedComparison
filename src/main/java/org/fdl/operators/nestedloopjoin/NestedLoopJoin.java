@@ -1,6 +1,5 @@
 package org.fdl.operators.nestedloopjoin;
 
-import org.apache.arrow.flatbuf.Int;
 import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.filter.Filter;
@@ -66,15 +65,15 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoReduceGroupBy(IntArray secondKeys, @Reduce IntArray groupByResults) {
+    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray results) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
-            groupByResults.set(0, groupByResults.get(0) + secondKeys.get(i) / secondKeys.get(i));
+            results.set(0, results.get(0) + (int)secondKeys.get(i));
         }
     }
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(i, result.get(i) + input.get(i));
+            result.set(0, result.get(0) + input.get(i));
         }
     }
 
@@ -139,18 +138,18 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-        IntArray firstKeys = new IntArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(this.secondTable.size());
+        LongArray firstKeys = new LongArray(this.firstTable.size());
+        LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(1);
+        IntArray groupByResults = new IntArray(10000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
-            firstKeys.set(i, (int)firstTable.get(i).getLong(this.firstKey));
+            firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
 
@@ -160,17 +159,17 @@ public class NestedLoopJoin implements Runnable {
         long end = System.nanoTime();
 
         FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5);
-        FloatArray result = FloatArray.fromElements(0, 0 , 0, 0, 0);
-
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+        FloatArray result = FloatArray.fromElements(0);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
-                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
+//                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
