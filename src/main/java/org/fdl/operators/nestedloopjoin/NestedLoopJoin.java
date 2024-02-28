@@ -67,13 +67,13 @@ public class NestedLoopJoin implements Runnable {
 
     public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray groupByResults) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
-            groupByResults.set((int) secondKeys.get(i), groupByResults.get((int) secondKeys.get(i)) + (int)secondKeys.get(i));
+            groupByResults.set((int) secondKeys.get(i), groupByResults.get((int) secondKeys.get(i)) + (int)secondKeys.get(i) / (int)secondKeys.get(i));
         }
     }
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i) / input.get(i));
+            result.set(0, result.get(0) + input.get(i));
         }
     }
 
