@@ -28,7 +28,7 @@ public class NestedLoopJoin implements Runnable {
     private final int secondKey;
     private final LongArray firstKeys = new LongArray(1);
     private ArrayList<InternalRow> joinedTable;
-    private ByteArray tornadoJoinResults;
+    private IntArray tornadoJoinResults;
     private long executionTime = 0;
     private String threadName;
     private long tornadoDataGenerationTime = 0;
@@ -110,7 +110,7 @@ public class NestedLoopJoin implements Runnable {
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         this.tornadoDataGenerationTime = (end - start);
-        this.tornadoJoinResults = bitmap;
+//        this.tornadoJoinResults = bitmap;
 
         executionPlan.withWarmUp();
         executionPlan.execute();
@@ -166,7 +166,7 @@ public class NestedLoopJoin implements Runnable {
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         this.tornadoDataGenerationTime = (end - start);
-        this.tornadoJoinResults = bitmap;
+        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
         executionPlan.execute();
@@ -177,11 +177,13 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.execute();
         long e = System.nanoTime();
 
-        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
-            if (tornadoJoinResults.get(i) == 1) {
-                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
-            }
-        }
+//        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
+//            if (tornadoJoinResults.get(i) == 1) {
+//                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
+//            }
+//            this.joinedTable
+
+//        }
 
         this.executionTime = (e - s);
     }
@@ -228,5 +230,9 @@ public class NestedLoopJoin implements Runnable {
 
     public String getThreadName() {
         return threadName;
+    }
+
+    public IntArray getTornadoJoinResults() {
+        return tornadoJoinResults;
     }
 }

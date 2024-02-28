@@ -34,7 +34,7 @@ public class NestedLoopJoinRunner {
         this(firstTable, null, csvFileFormats, firstKey, secondKey);
     }
 
-    private NestedLoopJoinRunner(
+    public NestedLoopJoinRunner(
             List<InternalRow> firstTable,
             List<InternalRow> secondTable,
             CSVFileFormat[] csvFileFormats,
@@ -108,6 +108,7 @@ public class NestedLoopJoinRunner {
             joiner.run();
         } else {
             joiner.runTornadoJoin();
+            System.out.println("Tornado Results: " + joiner.getTornadoJoinResults().getSize());
         }
         long joinTime = System.nanoTime() - start;
 
