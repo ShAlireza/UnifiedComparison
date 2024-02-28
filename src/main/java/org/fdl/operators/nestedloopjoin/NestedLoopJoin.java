@@ -136,7 +136,7 @@ public class NestedLoopJoin implements Runnable {
         LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(1);
+        IntArray groupByResults = new IntArray(1000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -163,13 +163,13 @@ public class NestedLoopJoin implements Runnable {
         this.tornadoDataGenerationTime = (end - start);
 //        this.tornadoJoinResults = orderKeyOut;
 
+        executionPlan.withWarmUp();
+        executionPlan.execute();
+
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
                 System.out.println(groupByResults.get(i));
         }
-
-        executionPlan.withWarmUp();
-        executionPlan.execute();
     }
 
     public void runTornadoJoin() {
