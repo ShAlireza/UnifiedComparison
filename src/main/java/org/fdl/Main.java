@@ -230,6 +230,11 @@ public class Main {
         );
         if (runCPU) {
             nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
         } else {
            nestedLoopJoinRunner.run(RunMode.TORNADO);
         }
