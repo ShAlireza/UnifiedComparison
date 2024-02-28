@@ -67,13 +67,13 @@ public class NestedLoopJoin implements Runnable {
 
     public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray groupByResults) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
-            groupByResults.set(0, groupByResults.get(0) + (int)secondKeys.get(i));
+            groupByResults.set((int) secondKeys.get(i), groupByResults.get((int) secondKeys.get(i)) + 1);
         }
     }
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i));
+            result.set(0, result.get(0) + 1);
         }
     }
 
@@ -158,10 +158,18 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
+        FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5);
+        FloatArray result = FloatArray.fromElements(0);
+
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+//                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
+                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -171,6 +179,8 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
+
+        System.out.println(result.get(0));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
