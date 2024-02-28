@@ -66,8 +66,8 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray groupByResults) {
-        for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
-            groupByResults.set((int) secondKeys.get(j), groupByResults.get((int) secondKeys.get(j)) + 1);
+        for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
+            groupByResults.set(0, groupByResults.get(0) + 1);
         }
     }
 
