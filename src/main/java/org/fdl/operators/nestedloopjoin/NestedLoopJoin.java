@@ -67,7 +67,8 @@ public class NestedLoopJoin implements Runnable {
 
     public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce LongArray results) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
-            results.set(0, results.get(0) + secondKeys.get(i));
+//            results.set(0, results.get(0) + secondKeys.get(i));
+            results.set((int)secondKeys.get(i), results.get((int)secondKeys.get(i)) + 1);
         }
     }
 
@@ -168,7 +169,7 @@ public class NestedLoopJoin implements Runnable {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
-                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result, 1)
+                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result, 2)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -180,8 +181,7 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        System.out.println(result.get(0));
-        System.out.println(result.get(1));
+        System.out.println(result.get(2));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
