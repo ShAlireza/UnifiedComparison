@@ -65,7 +65,7 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce LongArray results) {
+    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray results) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
 //            results.set(0, results.get(0) + secondKeys.get(i));
             results.set((int)secondKeys.get(i), results.get((int)secondKeys.get(i)) + 1);
@@ -74,7 +74,14 @@ public class NestedLoopJoin implements Runnable {
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result, int index) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(i % 2, result.get(i % 2) + input.get(i));
+            result.set(index, result.get(index) + input.get(i));
+//            result.set(i % 2, result.get(i % 2) + input.get(i));
+        }
+    }
+
+    public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
+        for (@Parallel int i = 0; i < input.getSize(); i++) {
+            result.set(0, result.get(0) + input.get(i));
         }
     }
 
@@ -183,7 +190,6 @@ public class NestedLoopJoin implements Runnable {
 
         System.out.println(result.get(0));
         System.out.println(result.get(1));
-        System.out.println(result.get(2));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
