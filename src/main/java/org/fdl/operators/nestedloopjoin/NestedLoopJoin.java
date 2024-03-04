@@ -74,7 +74,7 @@ public class NestedLoopJoin implements Runnable {
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result, int index) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(index, result.get(index) + input.get(i));
+            result.set(i % 2, result.get(i % 2) + input.get(i));
         }
     }
 
@@ -159,8 +159,8 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5);
-        FloatArray result = FloatArray.fromElements(0, 1, 2, 3, 4, 5);
+        FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5, 6);
+        FloatArray result = FloatArray.fromElements(0, 1);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
