@@ -170,7 +170,7 @@ public class NestedLoopJoin implements Runnable {
         long end = System.nanoTime();
 
         FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5, 6);
-        FloatArray result = FloatArray.fromElements(0, 0);
+        FloatArray result = FloatArray.fromElements(0, 0, 0);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
