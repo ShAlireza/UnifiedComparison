@@ -168,7 +168,7 @@ public class NestedLoopJoin implements Runnable {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray)
-                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result, 0)
+                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result, 1)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -181,6 +181,7 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.execute();
 
         System.out.println(result.get(0));
+        System.out.println(result.get(1));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
