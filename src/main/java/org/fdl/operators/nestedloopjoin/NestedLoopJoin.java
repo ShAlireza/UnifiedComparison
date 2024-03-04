@@ -73,6 +73,7 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result, int index) {
+        result.set(index, 0);
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(index, result.get(index) + input.get(i));
 //            result.set(i % 2, result.get(i % 2) + input.get(i));
