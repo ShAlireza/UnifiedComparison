@@ -134,8 +134,11 @@ public class Main {
         System.out.println(mtCount);
     }
 
+    public static Schema readSchema(String tableName) {
+        return new Schema("configs/" + tableName + "Config.yaml");
+    }
     public static ArrayList<InternalRow> materializeData(String tableName) {
-        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
@@ -169,9 +172,38 @@ public class Main {
         return file.getMaterializedData();
     }
 
+    public static Iterator<InternalRow> readData(String tableName) {
+        Schema lineitemSchema = readSchema(tableName);
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        StructType inputSchema = lineitemSchema.getInputSchema();
+        StructType requiredSchema = lineitemSchema.getProjectedSchema();
+
+        SparkPath path = SparkPath.fromPathString("data/" + tableName + ".tbl");
+        PartitionedFile partitionedFile = new PartitionedFile(
+                null,
+                path,
+                0L,
+                new File(path.toString()).length(),
+                null,
+                0L,
+                0L,
+                null
+        );
+
+
+        CSVFileFormat file = new CSVFileFormat(
+                partitionedFile,
+                inputSchema,
+                requiredSchema
+        );
+
+        return file.buildReader();
+    }
+
     public static CSVFileFormat[] materializeDataMT(String tableName) {
         long startMaterializationMT = System.nanoTime();
-        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
