@@ -5,23 +5,24 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.catalyst.plans.logical.Sort;
 import scala.collection.Iterator;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Stage7 {
+public class Stage7 extends org.apache.spark.sql.execution.BufferedRowIterator {
     private Object[] references;
-    private ArrayList<InternalRow> inputTable;
+    private ArrayList<Iterator<InternalRow>> inputTable;
     private ArrayList<InternalRow> outputTable;
     private boolean needToSort;
     private UnsafeExternalRowSorter unsafeExternalRowSorter;
     private org.apache.spark.executor.TaskMetrics taskMetrics;
-    private scala.collection.Iterator<UnsafeRow> sortedIterator;
-    private InternalRow inputAdapter;
+    private Iterator<InternalRow>  sortedIterator;
+    private Iterator<InternalRow> inputAdapter;
 
     private final int sortKey;
 //    private List<UnsafeRow> result;
 
-    public Stage7(Object[] references, int sortKey, ArrayList<InternalRow> inputTable) {
+    public Stage7(Object[] references, int sortKey, ArrayList<Iterator<InternalRow>> inputTable) {
         this.references = references;
         this.sortKey = sortKey;
         this.inputTable = inputTable;
@@ -34,7 +35,7 @@ public class Stage7 {
     }
 
     public void init(int index) {
-        partitionIndex = index;
+//        partitionIndex = index;
 
         // TODO: do I need these?
         needToSort = true;
@@ -74,15 +75,23 @@ public class Stage7 {
 
         while (sortedIterator.hasNext()) {
             UnsafeRow outputRow = (UnsafeRow) sortedIterator.next();
-
-//            append(outputRow);
             result.add(outputRow);
+            //            append(outputRow);
 
-//            if (shouldStop()) {
-//                return;
-//            }
+            if (shouldStop()) {
+                return;
+            }
         }
     }
 
 
+    @Override
+    public void init(int index, Iterator<InternalRow>[] iters) {
+
+    }
+
+    @Override
+    protected void processNext() throws IOException {
+
+    }
 }

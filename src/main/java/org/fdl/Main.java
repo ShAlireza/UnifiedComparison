@@ -14,8 +14,10 @@ import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
+import org.fdl.operators.sort.SortRunner;
+import org.fdl.operators.sort.Stage7;
 import org.fdl.partitioner.Partitioner;
-import scala.collection.Iterator;
+import scala.Array;
 
 import java.io.File;
 import java.io.IOException;
@@ -218,16 +220,31 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
-        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
-                supplierRecords,
-                lineitemRecords,
-                0,
-                1
+        // TODO: can we just do this? it was originally just arraylist
+        Iterator<InternalRow> sortInput = (Iterator<InternalRow>) materializeData(tableName);
+        int sortKey = 0; // Sort based on this number of element in the row
 
-        );
-        nestedLoopJoinRunner.run(RunMode.TORNADO);
+        SortRunner sortRunner = new SortRunner(sortInput, sortKey);
+        sortRunner.run();
+
+//        Stage7 stage7 = new Stage7();
+//        stage7.init(0);
+//        stage7.addToSorter();
+//        stage7.processNext(new ArrayList<>());
+
+
+
+
+//        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
+//        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+//        NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
+//                supplierRecords,
+//                lineitemRecords,
+//                0,
+//                1
+//
+//        );
+//        nestedLoopJoinRunner.run(RunMode.TORNADO);
 
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
