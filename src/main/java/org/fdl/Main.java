@@ -284,8 +284,8 @@ public class Main {
             scanRunner.run(RunMode.MULTICORE);
             scanRunner.run(RunMode.MULTICORE);
         } else {
-//           nestedLoopJoinRunner.run(RunMode.TORNADO);
-            scanRunner.run(RunMode.TORNADO);
+           nestedLoopJoinRunner.run(RunMode.TORNADO);
+//            scanRunner.run(RunMode.TORNADO);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
