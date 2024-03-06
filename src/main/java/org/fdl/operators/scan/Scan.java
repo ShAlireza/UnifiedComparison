@@ -38,9 +38,9 @@ public class Scan extends Operator {
     }
 
     public static void tornadoScan(ByteArray table, int rowSize) {
-        for (@Parallel int i = 0; i < table.getSize(); i+=rowSize) {
+        for (@Parallel int i = 0; i < table.getSize(); i += 16) {
             byte[] rowBytes = new byte[rowSize];
-            for (int j = 0; j < rowSize; j++) {
+            for (int j = 0; j < 16; j++) {
                 rowBytes[j] = table.get(i + j);
             }
         }
@@ -80,7 +80,7 @@ public class Scan extends Operator {
         } catch (NoSuchElementException e) {
 
         }
-       this.executionTime = (System.nanoTime() - start);
+        this.executionTime = (System.nanoTime() - start);
     }
 
     @Override

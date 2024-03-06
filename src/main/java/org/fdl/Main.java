@@ -273,6 +273,7 @@ public class Main {
         ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
 
         System.out.println("Total Byte Generation Time: " + byteGenTime);
+        System.out.println("Row Size: " + rowSize);
         System.out.println("Table Size in Bytes: " + tableInBytes.length);
 
         if (runCPU) {
