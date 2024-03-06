@@ -39,11 +39,11 @@ public class Scan extends Operator {
 
     public static void tornadoScan(ByteArray table, int rowSize) {
         byte[] rowBytes = new byte[4];
-        for (@Parallel int i = 0; i < table.getSize(); i += 16) {
+        for (@Parallel int i = 0; i < table.getSize(); i++) {
             rowBytes[0] = table.get(i);
-            rowBytes[1] = table.get(i + 1);
-            rowBytes[2] = table.get(i + 2);
-            rowBytes[3] = table.get(i + 3);
+            rowBytes[1] = table.get(i);
+            rowBytes[2] = table.get(i);
+            rowBytes[3] = table.get(i);
         }
     }
 
