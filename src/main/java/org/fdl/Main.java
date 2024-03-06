@@ -276,9 +276,15 @@ public class Main {
         System.out.println("Table Size in Bytes: " + tableInBytes.length);
 
         if (runCPU) {
-           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+//           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.SINGLECORE);
         } else {
-           nestedLoopJoinRunner.run(RunMode.TORNADO);
+//           nestedLoopJoinRunner.run(RunMode.TORNADO);
+            scanRunner.run(RunMode.TORNADO);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();

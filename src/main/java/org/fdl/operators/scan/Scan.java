@@ -18,6 +18,7 @@ import java.util.NoSuchElementException;
 
 public class Scan extends Operator {
     private List<InternalRow> listInput;
+    private String threadName;
     private int scanResultIndex;
     final private byte[] tableBytes;
     final private int rowSize;
@@ -65,6 +66,7 @@ public class Scan extends Operator {
 
     @Override
     public void run() {
+        this.threadName = Thread.currentThread().getName();
         Iterator<InternalRow> scanResults = this.iterator();
 
         long start = System.nanoTime();
@@ -106,5 +108,9 @@ public class Scan extends Operator {
 
     public long getTornadoDataGenerationTime() {
         return tornadoDataGenerationTime;
+    }
+
+    public String getThreadName() {
+        return threadName;
     }
 }
