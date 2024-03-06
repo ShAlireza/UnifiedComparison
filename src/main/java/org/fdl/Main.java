@@ -1,5 +1,6 @@
 package org.fdl;
 
+import jdk.jshell.execution.Util;
 import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
@@ -261,8 +262,21 @@ public class Main {
                 1
 
         );
+
+        StructType schema = readSchema(tableName).getProjectedSchema();
+
+        long start = System.nanoTime();
+        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
+        long byteGenTime = System.nanoTime() - start;
+        int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
+
+        ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
+
+        System.out.println("Total Byte Generation Time: " + byteGenTime);
+        System.out.println("Table Size in Bytes: " + tableInBytes.length);
+
         if (runCPU) {
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
         } else {
            nestedLoopJoinRunner.run(RunMode.TORNADO);
         }

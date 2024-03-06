@@ -4,6 +4,12 @@ import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
 import org.fdl.operators.filter.Filter;
 import org.jetbrains.annotations.NotNull;
+import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
+import uk.ac.manchester.tornado.api.TaskGraph;
+import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.annotations.Parallel;
+import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -13,17 +19,48 @@ import java.util.NoSuchElementException;
 public class Scan extends Operator {
     private List<InternalRow> listInput;
     private int scanResultIndex;
+    final private byte[] tableBytes;
+    final private int rowSize;
     private boolean runCPU = false;
     private long executionTime;
-    private long tornadoDataGenerationTime = 0;
+    private long tornadoDataGenerationTime;
+    private TornadoExecutionPlan executionPlan;
 
-    public Scan(List<InternalRow> listInput, boolean runCPU) {
+    public Scan(List<InternalRow> listInput, byte[] tableBytes, int rowSize, boolean runCPU) {
         this.listInput = listInput;
         this.runCPU = runCPU;
+        this.tableBytes = tableBytes;
+        this.rowSize = rowSize;
+    }
+
+    public static void tornadoScan(ByteArray table, int rowSize) {
+        for (@Parallel int i = 0; i < table.getSize(); i+=rowSize) {
+            byte[] rowBytes = new byte[rowSize];
+            for (int j = 0; j < rowSize; j++) {
+                rowBytes[j] = table.get(i + j);
+            }
+        }
     }
 
     public void tornadoSetup() {
+        ByteArray byteArray = ByteArray.fromArray(this.tableBytes);
 
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, byteArray)
+                .task("t0", Scan::tornadoScan, byteArray, rowSize);
+
+        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
+
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
+        executionPlan.withWarmUp();
+        executionPlan.execute();
+    }
+
+    public void runTornado() {
+        long start = System.nanoTime();
+        executionPlan.execute();
+        this.executionTime = System.nanoTime() - start;
     }
 
     @Override
@@ -61,5 +98,13 @@ public class Scan extends Operator {
             }
             throw new NoSuchElementException("from scan operator");
         }
+    }
+
+    public long getExecutionTime() {
+        return executionTime;
+    }
+
+    public long getTornadoDataGenerationTime() {
+        return tornadoDataGenerationTime;
     }
 }
