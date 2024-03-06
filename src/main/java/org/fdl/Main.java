@@ -277,11 +277,11 @@ public class Main {
 
         if (runCPU) {
 //           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.SINGLECORE);
+            scanRunner.run(RunMode.MULTICORE);
+            scanRunner.run(RunMode.MULTICORE);
+            scanRunner.run(RunMode.MULTICORE);
+            scanRunner.run(RunMode.MULTICORE);
+            scanRunner.run(RunMode.MULTICORE);
         } else {
 //           nestedLoopJoinRunner.run(RunMode.TORNADO);
             scanRunner.run(RunMode.TORNADO);
