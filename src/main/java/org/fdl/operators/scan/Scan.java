@@ -32,6 +32,9 @@ public class Scan extends Operator {
         this.runCPU = runCPU;
         this.tableBytes = tableBytes;
         this.rowSize = rowSize;
+        if (!runCPU) {
+            this.tornadoSetup();
+        }
     }
 
     public static void tornadoScan(ByteArray table, int rowSize) {
