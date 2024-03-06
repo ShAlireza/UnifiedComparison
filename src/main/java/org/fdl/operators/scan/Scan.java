@@ -10,6 +10,7 @@ import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -47,12 +48,24 @@ public class Scan extends Operator {
         }
     }
 
+    public static void tornadoScanColumns(IntArray orderKeys) {
+        int key;
+        for (@Parallel int i = 0; i < orderKeys.getSize(); i++) {
+            key = orderKeys.get(i);
+        }
+    }
+
     public void tornadoSetup() {
         ByteArray byteArray = ByteArray.fromArray(this.tableBytes);
+        IntArray orderKeys = new IntArray(listInput.size());
+
+        for (int i = 0; i < listInput.size(); i++) {
+            orderKeys.set(i, listInput.get(i).getInt(0));
+        }
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, byteArray)
-                .task("t0", Scan::tornadoScan, byteArray, rowSize);
+                .task("t0", Scan::tornadoScanColumns, orderKeys);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
