@@ -278,14 +278,16 @@ public class Main {
 
         if (runCPU) {
 //           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            scanRunner.run(RunMode.MULTICORE);
-            scanRunner.run(RunMode.MULTICORE);
-            scanRunner.run(RunMode.MULTICORE);
-            scanRunner.run(RunMode.MULTICORE);
-            scanRunner.run(RunMode.MULTICORE);
+//            scanRunner.run(RunMode.MULTICORE);
+//            scanRunner.run(RunMode.MULTICORE);
+//            scanRunner.run(RunMode.MULTICORE);
+//            scanRunner.run(RunMode.MULTICORE);
+//            scanRunner.run(RunMode.MULTICORE);
+            runFilter(runCPU, false, lineitemRecords);
         } else {
 //           nestedLoopJoinRunner.run(RunMode.TORNADO);
-            scanRunner.run(RunMode.TORNADO);
+//            scanRunner.run(RunMode.TORNADO);
+            runFilter(runCPU, false, lineitemRecords);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
