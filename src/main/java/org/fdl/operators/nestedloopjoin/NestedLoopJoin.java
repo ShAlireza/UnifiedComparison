@@ -65,7 +65,7 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray results, int groupId) {
+    public static void tornadoReduceGroupBy(LongArray secondKeys, @Reduce IntArray results) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
 //            results.set(0, results.get(0) + secondKeys.get(i));
             results.set((int)secondKeys.get(i), results.get((int)secondKeys.get(i)) + 1);
@@ -77,6 +77,12 @@ public class NestedLoopJoin implements Runnable {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(1, result.get(1) + input.get(i));
 //            result.set(i % 2, result.get(i % 2) + input.get(i));
+        }
+    }
+
+    public static void addVectors(int[] a, int[] b, int[] c, int size) {
+        for (@Parallel int i = 0; i < size; i++) {
+            c[i] = a[i] + b[i];
         }
     }
 
@@ -171,7 +177,7 @@ public class NestedLoopJoin implements Runnable {
 
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        LongArray secondKeys = new LongArray(10000);
+        IntArray secondKeys = new IntArray(10000);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray groupByResults = new IntArray(10000);
@@ -193,20 +199,25 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
+        int size = 1000;
+        int[] a = new int[size];
+        int[] b = new int[size];
+        int[] c = new int[size];
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, a, b)
+                .task("t0", NestedLoopJoin::addVectors, a, b, c, size)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, c);
+//        TaskGraph taskGraph = new TaskGraph("S0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondKeys)
+//                .prebuiltTask("t0",
+//                        "reduce",
+//                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
+//                        new Object[] {secondKeys, groupByResults},
+//                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
+//                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+//                        new int[] {10000, 0, 0})
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
-        TaskGraph taskGraph = new TaskGraph("S0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondKeys)
-                .prebuiltTask("t0",
-                        "reduce",
-                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
-                        new Object[] {secondKeys, groupByResults},
-                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {10000, 0, 0})
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -217,10 +228,14 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        for (int i = 0; i < groupByResults.getSize(); i++) {
-            if (groupByResults.get(i) > 0)
-                System.out.println(groupByResults.get(i));
+        for (int i = 0; i < size; i++) {
+            System.out.println(c[i]);
         }
+
+//        for (int i = 0; i < groupByResults.getSize(); i++) {
+//            if (groupByResults.get(i) > 0)
+//                System.out.println(groupByResults.get(i));
+//        }
     }
 
     public void runTornadoJoin() {
