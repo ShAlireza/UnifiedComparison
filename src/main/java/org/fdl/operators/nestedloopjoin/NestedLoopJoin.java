@@ -202,7 +202,7 @@ public class NestedLoopJoin implements Runnable {
                         new Object[] {secondKeys, groupByResults},
                         new Access[] {Access.READ_ONLY, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {secondKeys.getSize()})
+                        new int[] {1024})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
