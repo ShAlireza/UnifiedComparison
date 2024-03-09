@@ -3,13 +3,12 @@ package org.fdl.operators.nestedloopjoin;
 import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.filter.Filter;
-import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
-import uk.ac.manchester.tornado.api.KernelContext;
-import uk.ac.manchester.tornado.api.TaskGraph;
-import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
+import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
@@ -21,6 +20,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class NestedLoopJoin implements Runnable {
 
@@ -88,6 +88,27 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
+    public static void reductionKernelContext(KernelContext context, LongArray secondKeys, IntArray results) {
+        int globalIdx = context.globalIdx;
+        int localIdx = context.localIdx;
+//        int localGroupSize = context.localGroupSizeX;
+//        int groupId = context.groupIdx;
+
+        long[] localResults = context.allocateLongLocalArray(1000);
+
+        context.localBarrier();
+        localResults[(int)secondKeys.get(globalIdx)] = localResults[(int)secondKeys.get(globalIdx)] + 1;
+//        TornadoVMIntrinsics.atomic_add()
+
+        context.globalBarrier();
+        if (localIdx == 0) {
+            for (int i = 0; i < 1000; i++) {
+                results.set(i, results.get(i) + (int)localResults[i]);
+            }
+        }
+
+    }
+
     public static void tornadoPartitionedJoin(LongArray firstKey, LongArray secondKeys, ByteArray bitmap) {
         for (@Parallel int i = 0; i < secondKeys.getSize(); i++) {
             if (firstKey.get(0) == secondKeys.get(i)) {
@@ -153,7 +174,7 @@ public class NestedLoopJoin implements Runnable {
         LongArray secondKeys = new LongArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        LongArray groupByResults = new LongArray(10000);
+        IntArray groupByResults = new IntArray(10000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -169,18 +190,20 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        FloatArray floatArray = FloatArray.fromElements(1, 2, 3, 4, 5, 6);
-        FloatArray result = FloatArray.fromElements(0, 0, 0);
-
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
 //                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
-
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, floatArray, result)
-                .task("t0", NestedLoopJoin::reductionAddFloats, floatArray, result, 1)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+        TaskGraph taskGraph = new TaskGraph("S0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondKeys)
+                .prebuiltTask("t0",
+                        "reduce",
+                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
+                        new Object[] {secondKeys, groupByResults},
+                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        new int[] {secondKeys.getSize()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -190,9 +213,6 @@ public class NestedLoopJoin implements Runnable {
 
         executionPlan.withWarmUp();
         executionPlan.execute();
-
-        System.out.println(result.get(0));
-        System.out.println(result.get(1));
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
