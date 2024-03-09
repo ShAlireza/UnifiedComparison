@@ -171,7 +171,7 @@ public class NestedLoopJoin implements Runnable {
 
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        LongArray secondKeys = new LongArray(this.secondTable.size());
+        LongArray secondKeys = new LongArray(1000);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray groupByResults = new IntArray(10000);
@@ -181,8 +181,11 @@ public class NestedLoopJoin implements Runnable {
             firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
+//            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
+        }
+        for (int i = 0; i < secondKeys.getSize(); i++) {
+            secondKeys.set(i, 1);
         }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
@@ -202,7 +205,7 @@ public class NestedLoopJoin implements Runnable {
                         new Object[] {secondKeys, groupByResults},
                         new Access[] {Access.READ_ONLY, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {1024})
+                        new int[] {1000})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
