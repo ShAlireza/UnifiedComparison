@@ -158,9 +158,9 @@ public class NestedLoopJoin implements Runnable {
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
                 .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults);
+//                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
