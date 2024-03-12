@@ -126,6 +126,7 @@ public class NestedLoopJoin implements Runnable {
 
         IntArray reduceGroupByResults = new IntArray(10001);
         IntArray mapGroupByResults = new IntArray(firstTable.size());
+        IntArray result = IntArray.fromElements(0);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -146,7 +147,7 @@ public class NestedLoopJoin implements Runnable {
 //                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, reduceGroupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults);
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys, firstKeys)
                 .prebuiltTask("t0",
                         "reduceGroupBy",
                         "/root/Ported-Spark/reduce.cl",
@@ -155,8 +156,9 @@ public class NestedLoopJoin implements Runnable {
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
-                .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, secondKeys, mapGroupByResults)
+                .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults);
+//                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults)
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
