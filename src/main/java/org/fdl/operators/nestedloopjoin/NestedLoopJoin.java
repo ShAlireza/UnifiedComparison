@@ -67,12 +67,6 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
-        for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i));
-        }
-    }
-
     public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
@@ -93,21 +87,19 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void mapKernelContext(KernelContext context, IntArray firstKeys, IntArray reduceResults, IntArray finalResults) {
-        int globalIdx = context.globalIdx;
-
-        int key = firstKeys.get(globalIdx);
-        int value = reduceResults.get(key);
-
-        finalResults.set(globalIdx, value);
-    }
-
     public static void mapGroupBy(IntArray firstKeys, IntArray reduceResults, IntArray mapResults) {
         for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
             int key = firstKeys.get(i);
             int value = reduceResults.get(key);
 
             mapResults.set(i, value);
+        }
+    }
+
+
+    public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
+        for (@Parallel int i = 0; i < input.getSize(); i++) {
+            result.set(0, result.get(0) + input.get(i));
         }
     }
 
@@ -159,7 +151,7 @@ public class NestedLoopJoin implements Runnable {
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
                 .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-                .task("t3", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
