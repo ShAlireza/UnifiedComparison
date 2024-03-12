@@ -196,20 +196,20 @@ public class NestedLoopJoin implements Runnable {
         GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
         KernelContext context = new KernelContext();
 
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
-//        TaskGraph taskGraph = new TaskGraph("S0")
+//        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .prebuiltTask("t0",
-//                        "reduce",
-//                        "/root/Ported-Spark/reduce.cl",
-//                        new Object[] {secondKeys, groupByResults},
-//                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-//                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-//                        new int[] {10, 0, 0})
+//                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+        TaskGraph taskGraph = new TaskGraph("S0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .prebuiltTask("t0",
+                        "reduce",
+                        "/root/Ported-Spark/reduce.cl",
+                        new Object[] {secondKeys, groupByResults},
+                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        new int[] {2000, 0, 0})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -220,10 +220,10 @@ public class NestedLoopJoin implements Runnable {
 
 //        executionPlan.withWarmUp();
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
-        executionPlan.withGridScheduler(gridScheduler).execute();
+        executionPlan.execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
-                System.out.println(groupByResults.get(i));
+                System.out.println("i: " + i + " value: " + groupByResults.get(i));
         }
     }
 
