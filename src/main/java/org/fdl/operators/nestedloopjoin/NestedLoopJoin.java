@@ -200,7 +200,7 @@ public class NestedLoopJoin implements Runnable {
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
 //                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
-        TaskGraph taskGraph = new TaskGraph("S0")
+        TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
                 .prebuiltTask("t0",
                         "reduceGroupBy",
