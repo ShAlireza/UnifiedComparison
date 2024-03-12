@@ -169,9 +169,9 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-//        int size = 1000;
+        int size = 10000;
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(this.secondTable.size());
+        IntArray secondKeys = new IntArray(size);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray groupByResults = new IntArray(10000);
@@ -181,12 +181,12 @@ public class NestedLoopJoin implements Runnable {
             firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
+//            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
-//        for (int i = 0; i < secondKeys.getSize(); i++) {
-//            secondKeys.set(i, i % 10);
-//        }
+        for (int i = 0; i < secondKeys.getSize(); i++) {
+            secondKeys.set(i, i % 10);
+        }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             groupByResults.set(i, 0);
@@ -221,7 +221,6 @@ public class NestedLoopJoin implements Runnable {
 
 //        executionPlan.withWarmUp();
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
-        executionPlan.withBatch("512MB");
         executionPlan.execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
