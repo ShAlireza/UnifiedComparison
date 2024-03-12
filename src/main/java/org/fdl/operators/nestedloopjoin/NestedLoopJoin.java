@@ -147,7 +147,7 @@ public class NestedLoopJoin implements Runnable {
 //                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, reduceGroupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults);
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys, firstKeys)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
                 .prebuiltTask("t0",
                         "reduceGroupBy",
                         "/root/Ported-Spark/reduce.cl",
@@ -156,6 +156,7 @@ public class NestedLoopJoin implements Runnable {
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
                 .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
                 .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
