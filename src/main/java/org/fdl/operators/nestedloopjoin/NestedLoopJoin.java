@@ -214,9 +214,8 @@ public class NestedLoopJoin implements Runnable {
 
 //        executionPlan.withWarmUp();
         executionPlan.execute();
-
         for (int i = 0; i < groupByResults.getSize(); i++) {
-            if (groupByResults.get(i) > 0)
+//            if (groupByResults.get(i) > 0)
                 System.out.println(groupByResults.get(i));
         }
     }
