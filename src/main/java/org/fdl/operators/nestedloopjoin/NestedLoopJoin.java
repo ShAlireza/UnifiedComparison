@@ -195,11 +195,11 @@ public class NestedLoopJoin implements Runnable {
         WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
         GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
         KernelContext context = new KernelContext();
+        int size = groupByResults.getSize();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults,
-                        groupByResults.getSize())
+                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults, size)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 //        TaskGraph taskGraph = new TaskGraph("S0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
