@@ -203,10 +203,10 @@ public class NestedLoopJoin implements Runnable {
         TaskGraph taskGraph = new TaskGraph("S0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
                 .prebuiltTask("t0",
-                        "reduce",
+                        "reduceGroupBy",
                         "/root/Ported-Spark/reduce.cl",
-                        new Object[] {context, secondKeys, groupByResults},
-                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
+                        new Object[] {secondKeys, groupByResults},
+                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {2000, 0, 0})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
