@@ -170,7 +170,7 @@ public class NestedLoopJoin implements Runnable {
 
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(this.secondTable.size());
+        IntArray secondKeys = new IntArray(10000);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray groupByResults = new IntArray(10000);
@@ -204,7 +204,7 @@ public class NestedLoopJoin implements Runnable {
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
 //                .prebuiltTask("t0",
 //                        "reduce",
-//                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
+//                        "/root/Ported-Spark/reduce.cl",
 //                        new Object[] {secondKeys, groupByResults},
 //                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
 //                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
