@@ -16,6 +16,7 @@ import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
+import javax.xml.crypto.Data;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
@@ -154,14 +155,26 @@ public class NestedLoopJoin implements Runnable {
                 .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
+        TaskGraph taskGraph2 = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
+                .task("t0", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
+        ImmutableTaskGraph immutableTaskGraph2 = taskGraph2.snapshot();
+        TornadoExecutionPlan executionPlan2 = new TornadoExecutionPlan(immutableTaskGraph2);
 
         this.tornadoDataGenerationTime = (end - start);
 //        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
         executionPlan.execute();
+
+        executionPlan2.withWarmUp();
+        executionPlan2.execute();
+
         for (int i = 0; i < mapGroupByResults.getSize(); i++) {
             if (mapGroupByResults.get(i) > 0)
                 System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
