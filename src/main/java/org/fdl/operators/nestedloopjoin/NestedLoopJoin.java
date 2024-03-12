@@ -193,24 +193,24 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
-        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
-        KernelContext context = new KernelContext();
-//
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+//        WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
+//        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
+//        KernelContext context = new KernelContext();
+
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .prebuiltTask("t0",
-//                        "reduceGroupBy",
-//                        "/root/Ported-Spark/reduce.cl",
-//                        new Object[] {secondKeys, groupByResults},
-//                        new Access[] {Access.READ_WRITE, Access.READ_WRITE},
-//                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-//                        new int[] {10, 0, 0})
+//                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .prebuiltTask("t0",
+                        "reduceGroupBy",
+                        "/root/Ported-Spark/reduce.cl",
+                        new Object[] {secondKeys, groupByResults},
+                        new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        new int[] {10, 0, 0})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -221,7 +221,7 @@ public class NestedLoopJoin implements Runnable {
 
 //        executionPlan.withWarmUp();
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
-        executionPlan.withGridScheduler(gridScheduler).execute();
+        executionPlan.execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
                 System.out.println("i: " + i + " value: " + groupByResults.get(i));
