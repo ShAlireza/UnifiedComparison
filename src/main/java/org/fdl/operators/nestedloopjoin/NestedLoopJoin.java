@@ -209,7 +209,7 @@ public class NestedLoopJoin implements Runnable {
                         new Object[] {secondKeys, groupByResults},
                         new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {10, 0, 0})
+                        new int[] {size, 0, 0})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
 
