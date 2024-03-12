@@ -167,7 +167,7 @@ public class NestedLoopJoin implements Runnable {
         IntArray secondKeys = new IntArray(size);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(10000);
+        IntArray groupByResults = new IntArray(10001);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -183,9 +183,10 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-//        WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
-//        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
-//        KernelContext context = new KernelContext();
+        WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
+        workerGrid.setLocalWork(1024, 1, 1);
+        GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
+        KernelContext context = new KernelContext();
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
@@ -210,7 +211,7 @@ public class NestedLoopJoin implements Runnable {
 //        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
-        executionPlan.execute();
+        executionPlan.withGridScheduler(gridScheduler).execute();
 //        for (int i = 0; i < groupByResults.getSize(); i++) {
 //            if (groupByResults.get(i) > 0)
 //                System.out.println("i: " + i + " value: " + groupByResults.get(i));
