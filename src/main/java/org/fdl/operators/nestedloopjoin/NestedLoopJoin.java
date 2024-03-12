@@ -87,12 +87,12 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results, int size) {
+    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
 
-        long[] localResults = context.allocateLongLocalArray(size);
-        for (int i = 0; i < size; i++) {
+        long[] localResults = context.allocateLongLocalArray(1000);
+        for (int i = 0; i < 1000; i++) {
             localResults[i] = 0;
         }
 
@@ -102,7 +102,7 @@ public class NestedLoopJoin implements Runnable {
 
         context.globalBarrier();
         if (localIdx == 0) {
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < 1000; i++) {
                 results.set(i, results.get(i) + (int)localResults[i]);
             }
         }
@@ -199,7 +199,7 @@ public class NestedLoopJoin implements Runnable {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults, size)
+                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 //        TaskGraph taskGraph = new TaskGraph("S0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
