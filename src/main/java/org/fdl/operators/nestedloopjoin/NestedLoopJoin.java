@@ -135,7 +135,7 @@ public class NestedLoopJoin implements Runnable {
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
         IntArray reduceGroupByResults = new IntArray(10001);
-        IntArray mapGroupByResults = new IntArray(firstTable.size());
+        IntArray mapGroupByResults = new IntArray(16);
         IntArray result = IntArray.fromElements(0);
 
         long start = System.nanoTime();
