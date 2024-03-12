@@ -222,7 +222,7 @@ public class NestedLoopJoin implements Runnable {
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
         executionPlan.withGridScheduler(gridScheduler).execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
-//            if (groupByResults.get(i) > 0)
+            if (groupByResults.get(i) > 0)
                 System.out.println(groupByResults.get(i));
         }
     }
