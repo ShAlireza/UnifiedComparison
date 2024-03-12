@@ -91,8 +91,8 @@ public class NestedLoopJoin implements Runnable {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
 
-        int[] localResults = context.allocateIntLocalArray(100);
-        for (int i = 0; i < 100; i++) {
+        int[] localResults = context.allocateIntLocalArray(1000);
+        for (int i = 0; i < 1000; i++) {
             localResults[i] = 0;
         }
 
@@ -102,7 +102,7 @@ public class NestedLoopJoin implements Runnable {
 
         context.globalBarrier();
         if (localIdx == 0) {
-            for (int i = 0; i < 100; i++) {
+            for (int i = 0; i < 1000; i++) {
                 results.set(i, results.get(i) + localResults[i]);
             }
         }
@@ -169,7 +169,7 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-        int size = 100;
+        int size = 1000;
         LongArray firstKeys = new LongArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(size);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
