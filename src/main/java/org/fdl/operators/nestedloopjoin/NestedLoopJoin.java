@@ -157,8 +157,9 @@ public class NestedLoopJoin implements Runnable {
                         new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
                 .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults);
-//                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
+                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -172,6 +173,7 @@ public class NestedLoopJoin implements Runnable {
             if (mapGroupByResults.get(i) > 0)
                 System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
         }
+        System.out.println("Final result: " + result.get(0));
     }
 
     public void runTornadoJoin() {
