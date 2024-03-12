@@ -8,6 +8,7 @@ import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.enums.ProfilerMode;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
@@ -213,6 +214,7 @@ public class NestedLoopJoin implements Runnable {
 //        this.tornadoJoinResults = orderKeyOut;
 
 //        executionPlan.withWarmUp();
+        executionPlan.withProfiler(ProfilerMode.CONSOLE);
         executionPlan.execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
 //            if (groupByResults.get(i) > 0)
