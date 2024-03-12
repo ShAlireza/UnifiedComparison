@@ -91,7 +91,7 @@ public class NestedLoopJoin implements Runnable {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
 
-        long[] localResults = context.allocateLongLocalArray(100);
+        int[] localResults = context.allocateIntLocalArray(100);
         for (int i = 0; i < 100; i++) {
             localResults[i] = 0;
         }
@@ -103,7 +103,7 @@ public class NestedLoopJoin implements Runnable {
         context.globalBarrier();
         if (localIdx == 0) {
             for (int i = 0; i < 100; i++) {
-                results.set(i, results.get(i) + (int)localResults[i]);
+                results.set(i, results.get(i) + localResults[i]);
             }
         }
     }
