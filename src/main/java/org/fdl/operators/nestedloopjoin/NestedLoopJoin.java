@@ -80,14 +80,6 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void addVectors(int[] a, int[] b, int[] c, int size) {
-        for (@Parallel int i = 0; i < size; i++) {
-            c[i] = a[i] + b[i];
-        }
-    }
-
-//    public static void tornadoReduceGroupByKernel(LongArray secondKeys, IntArray results, int localSize, )
-
     public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(0, result.get(0) + input.get(i));
@@ -199,25 +191,20 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        int size = 1000;
-        int[] a = new int[size];
-        int[] b = new int[size];
-        int[] c = new int[size];
-
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, a, b)
-                .task("t0", NestedLoopJoin::addVectors, a, b, c, size)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, c);
-//        TaskGraph taskGraph = new TaskGraph("S0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondKeys)
-//                .prebuiltTask("t0",
-//                        "reduce",
-//                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
-//                        new Object[] {secondKeys, groupByResults},
-//                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-//                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-//                        new int[] {10000, 0, 0})
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+//                .task("t0", NestedLoopJoin::tornadoReduceGroupBy, secondKeys, groupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
+        TaskGraph taskGraph = new TaskGraph("S0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .prebuiltTask("t0",
+                        "reduce",
+                        "/root/Exercises-Solutions/Solutions/Reduce/Cpp/reduce.cl",
+                        new Object[] {secondKeys, groupByResults},
+                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        new int[] {10000, 0, 0})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, groupByResults);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -228,14 +215,10 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        for (int i = 0; i < size; i++) {
-            System.out.println(c[i]);
+        for (int i = 0; i < groupByResults.getSize(); i++) {
+            if (groupByResults.get(i) > 0)
+                System.out.println(groupByResults.get(i));
         }
-
-//        for (int i = 0; i < groupByResults.getSize(); i++) {
-//            if (groupByResults.get(i) > 0)
-//                System.out.println(groupByResults.get(i));
-//        }
     }
 
     public void runTornadoJoin() {
