@@ -185,7 +185,7 @@ public class NestedLoopJoin implements Runnable {
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
         for (int i = 0; i < secondKeys.getSize(); i++) {
-            secondKeys.set(i, i % 3);
+            secondKeys.set(i, i % 10);
         }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {

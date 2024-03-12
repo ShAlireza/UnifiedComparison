@@ -265,16 +265,16 @@ public class Main {
 
         StructType schema = readSchema(tableName).getProjectedSchema();
 
-        long start = System.nanoTime();
-        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
-        long byteGenTime = System.nanoTime() - start;
+//        long start = System.nanoTime();
+//        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
+//        long byteGenTime = System.nanoTime() - start;
         int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
-        ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
+//        ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
 
-        System.out.println("Total Byte Generation Time: " + byteGenTime);
-        System.out.println("Row Size: " + rowSize);
-        System.out.println("Table Size in Bytes: " + tableInBytes.length);
+//        System.out.println("Total Byte Generation Time: " + byteGenTime);
+//        System.out.println("Row Size: " + rowSize);
+//        System.out.println("Table Size in Bytes: " + tableInBytes.length);
 
         if (runCPU) {
 //           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
