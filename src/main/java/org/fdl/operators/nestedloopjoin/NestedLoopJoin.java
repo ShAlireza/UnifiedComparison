@@ -91,8 +91,8 @@ public class NestedLoopJoin implements Runnable {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
 
-        long[] localResults = context.allocateLongLocalArray(1000);
-        for (int i = 0; i < 1000; i++) {
+        long[] localResults = context.allocateLongLocalArray(2000);
+        for (int i = 0; i < 2000; i++) {
             localResults[i] = 0;
         }
 
@@ -102,7 +102,7 @@ public class NestedLoopJoin implements Runnable {
 
         context.globalBarrier();
         if (localIdx == 0) {
-            for (int i = 0; i < 1000; i++) {
+            for (int i = 0; i < 2000; i++) {
                 results.set(i, results.get(i) + (int)localResults[i]);
             }
         }
@@ -195,7 +195,6 @@ public class NestedLoopJoin implements Runnable {
         WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
         GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
         KernelContext context = new KernelContext();
-        int size = groupByResults.getSize();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
