@@ -104,6 +104,23 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
+    public static void reduceAddIntsKernelContext(KernelContext context, IntArray a, IntArray b) {
+        int localIdx = context.localIdx;
+        int localGroupSize = context.localGroupSizeX;
+        int groupID = context.groupIdx; // Expose Group ID
+        int id = localGroupSize * groupID + localIdx;
+
+        for (int stride = (localGroupSize / 2); stride > 0; stride /= 2) {
+            context.localBarrier();
+            if (localIdx < stride) {
+                a.set(id, a.get(id) + a.get(id + stride));
+            }
+        }
+        if (localIdx == 0) {
+            b.set(groupID, a.get(localIdx));
+        }
+    }
+
     @Override
     public void run() {
         threadName = Thread.currentThread().getName();
@@ -135,6 +152,10 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
+        WorkerGrid worker = new WorkerGrid1D(firstTable.size());
+        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
+        KernelContext context = new KernelContext();
+
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
 //                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, reduceGroupByResults)
@@ -151,29 +172,29 @@ public class NestedLoopJoin implements Runnable {
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
                 .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults);
-//                .task("t2", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
-
-        TaskGraph taskGraph2 = new TaskGraph("s1")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-                .task("t0", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
+                .task("t2", NestedLoopJoin::reduceAddIntsKernelContext, context, mapGroupByResults, result)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+
+//        TaskGraph taskGraph2 = new TaskGraph("s1")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
+//                .task("t0", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
-        ImmutableTaskGraph immutableTaskGraph2 = taskGraph2.snapshot();
-        TornadoExecutionPlan executionPlan2 = new TornadoExecutionPlan(immutableTaskGraph2);
+//        ImmutableTaskGraph immutableTaskGraph2 = taskGraph2.snapshot();
+//        TornadoExecutionPlan executionPlan2 = new TornadoExecutionPlan(immutableTaskGraph2);
 
         this.tornadoDataGenerationTime = (end - start);
 //        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
-        executionPlan.execute();
+        executionPlan.withGridScheduler(gridScheduler).execute();
 
-        executionPlan2.withWarmUp();
-        executionPlan2.execute();
+//        executionPlan2.withWarmUp();
+//        executionPlan2.execute();
 
         for (int i = 0; i < mapGroupByResults.getSize(); i++) {
             if (mapGroupByResults.get(i) > 0)
