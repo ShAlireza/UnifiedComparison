@@ -169,24 +169,24 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-        int size = 1000;
+//        int size = 1000;
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(size);
+        IntArray secondKeys = new IntArray(this.secondTable.size());
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(size);
+        IntArray groupByResults = new IntArray(10000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
             firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-//            secondKeys.set(i, secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
-        for (int i = 0; i < secondKeys.getSize(); i++) {
-            secondKeys.set(i, i % 10);
-        }
+//        for (int i = 0; i < secondKeys.getSize(); i++) {
+//            secondKeys.set(i, i % 10);
+//        }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             groupByResults.set(i, 0);
@@ -209,7 +209,7 @@ public class NestedLoopJoin implements Runnable {
                         new Object[] {secondKeys, groupByResults},
                         new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {size})
+                        new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 
 
