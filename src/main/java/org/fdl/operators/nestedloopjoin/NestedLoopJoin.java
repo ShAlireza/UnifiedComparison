@@ -152,7 +152,7 @@ public class NestedLoopJoin implements Runnable {
         }
         long end = System.nanoTime();
 
-        WorkerGrid worker = new WorkerGrid1D(firstTable.size());
+        WorkerGrid worker = new WorkerGrid1D(mapGroupByResults.getSize());
         GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
         KernelContext context = new KernelContext();
 
@@ -197,7 +197,7 @@ public class NestedLoopJoin implements Runnable {
 //        executionPlan2.execute();
 
         for (int i = 0; i < mapGroupByResults.getSize(); i++) {
-            if (mapGroupByResults.get(i) > 0)
+//            if (mapGroupByResults.get(i) > 0)
                 System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
         }
         System.out.println("Final result: " + result.get(0));
