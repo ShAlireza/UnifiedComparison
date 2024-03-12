@@ -182,12 +182,12 @@ public class NestedLoopJoin implements Runnable {
             firstKeys.set(i, firstTable.get(i).getLong(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-//            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
-        for (int i = 0; i < secondKeys.getSize(); i++) {
-            secondKeys.set(i, i % 10000);
-        }
+//        for (int i = 0; i < secondKeys.getSize(); i++) {
+//            secondKeys.set(i, i % 10000);
+//        }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             groupByResults.set(i, 0);
