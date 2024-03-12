@@ -184,7 +184,7 @@ public class NestedLoopJoin implements Runnable {
         long end = System.nanoTime();
 
         WorkerGrid workerGrid = new WorkerGrid1D(secondKeys.getSize());
-        workerGrid.setLocalWork(1024, 1, 1);
+        workerGrid.setLocalWork(983, 1, 1);
         GridScheduler gridScheduler = new GridScheduler("s0.t0", workerGrid);
         KernelContext context = new KernelContext();
 
