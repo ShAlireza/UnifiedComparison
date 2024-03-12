@@ -169,7 +169,8 @@ public class NestedLoopJoin implements Runnable {
     }
 
     public void tornadoSetup() {
-        int size = 6000000;
+        int size = 7000000;
+        System.out.println("========>" + secondTable.size());
         LongArray firstKeys = new LongArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(size);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
