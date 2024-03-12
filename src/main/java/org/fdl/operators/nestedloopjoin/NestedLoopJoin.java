@@ -211,7 +211,7 @@ public class NestedLoopJoin implements Runnable {
 //        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
-        executionPlan.withGridScheduler(gridScheduler).execute();
+        executionPlan.execute();
 //        for (int i = 0; i < groupByResults.getSize(); i++) {
 //            if (groupByResults.get(i) > 0)
 //                System.out.println("i: " + i + " value: " + groupByResults.get(i));
