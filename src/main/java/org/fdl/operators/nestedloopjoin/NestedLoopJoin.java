@@ -87,12 +87,12 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
+    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results, int size) {
         int globalIdx = context.globalIdx;
         int localIdx = context.localIdx;
 
-        long[] localResults = context.allocateLongLocalArray(1000);
-        for (int i = 0; i < 1000; i++) {
+        long[] localResults = context.allocateLongLocalArray(size);
+        for (int i = 0; i < size; i++) {
             localResults[i] = 0;
         }
 
@@ -102,7 +102,7 @@ public class NestedLoopJoin implements Runnable {
 
         context.globalBarrier();
         if (localIdx == 0) {
-            for (int i = 0; i < 1000; i++) {
+            for (int i = 0; i < size; i++) {
                 results.set(i, results.get(i) + (int)localResults[i]);
             }
         }
@@ -170,10 +170,10 @@ public class NestedLoopJoin implements Runnable {
 
     public void tornadoSetup() {
         LongArray firstKeys = new LongArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(1000);
+        IntArray secondKeys = new IntArray(2000);
         IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-        IntArray groupByResults = new IntArray(1000);
+        IntArray groupByResults = new IntArray(2000);
 
         long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
@@ -198,7 +198,8 @@ public class NestedLoopJoin implements Runnable {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults)
+                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, groupByResults,
+                        groupByResults.getSize())
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, groupByResults);
 //        TaskGraph taskGraph = new TaskGraph("S0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
