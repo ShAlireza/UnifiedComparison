@@ -73,14 +73,6 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public static void reductionAddFloats(FloatArray input, @Reduce FloatArray result, int index) {
-//        result.set(index, 0);
-        for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(1, result.get(1) + input.get(i));
-//            result.set(i % 2, result.get(i % 2) + input.get(i));
-        }
-    }
-
     public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(0, result.get(0) + input.get(i));
@@ -185,9 +177,6 @@ public class NestedLoopJoin implements Runnable {
             secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
             orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
-//        for (int i = 0; i < secondKeys.getSize(); i++) {
-//            secondKeys.set(i, i % 10000);
-//        }
 
         for (int i = 0; i < groupByResults.getSize(); i++) {
             groupByResults.set(i, 0);
@@ -223,10 +212,11 @@ public class NestedLoopJoin implements Runnable {
 //        executionPlan.withWarmUp();
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
         executionPlan.execute();
-        for (int i = 0; i < groupByResults.getSize(); i++) {
-            if (groupByResults.get(i) > 0)
-                System.out.println("i: " + i + " value: " + groupByResults.get(i));
-        }
+//        for (int i = 0; i < groupByResults.getSize(); i++) {
+//            if (groupByResults.get(i) > 0)
+//                System.out.println("i: " + i + " value: " + groupByResults.get(i));
+//        }
+        System.out.println(groupByResults.get(1));
     }
 
     public void runTornadoJoin() {
