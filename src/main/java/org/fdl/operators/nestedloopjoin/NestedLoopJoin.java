@@ -221,6 +221,7 @@ public class NestedLoopJoin implements Runnable {
 
 //        executionPlan.withWarmUp();
 //        executionPlan.withProfiler(ProfilerMode.CONSOLE);
+        executionPlan.withBatch("512MB");
         executionPlan.execute();
         for (int i = 0; i < groupByResults.getSize(); i++) {
             if (groupByResults.get(i) > 0)
