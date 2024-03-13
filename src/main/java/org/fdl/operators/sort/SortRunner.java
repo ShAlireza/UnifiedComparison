@@ -3,11 +3,13 @@ package org.fdl.operators.sort;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.*;
 import org.apache.spark.sql.catalyst.expressions.SortOrder;
+import org.apache.spark.sql.catalyst.plans.logical.LogicalPlan;
 import org.apache.spark.sql.execution.SparkPlan;
+import org.apache.spark.sql.execution.SparkPlan$;
 import org.apache.spark.sql.types.StructType;
 
 import scala.collection.JavaConverters;
-import scala.collection.Seq;
+import scala.collection.immutable.Seq;
 
 import javax.swing.*;
 import java.util.ArrayList;
@@ -17,12 +19,12 @@ import java.util.List;
 public class SortRunner {
 
 //    private StructType schema;
-    private final Iterator<InternalRow> sortInput;
-    private final int sortKey;
+    private final scala.collection.Iterator<InternalRow> sortInput;
+    private final StructType schema;
 
-    public SortRunner(Iterator<InternalRow> sortInput, int sortKey) {
+    public SortRunner(scala.collection.Iterator<InternalRow> sortInput, StructType schema) {
         this.sortInput = sortInput;
-        this.sortKey = sortKey;
+        this.schema = schema;
     }
 
 //    public Iterator<InternalRow> sort() {
@@ -38,51 +40,36 @@ public class SortRunner {
 
     public void run() {
         // TODO: what should I use for the parameters of SortExec?
-        Iterator<SortOrder> tmp = new Iterator<SortOrder>() {
-            @Override
-            public boolean hasNext() {
-                return false;
-            }
-
-            @Override
-            public SortOrder next() {
-                return null;
-            }
-        };
+//        Iterator<SortOrder> tmp = new Iterator<SortOrder>() {
+//            @Override
+//            public boolean hasNext() {
+//                return false;
+//            }
+//
+//            @Override
+//            public SortOrder next() {
+//                return null;
+//            }
+//        };
 //        Seq<SortOrder> sortOrder = JavaConverters.asScalaIteratorConverter(tmp).asScala().toSeq();
         boolean global = false;
-        StructType schema = null;
-        SparkPlan child = null;
-
-//        org.fdl.operators.sort.SortOrder tmp1 = new org.fdl.operators.sort.SortOrder();
-
-//        SortOrder sortOrder = SortOrder$.MODULE$.sortNullsLast();
-
-//        Seq[SortOrder] sortOrder = SortOrder$.MODULE$.seq();
-
-//        SortOrder sortOrder = new SortOrder(
-//                null,
-//                null,
-//                null, null
-//        );
-
-
+//        SparkPlan child = ;
 
         SortExec sorter = new SortExec(
-                SortOrder$.MODULE$.seq(),
+                (Seq<SortOrder>) SortOrder$.MODULE$.seq(),
                 global,
-                schema,
-                child
+                this.schema
         );
 
         Sort sort = new Sort(
-                sortInput,
-                sortKey,
+                this.sortInput,
+                this.schema,
                  sorter
         );
 
         long startTime = System.nanoTime();
         sort.run();
         long sortTime = System.nanoTime() - startTime;
+        System.out.println("Sort time: " + sortTime);
     }
 }

@@ -4,20 +4,16 @@ import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
-import org.fdl.operators.RunMode;
 import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
-import org.fdl.operators.hashjoin.HashJoinRunner;
-import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
-import org.fdl.operators.sort.Stage7;
 import org.fdl.partitioner.Partitioner;
-import scala.Array;
+
 
 import java.io.File;
 import java.io.IOException;
@@ -136,8 +132,11 @@ public class Main {
         System.out.println(mtCount);
     }
 
+    public static Schema readSchema(String tableName) {
+        return new Schema("configs/" + tableName + "Config.yaml");
+    }
     public static ArrayList<InternalRow> materializeData(String tableName) {
-        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
@@ -171,9 +170,38 @@ public class Main {
         return file.getMaterializedData();
     }
 
+    public static scala.collection.Iterator<InternalRow> readData(String tableName) {
+        Schema lineitemSchema = readSchema(tableName);
+        StructType outputSchema = lineitemSchema.getOutputSchema();
+
+        StructType inputSchema = lineitemSchema.getInputSchema();
+        StructType requiredSchema = lineitemSchema.getProjectedSchema();
+
+        SparkPath path = SparkPath.fromPathString("data/" + tableName + ".tbl");
+        PartitionedFile partitionedFile = new PartitionedFile(
+                null,
+                path,
+                0L,
+                new File(path.toString()).length(),
+                null,
+                0L,
+                0L,
+                null
+        );
+
+
+        CSVFileFormat file = new CSVFileFormat(
+                partitionedFile,
+                inputSchema,
+                requiredSchema
+        );
+
+        return file.buildReader();
+    }
+
     public static CSVFileFormat[] materializeDataMT(String tableName) {
         long startMaterializationMT = System.nanoTime();
-        Schema lineitemSchema = new Schema("configs/" + tableName + "Config.yaml");
+        Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
         StructType inputSchema = lineitemSchema.getInputSchema();
@@ -221,10 +249,11 @@ public class Main {
         String tableName = args[1];
 
         // TODO: can we just do this? it was originally just arraylist
-        Iterator<InternalRow> sortInput = (Iterator<InternalRow>) materializeData(tableName);
-        int sortKey = 0; // Sort based on this number of element in the row
+        scala.collection.Iterator<InternalRow> sortInput = readData(tableName);
 
-        SortRunner sortRunner = new SortRunner(sortInput, sortKey);
+        StructType schema = readSchema(tableName).getOutputSchema();
+
+        SortRunner sortRunner = new SortRunner(sortInput, schema);
         sortRunner.run();
 
 //        Stage7 stage7 = new Stage7();
@@ -245,6 +274,7 @@ public class Main {
 //
 //        );
 //        nestedLoopJoinRunner.run(RunMode.TORNADO);
+
 
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();

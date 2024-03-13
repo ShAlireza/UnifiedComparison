@@ -8,7 +8,7 @@ import org.apache.spark.sql.catalyst.expressions.SortOrder
 
 // GlobalVariable.scala
 object SortOrder {
-  val sortNullsLast: SortOrder = 'id.asc_nullsLast
+  val sortNullsLast: SortOrder = 'suppkey.asc_nullsLast
   val seq: Seq[SortOrder] = Seq[SortOrder](sortNullsLast)
 }
 

@@ -14,17 +14,12 @@ import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.NoSuchElementException;
-import java.util.Random;
+import java.util.*;
 
 public class Filter<T extends Comparable<T>> extends Operator {
-    private ArrayList<InternalRow> queue;
-
     protected ByteArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
-    protected ArrayList<InternalRow> listInput;
+    protected List<InternalRow> listInput;
 
     private float[] listInpuColumn;
 
@@ -38,8 +33,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     private long tornadoDataGenerationTime = 0;
 
-    public Filter(ArrayList<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
-        this.queue = new ArrayList<>(1);
+    public Filter(List<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
         this.filterExpression = filterExpression;
         this.listInput = input;
         this.runCPU = runCPU;
@@ -49,7 +43,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
     }
 
     public Filter(float[] input, FilterExpression<T> filterExpression, boolean runCPU) {
-        this.queue = new ArrayList<>(1);
         this.filterExpression = filterExpression;
         this.listInpuColumn = generateRandomData(input.length * 4);
 //        System.out.println(this.listInpuColumn.length);
@@ -156,10 +149,6 @@ public class Filter<T extends Comparable<T>> extends Operator {
         this.tornadoFilterResults = bitmap;
         this.tornadoDataGenerationTime = (end - start);
         this.executionTime = (e - s);
-    }
-
-    public ArrayList<InternalRow> getQueue() {
-        return queue;
     }
 
     public ByteArray getTornadoFilterResults() {

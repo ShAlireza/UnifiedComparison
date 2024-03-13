@@ -2,6 +2,7 @@ package org.fdl.operators.sort;
 
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
+import org.apache.spark.sql.types.StructType;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
 
@@ -9,8 +10,8 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class Sort  extends Operator {
-    private final Iterator<InternalRow> inputs;
-    private final int sortKey;
+    private final scala.collection.Iterator<InternalRow> inputs;
+    private final StructType schema;
     private UnsafeExternalRowSorter sorter;
     private scala.collection.Iterator<InternalRow> sortedIterator; // TODO: is this UnsafeRow?
     private boolean needToSort;
@@ -22,9 +23,9 @@ public class Sort  extends Operator {
 
 //    private Iterator<InternalRow> inputAdapter; TODO: do I need this?
 
-    public Sort(Iterator<InternalRow> inputs, int sortKey, SortExec sorter) {
+    public Sort(scala.collection.Iterator<InternalRow> inputs, StructType schema, SortExec sorter) {
         this.inputs = inputs;
-        this.sortKey = sortKey;
+        this.schema = schema;
         this.needToSort = true;
         this.sorter = sorter.createSorter();
 
