@@ -108,9 +108,9 @@ public class NestedLoopJoinRunner {
         if (runCPU) {
             joiner.run();
 
-            List<InternalRow> results = joiner.getJoinedTable();
-            System.out.println("Total join results: " + results.size());
-            System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
+//            List<InternalRow> results = joiner.getJoinedTable();
+//            System.out.println("Total join results: " + results.size());
+//            System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
 
         } else {
             joiner.runTornadoJoin();

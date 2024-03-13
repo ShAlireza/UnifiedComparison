@@ -121,11 +121,33 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
+    private void sequentialMapReduce() {
+       int[] groupByResults = new int[10001];
+
+        for (int i = 0; i < this.secondTable.size(); i++) {
+            groupByResults[(int)this.secondTable.get(i).getLong(this.secondKey)] += 1;
+        }
+
+        int[] mapResults = new int[this.firstTable.size()];
+        for (int i = 0; i < this.firstTable.size(); i++) {
+            mapResults[i] = groupByResults[(int)firstTable.get(i).getLong(this.firstKey)];
+        }
+
+        int finalResult = 0;
+
+        for (int i = 0; i < mapResults.length; i++) {
+            finalResult += mapResults[i];
+        }
+
+        System.out.println("Final results sequential: " + finalResult);
+    }
+
     @Override
     public void run() {
         threadName = Thread.currentThread().getName();
         long start = System.nanoTime();
-        this.join();
+//        this.join();
+        this.sequentialMapReduce();
         executionTime = System.nanoTime() - start;
     }
 
