@@ -284,6 +284,10 @@ public class Main {
 //            scanRunner.run(RunMode.MULTICORE);
 //            scanRunner.run(RunMode.MULTICORE);
             nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
         } else {
 //           nestedLoopJoinRunner.run(RunMode.TORNADO);
             nestedLoopJoinRunner.run(RunMode.TORNADO);

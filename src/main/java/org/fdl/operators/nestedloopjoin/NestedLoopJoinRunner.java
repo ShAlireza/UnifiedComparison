@@ -112,21 +112,12 @@ public class NestedLoopJoinRunner {
             System.out.println("Total join results: " + results.size());
             System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
 
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter("joinResults.txt"))) {
-                for (InternalRow row : results) {
-                    writer.write(Integer.toString(row.getInt(0)));
-                    writer.newLine();
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-
         } else {
             joiner.runTornadoJoin();
-            IntArray results = joiner.getTornadoJoinResults();
+//            IntArray results = joiner.getTornadoJoinResults();
 
-            System.out.println("Tornado total join results: " + results.getSize());
-            System.out.println("Tornado Middle: " + results.get(results.getSize() / 2));
+//            System.out.println("Tornado total join results: " + results.getSize());
+//            System.out.println("Tornado Middle: " + results.get(results.getSize() / 2));
         }
         long joinTime = System.nanoTime() - start;
 

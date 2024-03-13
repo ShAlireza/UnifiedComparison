@@ -156,10 +156,6 @@ public class NestedLoopJoin implements Runnable {
         GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
         KernelContext context = new KernelContext();
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .task("t0", NestedLoopJoin::reductionKernelContext, context, secondKeys, reduceGroupByResults)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults);
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
                 .prebuiltTask("t0",
@@ -196,10 +192,9 @@ public class NestedLoopJoin implements Runnable {
 //        executionPlan2.withWarmUp();
 //        executionPlan2.execute();
 
-        for (int i = 0; i < mapGroupByResults.getSize(); i++) {
-//            if (mapGroupByResults.get(i) > 0)
-                System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
-        }
+//        for (int i = 0; i < mapGroupByResults.getSize(); i++) {
+//                System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
+//        }
         System.out.println("Final result: " + result.get(0));
     }
 
@@ -217,22 +212,6 @@ public class NestedLoopJoin implements Runnable {
 //        }
 
         this.executionTime = (e - s);
-    }
-
-    public void runTornadoPartitionedJoin() {
-        for (InternalRow row : this.firstTable) {
-            firstKeys.set(0, row.getLong(firstKey));
-            long s = System.nanoTime();
-            executionPlan.execute();
-            long e = System.nanoTime();
-            this.executionTime += (e - s);
-
-            for (int j = 0; j < this.secondTable.size(); j++) {
-                if (tornadoJoinResults.get(j) == 1) {
-                    this.joinedTable.add(this.secondTable.get(j));
-                }
-            }
-        }
     }
 
     public void join() {
