@@ -3,6 +3,7 @@ package org.fdl;
 import io.netty.buffer.ByteBuf;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
 import org.apache.spark.sql.types.*;
 import java.io.Serializable;
@@ -68,6 +69,14 @@ public class Utils {
 
     public static int getRowSize(InternalRow row, StructType schema) {
         return mergeByteArrays(Utils.rowToByteArray(row, schema)).length;
+    }
+
+    public static UnsafeRow toUnsafeRow(InternalRow row, StructType schema) {
+        byte[] rowBytes = mergeByteArrays(rowToByteArray(row, schema));
+        UnsafeRow unsafeRow = new UnsafeRow(row.numFields());
+        unsafeRow.pointTo(rowBytes, rowBytes.length);
+
+        return unsafeRow;
     }
 
 }
