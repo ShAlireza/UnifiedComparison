@@ -185,7 +185,7 @@ public class NestedLoopJoin implements Runnable {
                         "/root/Ported-Spark/reduce.cl",
                         new Object[] {secondKeys, reduceGroupByResults},
                         new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1),
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
@@ -194,34 +194,22 @@ public class NestedLoopJoin implements Runnable {
                 .task("t2", NestedLoopJoin::reduceAddIntsKernelContext, context, mapGroupByResults, result)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
-//        TaskGraph taskGraph2 = new TaskGraph("s1")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-//                .task("t0", NestedLoopJoin::reductionAddInts, mapGroupByResults, result)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
-
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
-//        ImmutableTaskGraph immutableTaskGraph2 = taskGraph2.snapshot();
-//        TornadoExecutionPlan executionPlan2 = new TornadoExecutionPlan(immutableTaskGraph2);
-
         this.tornadoDataGenerationTime = (end - start);
-//        this.tornadoJoinResults = orderKeyOut;
 
         executionPlan.withWarmUp();
         executionPlan.withGridScheduler(gridScheduler).execute();
 
-//        executionPlan2.withWarmUp();
-//        executionPlan2.execute();
-
-//        for (int i = 0; i < mapGroupByResults.getSize(); i++) {
-//                System.out.println("i: " + i + " value: " + mapGroupByResults.get(i));
-//        }
         System.out.println("Final result: " + result.get(0));
     }
 
     public void runTornadoJoin() {
         long s = System.nanoTime();
+        executionPlan.execute();
+        executionPlan.execute();
+        executionPlan.execute();
         executionPlan.execute();
         long e = System.nanoTime();
 
