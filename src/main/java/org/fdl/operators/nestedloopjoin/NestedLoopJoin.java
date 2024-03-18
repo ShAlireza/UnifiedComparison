@@ -185,7 +185,7 @@ public class NestedLoopJoin implements Runnable {
                         "/root/Ported-Spark/reduce.cl",
                         new Object[] {secondKeys, reduceGroupByResults},
                         new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1),
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
