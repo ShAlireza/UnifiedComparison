@@ -3,11 +3,15 @@ package org.fdl;
 import io.netty.buffer.ByteBuf;
 import org.apache.commons.lang3.SerializationUtils;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
 import org.apache.spark.sql.types.*;
 import java.io.Serializable;
+import java.lang.reflect.Array;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class Utils {
@@ -68,6 +72,28 @@ public class Utils {
 
     public static int getRowSize(InternalRow row, StructType schema) {
         return mergeByteArrays(Utils.rowToByteArray(row, schema)).length;
+    }
+
+//    public static UnsafeRow toUnsafeRow(InternalRow row, StructType schema) {
+//        byte[] rowBytes = mergeByteArrays(rowToByteArray(row, schema));
+//        UnsafeRow unsafeRow = new UnsafeRow(row.numFields());
+//        unsafeRow.pointTo(rowBytes, rowBytes.length);
+//
+//        return unsafeRow;
+//    }
+
+    public static UnsafeRow toUnsafeRow(InternalRow row, StructType schema) {
+        UnsafeProjection unsafeProjection = UnsafeProjection.create(schema);
+        return unsafeProjection.apply(row);
+    }
+
+    public static ArrayList<UnsafeRow> toUnsafeRows(ArrayList<InternalRow> rows, StructType schema) {
+        UnsafeProjection unsafeProjection = UnsafeProjection.create(schema);
+        ArrayList<UnsafeRow> result = new ArrayList<>();
+        for (InternalRow row : rows) {
+            result.add(unsafeProjection.apply(row).copy());
+        }
+        return result;
     }
 
 }

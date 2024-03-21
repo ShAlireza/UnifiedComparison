@@ -1,8 +1,13 @@
 package org.fdl;
 
 import jdk.jshell.execution.Util;
+import org.apache.spark.SparkConf;
 import org.apache.spark.paths.SparkPath;
+import org.apache.spark.serializer.JavaSerializer;
+import org.apache.spark.serializer.SerializerInstance;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.operators.filter.Filter;
@@ -14,6 +19,7 @@ import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
 import org.fdl.partitioner.Partitioner;
+import scala.reflect.ClassTag;
 
 
 import java.io.File;
@@ -249,13 +255,18 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        // TODO: can we just do this? it was originally just arraylist
-        scala.collection.Iterator<InternalRow> sortInput = readData(tableName);
+        ArrayList<InternalRow> sortInput = materializeData(tableName);
+        StructType schema = readSchema(tableName).getProjectedSchema();
+        ArrayList<UnsafeRow> unsafeRows = Utils.toUnsafeRows(sortInput, schema);
+//        for (int i = 0; i < 10; i++) {
+//            System.out.println(unsafeRows.get(i).getLong(1));
+//        }
 
-        StructType schema = readSchema(tableName).getOutputSchema();
+        SortRunner sortRunner = new SortRunner(unsafeRows, schema);
+        for (int i = 0; i < 5; i++) {
+            sortRunner.run();
+        }
 
-        SortRunner sortRunner = new SortRunner(sortInput, schema);
-        sortRunner.run();
 
 //        Stage7 stage7 = new Stage7();
 //        stage7.init(0);

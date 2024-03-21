@@ -82,9 +82,10 @@ case class SortExec(
 
     // The generator for prefix
     val array = new Array[DataType](1)
-    array(0) = schema.fields(0).dataType
+    array(0) = schema.fields(1).dataType
+//    println(array)
 //    val prefixExpr = SortPrefix(array)
-    val prefixProjection = UnsafeProjection.create(array)
+    val prefixProjection = UnsafeProjection.create(schema)
 
 
     val prefixComputer = new UnsafeExternalRowSorter.PrefixComputer {
@@ -93,7 +94,8 @@ case class SortExec(
       UnsafeExternalRowSorter.PrefixComputer.Prefix = {
         val prefix = prefixProjection.apply(row)
         result.isNull = prefix.isNullAt(0)
-        result.value =  prefix.getLong(0)
+        // Change this line to sort based on the column
+        result.value =  prefix.getLong(1)
         result
       }
     }
@@ -107,7 +109,7 @@ case class SortExec(
     }
 
     val ordering = InterpretedOrdering.forSchema(mySequence)
-
+//    println(ordering)
 
     val taskMemoryManager = new TaskMemoryManager(
        UnifiedMemoryManager(

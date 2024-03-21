@@ -10,7 +10,7 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class Sort  extends Operator {
-    private final scala.collection.Iterator<InternalRow> inputs;
+    private final ArrayList<UnsafeRow> inputs;
     private final StructType schema;
     private UnsafeExternalRowSorter sorter;
     private scala.collection.Iterator<InternalRow> sortedIterator; // TODO: is this UnsafeRow?
@@ -23,7 +23,7 @@ public class Sort  extends Operator {
 
 //    private Iterator<InternalRow> inputAdapter; TODO: do I need this?
 
-    public Sort(scala.collection.Iterator<InternalRow> inputs, StructType schema, SortExec sorter) {
+    public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
@@ -33,14 +33,14 @@ public class Sort  extends Operator {
     }
 
     private void addToSorter() {
-        while (this.inputs.hasNext()) {
-            InternalRow inputAdapterRow = inputs.next();
+        for (UnsafeRow inputAdapterRow : this.inputs) {
             try {
-                sorter.insertRow((UnsafeRow) inputAdapterRow);
+                sorter.insertRow(inputAdapterRow);
             } catch (Exception e) {
                 throw new RuntimeException("Error while adding row to sorter", e);
             }
         }
+
     }
 
     protected void processNext() throws java.io.IOException {
@@ -52,13 +52,18 @@ public class Sort  extends Operator {
 
         while (this.sortedIterator.hasNext()) {
             UnsafeRow sortOutputRow = (UnsafeRow) this.sortedIterator.next();
-            this.outputRow.add(sortOutputRow);
+//            System.out.println("Sort output row: " + sortOutputRow.getLong(1));
+            this.outputRow.add(sortOutputRow.copy());
 
             // TODO: what is this?
 //            if (this.shouldStop()) {
 //                return;
 //            }
         }
+    }
+
+    public List<UnsafeRow> getOutputRow() {
+        return outputRow;
     }
 
     @NotNull
@@ -87,5 +92,9 @@ public class Sort  extends Operator {
         }
 
         this.executionTime = (System.nanoTime() - startTime);
+    }
+
+    public long getExecutionTime() {
+        return executionTime;
     }
 }

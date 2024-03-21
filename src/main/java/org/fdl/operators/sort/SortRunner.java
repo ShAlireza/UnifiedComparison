@@ -19,10 +19,10 @@ import java.util.List;
 public class SortRunner {
 
 //    private StructType schema;
-    private final scala.collection.Iterator<InternalRow> sortInput;
+    private final ArrayList<UnsafeRow> sortInput;
     private final StructType schema;
 
-    public SortRunner(scala.collection.Iterator<InternalRow> sortInput, StructType schema) {
+    public SortRunner(ArrayList<UnsafeRow> sortInput, StructType schema) {
         this.sortInput = sortInput;
         this.schema = schema;
     }
@@ -67,9 +67,13 @@ public class SortRunner {
                  sorter
         );
 
-        long startTime = System.nanoTime();
         sort.run();
-        long sortTime = System.nanoTime() - startTime;
-        System.out.println("Sort time: " + sortTime);
+
+        List<UnsafeRow> print = sort.getOutputRow();
+//        for (int i = 0; i < 2000; i++) {
+//            System.out.println(print.get(i).getLong(1));
+//        }
+//        sort.getOutputRow().forEach(System.out::println);
+        System.out.println("Sort time: " + sort.getExecutionTime());
     }
 }
