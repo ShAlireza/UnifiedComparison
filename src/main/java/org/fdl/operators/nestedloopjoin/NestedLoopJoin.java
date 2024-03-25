@@ -183,7 +183,7 @@ public class NestedLoopJoin implements Runnable {
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
-                        new int[] {firstKeys.getSize(), secondKeys.getSize()})
+                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
 //                .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
