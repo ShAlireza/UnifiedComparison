@@ -175,26 +175,26 @@ public class NestedLoopJoin implements Runnable {
 //        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
 //        KernelContext context = new KernelContext();
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-//                .prebuiltTask("t0",
-//                        "reduceGroupBy",
-//                        "/root/Ported-Spark/reduce.cl",
-//                        new Object[] {secondKeys, reduceGroupByResults},
-//                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-//                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1),
-//                        new int[] {secondKeys.getSize()})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .prebuiltTask("t0",
+                        "tornadoJoin",
+                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
+                        new Object[] {firstKeys, secondKeys, result},
+                        new Access[] {Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
 //                .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
 //                .task("t2", NestedLoopJoin::reduceAddIntsKernelContext, context, mapGroupByResults, result)
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+//        TaskGraph taskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
+//                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
