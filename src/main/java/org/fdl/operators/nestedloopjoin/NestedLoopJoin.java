@@ -151,10 +151,7 @@ public class NestedLoopJoin implements Runnable {
     public void tornadoSetup() {
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
-        IntArray orderKeyColumn = new IntArray(this.secondTable.size());
 
-//        IntArray reduceGroupByResults = new IntArray(10001);
-//        IntArray mapGroupByResults = new IntArray(16);
         IntArray result = IntArray.fromElements(0);
 
         long start = System.nanoTime();
@@ -163,17 +160,9 @@ public class NestedLoopJoin implements Runnable {
         }
         for (int i = 0; i < secondTable.size(); i++) {
             secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
-            orderKeyColumn.set(i, secondTable.get(i).getInt(0));
         }
 
-//        for (int i = 0; i < reduceGroupByResults.getSize(); i++) {
-//            reduceGroupByResults.set(i, 0);
-//        }
         long end = System.nanoTime();
-
-//        WorkerGrid worker = new WorkerGrid1D(mapGroupByResults.getSize());
-//        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
-//        KernelContext context = new KernelContext();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
@@ -185,16 +174,7 @@ public class NestedLoopJoin implements Runnable {
                         TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
                         new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
-//                .task("t1", NestedLoopJoin::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-//                .task("t2", NestedLoopJoin::reduceAddIntsKernelContext, context, mapGroupByResults, result)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
-//        TaskGraph taskGraph = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
-//                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, result)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -202,7 +182,6 @@ public class NestedLoopJoin implements Runnable {
         this.tornadoDataGenerationTime = (end - start);
 
         executionPlan.withWarmUp();
-//        executionPlan.withGridScheduler(gridScheduler).execute();
         executionPlan.execute();
 
         System.out.println("Final result: " + result.get(0));
