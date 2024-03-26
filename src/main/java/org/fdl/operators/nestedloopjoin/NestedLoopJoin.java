@@ -143,8 +143,8 @@ public class NestedLoopJoin implements Runnable {
     public void run() {
         threadName = Thread.currentThread().getName();
         long start = System.nanoTime();
-//        this.join();
-        this.sequentialMapReduce();
+        this.join();
+//        this.sequentialMapReduce();
         executionTime = System.nanoTime() - start;
     }
 
@@ -171,7 +171,7 @@ public class NestedLoopJoin implements Runnable {
                         "/root/Ported-Spark/kernels/nestedloopjoin.cl",
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0),
+                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1),
                         new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
