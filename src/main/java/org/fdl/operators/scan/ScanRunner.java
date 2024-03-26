@@ -53,9 +53,8 @@ public class ScanRunner {
 
     public void run(RunMode runMode) {
         switch (runMode) {
-            case SINGLECORE -> runScan(true);
-            case TORNADO -> runScan(false);
-            case MULTICORE -> runMTScan();
+            case MULTICORE -> runScan(true);
+            case DEVICE -> runScan(false);
             default -> System.out.println("Default!");
         }
     }

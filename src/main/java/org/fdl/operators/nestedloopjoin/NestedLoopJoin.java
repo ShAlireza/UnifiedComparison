@@ -1,43 +1,30 @@
 package org.fdl.operators.nestedloopjoin;
 
-import org.apache.arrow.flatbuf.Int;
-import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
-import org.fdl.operators.filter.Filter;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 import uk.ac.manchester.tornado.api.common.Access;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
-import uk.ac.manchester.tornado.api.enums.ProfilerMode;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
-import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
-import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
-import javax.xml.crypto.Data;
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
-public class NestedLoopJoin implements Runnable {
+public class NestedLoopJoin {
 
     private final List<InternalRow> firstTable;
     private final List<InternalRow> secondTable;
     private final int firstKey;
     private final int secondKey;
-    private final LongArray firstKeys = new LongArray(1);
     private ArrayList<InternalRow> joinedTable;
-    private IntArray tornadoJoinResults;
     private long executionTime = 0;
-    private String threadName;
     private long tornadoDataGenerationTime = 0;
     private final boolean runCPU;
+    private IntArray result;
     private TornadoExecutionPlan executionPlan;
 
 
@@ -49,9 +36,7 @@ public class NestedLoopJoin implements Runnable {
         this.secondKey = secondKey;
         this.joinedTable = new ArrayList<>();
         this.runCPU = runCPU;
-        if (!runCPU) {
-            tornadoSetup();
-        }
+        this.tornadoSetup();
     }
 
     public static void tornadoJoin(IntArray firstKeys, IntArray secondKeys, IntArray result) {
@@ -94,13 +79,6 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-
-    public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
-        for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i));
-        }
-    }
-
     public static void reduceAddIntsKernelContext(KernelContext context, IntArray a, IntArray b) {
         int localIdx = context.localIdx;
         int localGroupSize = context.localGroupSizeX;
@@ -116,36 +94,6 @@ public class NestedLoopJoin implements Runnable {
         if (localIdx == 0) {
             b.set(groupID, a.get(localIdx));
         }
-    }
-
-    private void sequentialMapReduce() {
-       int[] groupByResults = new int[10001];
-
-        for (int i = 0; i < this.secondTable.size(); i++) {
-            groupByResults[(int)this.secondTable.get(i).getLong(this.secondKey)] += 1;
-        }
-
-        int[] mapResults = new int[this.firstTable.size()];
-        for (int i = 0; i < this.firstTable.size(); i++) {
-            mapResults[i] = groupByResults[(int)firstTable.get(i).getLong(this.firstKey)];
-        }
-
-        int finalResult = 0;
-
-        for (int i = 0; i < mapResults.length; i++) {
-            finalResult += mapResults[i];
-        }
-
-        System.out.println("Final results sequential: " + finalResult);
-    }
-
-    @Override
-    public void run() {
-        threadName = Thread.currentThread().getName();
-        long start = System.nanoTime();
-        this.join();
-//        this.sequentialMapReduce();
-        executionTime = System.nanoTime() - start;
     }
 
     public void tornadoSetup() {
@@ -164,6 +112,11 @@ public class NestedLoopJoin implements Runnable {
 
         long end = System.nanoTime();
 
+        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
+        if (this.runCPU) {
+            device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1);
+        }
+
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
                 .prebuiltTask("t0",
@@ -171,7 +124,7 @@ public class NestedLoopJoin implements Runnable {
                         "/root/Ported-Spark/kernels/nestedloopjoin.cl",
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1),
+                        device,
                         new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
@@ -184,22 +137,15 @@ public class NestedLoopJoin implements Runnable {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        System.out.println("Final result: " + result.get(0));
+        this.result = result;
     }
 
-    public void runTornadoJoin() {
+    public void run() {
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
 
-//        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
-//            if (tornadoJoinResults.get(i) == 1) {
-//                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
-//            }
-//            this.joinedTable
-
-//        }
-
+        System.out.println("Final result: " + result.get(0));
         this.executionTime = (e - s);
     }
 
@@ -215,23 +161,11 @@ public class NestedLoopJoin implements Runnable {
         }
     }
 
-    public List<InternalRow> getJoinedTable() {
-        return joinedTable;
-    }
-
     public long getTornadoDataGenerationTime() {
         return tornadoDataGenerationTime;
     }
 
     public long getExecutionTime() {
         return executionTime;
-    }
-
-    public String getThreadName() {
-        return threadName;
-    }
-
-    public IntArray getTornadoJoinResults() {
-        return tornadoJoinResults;
     }
 }

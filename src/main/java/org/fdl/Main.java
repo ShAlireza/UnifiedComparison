@@ -283,14 +283,14 @@ public class Main {
 //            scanRunner.run(RunMode.MULTICORE);
 //            scanRunner.run(RunMode.MULTICORE);
 //            scanRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-            nestedLoopJoinRunner.run(RunMode.SINGLECORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+            nestedLoopJoinRunner.run(RunMode.MULTICORE);
         } else {
 //           nestedLoopJoinRunner.run(RunMode.TORNADO);
-            nestedLoopJoinRunner.run(RunMode.TORNADO);
+            nestedLoopJoinRunner.run(RunMode.DEVICE);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();

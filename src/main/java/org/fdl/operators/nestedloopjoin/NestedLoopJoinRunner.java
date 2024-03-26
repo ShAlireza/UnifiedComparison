@@ -48,51 +48,13 @@ public class NestedLoopJoinRunner {
         this.firstKey = firstKey;
         this.secondKey = secondKey;
     }
+
     public void run(RunMode runMode) {
         switch (runMode) {
-            case SINGLECORE -> runJoin(true);
-            case TORNADO -> runJoin(false);
-            case MULTICORE -> runMTJoin();
+            case MULTICORE -> runJoin(true);
+            case DEVICE -> runJoin(false);
             default -> System.out.println("Default!");
         }
-    }
-
-    public void runMTJoin() {
-        NestedLoopJoin[] joiners = new NestedLoopJoin[csvFileFormats.length];
-        Thread[] threads = new Thread[csvFileFormats.length];
-
-        for (int i = 0; i < csvFileFormats.length; i++) {
-            joiners[i] = new NestedLoopJoin(
-                    firstTable,
-                    csvFileFormats[i].getMaterializedData(),
-                    firstKey,
-                    secondKey,
-                    true
-            );
-            threads[i] = new Thread(joiners[i]);
-        }
-
-        long mtJoinStart = System.nanoTime();
-        for (Thread thread : threads) {
-            thread.start();
-        }
-
-        for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                System.out.println(e.getMessage());
-            }
-        }
-
-        long mtJoinTime = System.nanoTime() - mtJoinStart;
-        System.out.println("Join Total Time MultiThread: " + mtJoinTime);
-        int results = 0;
-        for (NestedLoopJoin joiner : joiners) {
-            System.out.println("Thread " + joiner.getThreadName() + " Execution Time: " + joiner.getExecutionTime());
-            results += joiner.getJoinedTable().size();
-        }
-        System.out.println("Total results count: "+ results);
     }
 
     public void runJoin(boolean runCPU) {
@@ -105,20 +67,7 @@ public class NestedLoopJoinRunner {
         );
 
         long start = System.nanoTime();
-        if (runCPU) {
-            joiner.run();
-
-//            List<InternalRow> results = joiner.getJoinedTable();
-//            System.out.println("Total join results: " + results.size());
-//            System.out.println("Middle: " + results.get(results.size() / 2).getInt(0));
-
-        } else {
-            joiner.runTornadoJoin();
-//            IntArray results = joiner.getTornadoJoinResults();
-
-//            System.out.println("Tornado total join results: " + results.getSize());
-//            System.out.println("Tornado Middle: " + results.get(results.getSize() / 2));
-        }
+        joiner.run();
         long joinTime = System.nanoTime() - start;
 
 
