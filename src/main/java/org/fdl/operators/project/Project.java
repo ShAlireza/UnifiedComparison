@@ -33,9 +33,7 @@ public class Project extends Operator {
         this.runCPU = runCPU;
         this.tableBytes = tableBytes;
         this.rowSize = rowSize;
-        if (!runCPU) {
-            this.tornadoSetup();
-        }
+        this.tornadoSetup();
     }
 
     public static void tornadoProject(ByteArray table, ByteArray output, int rowsCount, int rowSize) {
