@@ -288,10 +288,10 @@ public class Main {
 //            nestedLoopJoinRunner.run(RunMode.MULTICORE);
 //            nestedLoopJoinRunner.run(RunMode.MULTICORE);
 //            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-//            projectRunner.run(RunMode.MULTICORE);
+            projectRunner.run(RunMode.MULTICORE);
         } else {
 //            nestedLoopJoinRunner.run(RunMode.DEVICE);
-//            projectRunner.run(RunMode.DEVICE);
+            projectRunner.run(RunMode.DEVICE);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
