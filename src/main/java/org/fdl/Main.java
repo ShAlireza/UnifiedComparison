@@ -283,7 +283,6 @@ public class Main {
         System.out.println("Total Byte Generation Time: " + byteGenTime);
         System.out.println("Row Size: " + rowSize);
         System.out.println("Table Size in Bytes: " + tableInBytes.length);
-        System.out.println("First row: " + lineitemRecords.get(0).getInt(0));
 
         if (runCPU) {
             projectRunner.run(RunMode.MULTICORE);
