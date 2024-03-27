@@ -83,18 +83,20 @@ public class Project extends Operator {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
+        System.out.println("First 10 projected rows: ");
+
         byte[] bytes = new byte[projectSize];
-        for (int i = 0; i < projectSize; i++) {
-            bytes[i] = output.get(i);
-        }
-        ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
-        long num = wrapped.getLong(); // 1
 
-        System.out.println("First projected row: " + num);
-
-        for (int i = 0; i < projectSize; i++) {
-            System.out.println(output.get(i));
+        for (int i = 0; i < 10; i++) {
+            for (int j = 0; j < projectSize; i++) {
+                bytes[j] = output.get(i * rowSize + j);
+            }
+            ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
+            long num = wrapped.getLong(); // 1
+            System.out.println(num);
         }
+
+
     }
 
     public void runTornado() {
