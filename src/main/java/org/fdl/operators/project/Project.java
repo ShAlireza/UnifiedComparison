@@ -41,7 +41,7 @@ public class Project extends Operator {
 //            byte[] row = new byte[rowSize];
             for (int j = 0; j < 4; j++) {
 //               row[j] = table.get(i * rowSize + j);
-                output.set(i * 4 + j, table.get(i * rowSize + rowSize));
+                output.set(i * 4 + j, table.get(i * rowSize + j));
             }
 //            for (int j = 0; j < rowSize; j++) {
 //            }
