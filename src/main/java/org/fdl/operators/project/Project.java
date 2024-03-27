@@ -23,25 +23,36 @@ public class Project extends Operator {
     private int projectResultIndex;
     final private byte[] tableBytes;
     final private int rowSize;
+    final private int projectStartIndex;
+    final private int projectSize;
     private boolean runCPU = false;
     private long executionTime;
     private long tornadoDataGenerationTime;
     private TornadoExecutionPlan executionPlan;
 
-    public Project(List<InternalRow> listInput, byte[] tableBytes, int rowSize, boolean runCPU) {
+    public Project(
+            List<InternalRow> listInput,
+            byte[] tableBytes,
+            int rowSize,
+            int projectStartIndex,
+            int projectSize,
+            boolean runCPU) {
         this.listInput = listInput;
         this.runCPU = runCPU;
         this.tableBytes = tableBytes;
         this.rowSize = rowSize;
+        this.projectStartIndex = projectStartIndex;
+        this.projectSize = projectSize;
         this.tornadoSetup();
     }
 
-    public static void tornadoProject(ByteArray table, ByteArray output, int rowsCount, int rowSize) {
+    public static void tornadoProject(ByteArray table, ByteArray output, int rowsCount, int rowSize,
+                                      int projectStartIndex, int projectSize) {
         for (@Parallel int i = 0; i < rowsCount; i++) {
 //            byte[] row = new byte[rowSize];
-            for (int j = 0; j < 4; j++) {
+            for (int j = 0; j < projectSize; j++) {
 //               row[j] = table.get(i * rowSize + j);
-                output.set(i * 4 + j, table.get(i * rowSize + j));
+                output.set(i * projectSize + j, table.get(i * rowSize + projectStartIndex + j));
             }
 //            for (int j = 0; j < rowSize; j++) {
 //            }
@@ -51,7 +62,7 @@ public class Project extends Operator {
 
     public void tornadoSetup() {
         ByteArray table = ByteArray.fromArray(this.tableBytes);
-        ByteArray output = new ByteArray(4 * listInput.size());
+        ByteArray output = new ByteArray(projectSize * listInput.size());
 
         TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
         if (this.runCPU) {
@@ -60,7 +71,8 @@ public class Project extends Operator {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, table)
-                .task("t0", Project::tornadoProject, table, output, listInput.size(), rowSize)
+                .task("t0", Project::tornadoProject, table, output, listInput.size(), rowSize,
+                        projectStartIndex, projectSize)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, output);
 
 
@@ -71,17 +83,16 @@ public class Project extends Operator {
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        byte[] bytes = new byte[4];
-        bytes[0] = output.get(0);
-        bytes[1] = output.get(1);
-        bytes[2] = output.get(2);
-        bytes[3] = output.get(3);
+        byte[] bytes = new byte[projectSize];
+        for (int i = 0; i < projectSize; i++) {
+            bytes[i] = output.get(i);
+        }
         ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
         int num = wrapped.getInt(); // 1
 
         System.out.println("First projected row: " + num);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < projectSize; i++) {
             System.out.println(output.get(i));
         }
     }

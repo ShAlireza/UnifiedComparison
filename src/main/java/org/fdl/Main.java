@@ -276,7 +276,9 @@ public class Main {
         ProjectRunner projectRunner = new ProjectRunner(
                 lineitemRecords,
                 tableInBytes,
-                rowSize
+                rowSize,
+                0,
+                4
                 );
         System.out.println("Total Byte Generation Time: " + byteGenTime);
         System.out.println("Row Size: " + rowSize);
