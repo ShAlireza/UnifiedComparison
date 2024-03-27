@@ -63,6 +63,14 @@ public class Project extends Operator {
                 .task("t0", Project::tornadoProject, table, output, listInput.size(), rowSize)
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, output);
 
+
+        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
+
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+        executionPlan.withDevice(device);
+        executionPlan.withWarmUp();
+        executionPlan.execute();
+
         byte[] bytes = new byte[4];
         bytes[0] = output.get(0);
         bytes[1] = output.get(1);
@@ -72,12 +80,6 @@ public class Project extends Operator {
         int num = wrapped.getInt(); // 1
         System.out.println("First projected row: " + num);
 
-        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
-
-        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
-        executionPlan.withDevice(device);
-        executionPlan.withWarmUp();
-        executionPlan.execute();
     }
 
     public void runTornado() {
