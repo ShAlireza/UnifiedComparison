@@ -277,8 +277,8 @@ public class Main {
                 lineitemRecords,
                 tableInBytes,
                 rowSize,
-                0,
-                4
+                4,
+                8
                 );
         System.out.println("Total Byte Generation Time: " + byteGenTime);
         System.out.println("Row Size: " + rowSize);

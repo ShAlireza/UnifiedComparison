@@ -88,7 +88,7 @@ public class Project extends Operator {
             bytes[i] = output.get(i);
         }
         ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
-        int num = wrapped.getInt(); // 1
+        long num = wrapped.getLong(); // 1
 
         System.out.println("First projected row: " + num);
 
