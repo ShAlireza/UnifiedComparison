@@ -49,14 +49,9 @@ public class Project extends Operator {
     public static void tornadoProject(ByteArray table, ByteArray output, int rowsCount, int rowSize,
                                       int projectStartIndex, int projectSize) {
         for (@Parallel int i = 0; i < rowsCount; i++) {
-//            byte[] row = new byte[rowSize];
             for (int j = 0; j < projectSize; j++) {
-//               row[j] = table.get(i * rowSize + j);
                 output.set(i * projectSize + j, table.get(i * rowSize + projectStartIndex + j));
             }
-//            for (int j = 0; j < rowSize; j++) {
-//            }
-
         }
     }
 
@@ -89,7 +84,7 @@ public class Project extends Operator {
 
         for (int i = 0; i < 10; i++) {
             for (int j = 0; j < projectSize; j++) {
-                bytes[j] = output.get(i * rowSize + j);
+                bytes[j] = output.get(i * projectSize + j);
             }
             ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
             long num = wrapped.getLong(); // 1
