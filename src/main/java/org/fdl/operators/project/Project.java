@@ -54,11 +54,6 @@ public class Project extends Operator {
     public void tornadoSetup() {
         ByteArray table = ByteArray.fromArray(this.tableBytes);
         ByteArray output = new ByteArray(4 * listInput.size());
-        IntArray orderKeys = new IntArray(listInput.size());
-
-//        for (int i = 0; i < listInput.size(); i++) {
-//            orderKeys.set(i, listInput.get(i).getInt(0));
-//        }
 
         TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
         if (this.runCPU) {
@@ -95,16 +90,18 @@ public class Project extends Operator {
 
     @Override
     public void run() {
-        Iterator<InternalRow> scanResults = this.iterator();
-
+//        Iterator<InternalRow> scanResults = this.iterator();
+//
         long start = System.nanoTime();
-        try {
-            while (scanResults.hasNext()) {
-                scanResults.next();
-            }
-        } catch (NoSuchElementException e) {
+        this.runTornado();
+//        try {
+//            while (scanResults.hasNext()) {
+//                scanResults.next();
+//            }
+//        } catch (NoSuchElementException e) {
 
-        }
+//        }
+
         this.executionTime = (System.nanoTime() - start);
     }
 
