@@ -286,14 +286,8 @@ public class Main {
         System.out.println("First row: " + lineitemRecords.get(0).getInt(0));
 
         if (runCPU) {
-//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
             projectRunner.run(RunMode.MULTICORE);
         } else {
-//            nestedLoopJoinRunner.run(RunMode.DEVICE);
             projectRunner.run(RunMode.DEVICE);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);

@@ -102,19 +102,7 @@ public class Project extends Operator {
 
     @Override
     public void run() {
-//        Iterator<InternalRow> scanResults = this.iterator();
-//
-        long start = System.nanoTime();
         this.runTornado();
-//        try {
-//            while (scanResults.hasNext()) {
-//                scanResults.next();
-//            }
-//        } catch (NoSuchElementException e) {
-
-//        }
-
-        this.executionTime = (System.nanoTime() - start);
     }
 
     @Override
