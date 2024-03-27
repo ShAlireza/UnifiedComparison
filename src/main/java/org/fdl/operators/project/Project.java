@@ -78,8 +78,12 @@ public class Project extends Operator {
         bytes[3] = output.get(3);
         ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
         int num = wrapped.getInt(); // 1
+
         System.out.println("First projected row: " + num);
 
+        for (int i = 0; i < 4; i++) {
+            System.out.println(output.get(i));
+        }
     }
 
     public void runTornado() {
