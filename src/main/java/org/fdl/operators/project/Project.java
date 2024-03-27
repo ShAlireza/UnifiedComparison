@@ -88,7 +88,7 @@ public class Project extends Operator {
         byte[] bytes = new byte[projectSize];
 
         for (int i = 0; i < 10; i++) {
-            for (int j = 0; j < projectSize; i++) {
+            for (int j = 0; j < projectSize; j++) {
                 bytes[j] = output.get(i * rowSize + j);
             }
             ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
