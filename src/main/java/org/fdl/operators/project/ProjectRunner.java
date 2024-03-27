@@ -10,13 +10,16 @@ import java.util.List;
 public class ProjectRunner {
     private final List<InternalRow> listInput;
     private final byte[] tableInBytes;
+    private final int rowSize;
 
     public ProjectRunner(
             List<InternalRow> listInput,
-            byte[] tableInBytes
+            byte[] tableInBytes,
+            int rowSize
     ) {
         this.listInput = listInput;
         this.tableInBytes = tableInBytes;
+        this.rowSize = rowSize;
     }
 
     public void run(RunMode runMode) {
@@ -31,7 +34,7 @@ public class ProjectRunner {
         Project projector = new Project(
                 listInput,
                 tableInBytes,
-                12,
+                rowSize,
                 runCPU
         );
 

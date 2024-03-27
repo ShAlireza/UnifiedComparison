@@ -12,6 +12,7 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
+import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
@@ -265,32 +266,32 @@ public class Main {
 
         StructType schema = readSchema(tableName).getProjectedSchema();
 
-//        long start = System.nanoTime();
-//        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
-//        long byteGenTime = System.nanoTime() - start;
+        long start = System.nanoTime();
+        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
+        long byteGenTime = System.nanoTime() - start;
         int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
 //        ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
 
-//        System.out.println("Total Byte Generation Time: " + byteGenTime);
-//        System.out.println("Row Size: " + rowSize);
-//        System.out.println("Table Size in Bytes: " + tableInBytes.length);
+        ProjectRunner projectRunner = new ProjectRunner(
+                lineitemRecords,
+                tableInBytes,
+                rowSize
+                );
+        System.out.println("Total Byte Generation Time: " + byteGenTime);
+        System.out.println("Row Size: " + rowSize);
+        System.out.println("Table Size in Bytes: " + tableInBytes.length);
 
         if (runCPU) {
-//           nestedLoopJoinRunner.run(RunMode.SINGLECORE);
-//            scanRunner.run(RunMode.MULTICORE);
-//            scanRunner.run(RunMode.MULTICORE);
-//            scanRunner.run(RunMode.MULTICORE);
-//            scanRunner.run(RunMode.MULTICORE);
-//            scanRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.MULTICORE);
-            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            nestedLoopJoinRunner.run(RunMode.MULTICORE);
+//            projectRunner.run(RunMode.MULTICORE);
         } else {
-//           nestedLoopJoinRunner.run(RunMode.TORNADO);
-            nestedLoopJoinRunner.run(RunMode.DEVICE);
+//            nestedLoopJoinRunner.run(RunMode.DEVICE);
+//            projectRunner.run(RunMode.DEVICE);
         }
 //        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
 //        hashJoinRunner.run();
