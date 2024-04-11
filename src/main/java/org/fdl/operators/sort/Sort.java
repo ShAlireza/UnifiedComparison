@@ -106,7 +106,8 @@ public class Sort extends Operator {
         }
         int index = item << 1;
         if (item == 0) {
-            index = item << 1;
+            input.set(gid2, temp[index]);
+            input.set(gid2 + 1, temp[index + 1]);
         }
 //        context.localBarrier();
         input.set(gid2, temp[index]);
