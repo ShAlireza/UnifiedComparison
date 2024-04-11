@@ -263,9 +263,9 @@ public class Main {
         ArrayList<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
 
         SortRunner sortRunner = new SortRunner(unsafeRows, schema);
-        for (int i = 0; i < 5; i++) {
-            sortRunner.run();
-        }
+//        for (int i = 0; i < 5; i++) {
+//            sortRunner.run();
+//        }
 
         long start = System.nanoTime();
         byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
