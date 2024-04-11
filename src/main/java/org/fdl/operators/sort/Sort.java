@@ -219,7 +219,7 @@ public class Sort extends Operator {
                     .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
                     .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
                     .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
-                    .task("reorder-" + 1, Sort::reorder, context, keysIn, permutationIn,
+                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
                             size, deviceHistograms, pass, keysOut, permutationOut);
 
             // Swap
@@ -231,6 +231,9 @@ public class Sort extends Operator {
             permutationIn = permutationOut;
             permutationOut = temp;
         }
+        taskGraph = taskGraph
+                .task("reorder-" + 1, Sort::reorder, context, keysIn, permutationIn,
+                        size, deviceHistograms, 1, keysOut, permutationOut);
         taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
