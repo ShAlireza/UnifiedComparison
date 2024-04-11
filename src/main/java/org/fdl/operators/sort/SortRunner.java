@@ -27,17 +27,6 @@ public class SortRunner {
         this.schema = schema;
     }
 
-//    public Iterator<InternalRow> sort() {
-//        SortExec sortExec = new SortExec(
-//                [],
-//                false,
-//                schema,
-//                null
-//        );
-//
-//        return null;
-//    }
-
     public void run() {
         // TODO: what should I use for the parameters of SortExec?
 //        Iterator<SortOrder> tmp = new Iterator<SortOrder>() {
