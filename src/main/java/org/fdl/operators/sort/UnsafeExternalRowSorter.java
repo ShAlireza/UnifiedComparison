@@ -21,6 +21,7 @@ import com.google.common.annotations.VisibleForTesting;
 import org.apache.spark.SparkEnv;
 import org.apache.spark.TaskContext;
 import org.apache.spark.internal.config.package$;
+import org.apache.spark.memory.TaskMemoryManager;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.RowIterator;
@@ -28,7 +29,6 @@ import org.apache.spark.sql.types.StructType;
 import org.apache.spark.unsafe.Platform;
 import org.apache.spark.util.collection.unsafe.sort.PrefixComparator;
 import org.apache.spark.util.collection.unsafe.sort.RecordComparator;
-import org.apache.spark.util.collection.unsafe.sort.UnsafeExternalSorter;
 import org.apache.spark.util.collection.unsafe.sort.UnsafeSorterIterator;
 import scala.collection.Iterator;
 import scala.math.Ordering;
@@ -48,7 +48,7 @@ public final class UnsafeExternalRowSorter {
 
   private final StructType schema;
   private final PrefixComputer prefixComputer;
-  private final UnsafeExternalSorter sorter;
+  private final org.fdl.operators.sort.UnsafeExternalSorter sorter;
 
   // This flag makes sure the cleanupResource() has been called. After the cleanup work,
   // iterator.next should always return false. Downstream operator triggers the resource
@@ -74,16 +74,17 @@ public final class UnsafeExternalRowSorter {
   }
 
   public static UnsafeExternalRowSorter create(
-      StructType schema,
-      Ordering<InternalRow> ordering,
-      PrefixComparator prefixComparator,
-      PrefixComputer prefixComputer,
-      long pageSizeBytes,
-      boolean canUseRadixSort) throws IOException {
+          StructType schema,
+          Ordering<InternalRow> ordering,
+          PrefixComparator prefixComparator,
+          PrefixComputer prefixComputer,
+          long pageSizeBytes,
+          boolean canUseRadixSort,
+          TaskMemoryManager taskMemoryManager) throws IOException {
     Supplier<RecordComparator> recordComparatorSupplier =
       () -> new RowComparator(ordering, schema.length());
     return new UnsafeExternalRowSorter(schema, recordComparatorSupplier, prefixComparator,
-      prefixComputer, pageSizeBytes, canUseRadixSort);
+      prefixComputer, pageSizeBytes, canUseRadixSort, taskMemoryManager);
   }
 
   private UnsafeExternalRowSorter(
@@ -92,22 +93,21 @@ public final class UnsafeExternalRowSorter {
       PrefixComparator prefixComparator,
       PrefixComputer prefixComputer,
       long pageSizeBytes,
-      boolean canUseRadixSort) {
+      boolean canUseRadixSort,
+      TaskMemoryManager taskMemoryManager) {
     this.schema = schema;
     this.prefixComputer = prefixComputer;
-    final SparkEnv sparkEnv = SparkEnv.get();
-    final TaskContext taskContext = TaskContext.get();
+
+    // TODO: are the number of elements for spill threshold and initial size correct?
+    int initialSize = 10000000;
+    int numElementsForSpillThreshold = 10000000;
     sorter = UnsafeExternalSorter.create(
-      taskContext.taskMemoryManager(),
-      sparkEnv.blockManager(),
-      sparkEnv.serializerManager(),
-      taskContext,
+      taskMemoryManager,
       recordComparatorSupplier,
       prefixComparator,
-      (int) (long) sparkEnv.conf().get(package$.MODULE$.SHUFFLE_SORT_INIT_BUFFER_SIZE()),
+      initialSize,
       pageSizeBytes,
-      (int) SparkEnv.get().conf().get(
-        package$.MODULE$.SHUFFLE_SPILL_NUM_ELEMENTS_FORCE_SPILL_THRESHOLD()),
+      numElementsForSpillThreshold,
       canUseRadixSort
     );
   }

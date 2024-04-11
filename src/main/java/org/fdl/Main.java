@@ -1,8 +1,13 @@
 package org.fdl;
 
 import jdk.jshell.execution.Util;
+import org.apache.spark.SparkConf;
 import org.apache.spark.paths.SparkPath;
+import org.apache.spark.serializer.JavaSerializer;
+import org.apache.spark.serializer.SerializerInstance;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
+import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.operators.RunMode;
@@ -16,8 +21,9 @@ import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
+import org.fdl.operators.sort.SortRunner;
 import org.fdl.partitioner.Partitioner;
-import scala.collection.Iterator;
+
 
 import java.io.File;
 import java.io.IOException;
@@ -25,7 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-
+//
 public class Main {
 
     public static void partitionData(String fileName, int partitionsCount) {
@@ -174,7 +180,7 @@ public class Main {
         return file.getMaterializedData();
     }
 
-    public static Iterator<InternalRow> readData(String tableName) {
+    public static scala.collection.Iterator<InternalRow> readData(String tableName) {
         Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
 
@@ -252,26 +258,20 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow> lineitemRecords = materializeData(tableName);
-        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
-        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
-                supplierRecords,
-                lineitemRecords,
-                csvFileFormats,
-                0,
-                1
-
-        );
-
+        ArrayList<InternalRow>  lineitemRecords = materializeData(tableName);
         StructType schema = readSchema(tableName).getProjectedSchema();
+        ArrayList<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
+
+        SortRunner sortRunner = new SortRunner(unsafeRows, schema);
+        for (int i = 0; i < 5; i++) {
+            sortRunner.run();
+        }
 
         long start = System.nanoTime();
         byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
         long byteGenTime = System.nanoTime() - start;
         int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
-//        ScanRunner scanRunner = new ScanRunner(csvFileFormats, lineitemRecords, tableInBytes, rowSize);
 
         ProjectRunner projectRunner = new ProjectRunner(
                 lineitemRecords,
@@ -289,33 +289,7 @@ public class Main {
         } else {
             projectRunner.run(RunMode.DEVICE);
         }
-//        HashJoinRunner hashJoinRunner = new HashJoinRunner(supplierRecords, lineitemRecords);
-//        hashJoinRunner.run();
 
-//        System.out.println("Main run: ");
-//        runFilter(runCPU, false, lineitemRecords);
-
-//        scanFilter(tableName);
-
-//        CSVFileFormat[] csvFileFormats = materializeDataMT(tableName);
-
-//        System.out.println("Warmup: ");
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
-//        runFilterMT(csvFileFormats);
-//        System.out.println("Main run: ");
-//        runFilterMT(csvFileFormats);
-
-//        Runner runner = new Runner("src/main/java/org/fdl/classes");
-//        ArrayList<InternalRow> results = runner.run(inputs);
-//
-//        printInternalRows(results);
-//        printInternalRows(results, outputSchema);
-
-////        QueryPlan plan = new QueryPlan("src/main/java/org/fdl/classes", 2, "queryPlan.yaml", "query3");
-////        System.out.println(plan);
 
     }
 }

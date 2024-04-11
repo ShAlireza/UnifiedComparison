@@ -19,8 +19,9 @@ package org.fdl.operators.sort
 
 
 import java.util.concurrent.TimeUnit._
-import org.apache.spark.{SparkEnv, TaskContext}
+import org.apache.spark.{SparkConf, SparkEnv, TaskContext}
 import org.apache.spark.executor.TaskMetrics
+import org.apache.spark.memory.{TaskMemoryManager, UnifiedMemoryManager}
 import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.catalyst.expressions._
@@ -29,7 +30,11 @@ import org.apache.spark.sql.catalyst.plans.physical._
 import org.apache.spark.sql.catalyst.util.DateTimeConstants.NANOS_PER_MILLIS
 import org.apache.spark.sql.execution.{BlockingOperatorWithCodegen, CodegenSupport, SortPrefixUtils, SparkPlan, UnaryExecNode}
 import org.apache.spark.sql.execution.metric.SQLMetrics
-import org.apache.spark.sql.types.StructType
+import org.apache.spark.sql.types.{DataType, StructField, StructType}
+import org.apache.spark.util.collection.unsafe.sort.PrefixComparators
+import org.apache.spark.memory.UnifiedMemoryManager
+
+import scala.collection.mutable.ListBuffer
 
 /**
  * Performs (external) sorting.
@@ -42,11 +47,10 @@ import org.apache.spark.sql.types.StructType
 case class SortExec(
                      sortOrder: Seq[SortOrder],
                      global: Boolean,
-                     schema: StructType,
-                     child: SparkPlan)
+                     schema: StructType)
   {
 
-  def output: Seq[Attribute] = child.output
+//  def output: Seq[Attribute] = child.output
 
   def outputOrdering: Seq[SortOrder] = sortOrder
 
@@ -64,33 +68,60 @@ case class SortExec(
    * should make it public.
    */
   def createSorter(): UnsafeExternalRowSorter = {
-    val ordering = RowOrdering.create(sortOrder, output)
+//    val ordering = RowOrdering.create(sortOrder, output)
 
 
     // The comparator for comparing prefix
-    val boundSortExpression = BindReferences.bindReference(sortOrder.head, output)
-    val prefixComparator = SortPrefixUtils.getPrefixComparator(boundSortExpression)
+//    val boundSortExpression = BindReferences.bindReference(sortOrder.head, output)
+//    val prefixComparator = SortPrefixUtils.getPrefixComparator(sortOrder.head)
+    val prefixComparator = PrefixComparators.LONG
 
-    val canUseRadixSort = enableRadixSort && sortOrder.length == 1 &&
-      SortPrefixUtils.canSortFullyWithPrefix(boundSortExpression)
+    val canUseRadixSort = enableRadixSort && sortOrder.length == 1
+//    &&
+//      SortPrefixUtils.canSortFullyWithPrefix(boundSortExpression)
 
     // The generator for prefix
-    val prefixExpr = SortPrefix(boundSortExpression)
-    val prefixProjection = UnsafeProjection.create(Seq(prefixExpr))
+    val array = new Array[DataType](1)
+    array(0) = schema.fields(1).dataType
+//    println(array)
+//    val prefixExpr = SortPrefix(array)
+    val prefixProjection = UnsafeProjection.create(schema)
+
+
     val prefixComputer = new UnsafeExternalRowSorter.PrefixComputer {
       private val result = new UnsafeExternalRowSorter.PrefixComputer.Prefix
       override def computePrefix(row: InternalRow):
       UnsafeExternalRowSorter.PrefixComputer.Prefix = {
         val prefix = prefixProjection.apply(row)
         result.isNull = prefix.isNullAt(0)
-        result.value = if (result.isNull) prefixExpr.nullValue else prefix.getLong(0)
+        // Change this line to sort based on the column
+        result.value =  prefix.getLong(1)
         result
       }
     }
 
-    val pageSize = SparkEnv.get.memoryManager.pageSizeBytes
+    val pageSize = 1L * 1024 * 1024 * 64L //64MB
+
+
+    val mySequence = ListBuffer[DataType]()
+    for (i <- 1 to schema.fields.length) {
+      mySequence += schema.fields(i-1).dataType
+    }
+
+    val ordering = InterpretedOrdering.forSchema(mySequence)
+//    println(ordering)
+
+    val taskMemoryManager = new TaskMemoryManager(
+       UnifiedMemoryManager(
+        new SparkConf().set("spark.memory.offHeap.enabled", "false"),
+        Runtime.getRuntime().availableProcessors()
+      ),
+      0
+    );
+
+
     rowSorter = UnsafeExternalRowSorter.create(
-      schema, ordering, prefixComparator, prefixComputer, pageSize, canUseRadixSort)
+      schema, ordering, prefixComparator, prefixComputer, pageSize, canUseRadixSort, taskMemoryManager)
 
     rowSorter
   }
@@ -111,9 +142,9 @@ case class SortExec(
 
   def usedInputs: AttributeSet = AttributeSet(Seq.empty)
 
-  def inputRDDs(): Seq[RDD[InternalRow]] = {
-    child.asInstanceOf[CodegenSupport].inputRDDs()
-  }
+//  def inputRDDs(): Seq[RDD[InternalRow]] = {
+//    child.asInstanceOf[CodegenSupport].inputRDDs()
+//  }
 
   // Name of sorter variable used in codegen.
   private var sorterVariable: String = _
@@ -130,7 +161,7 @@ case class SortExec(
     }
   }
 
-  protected def withNewChildInternal(newChild: SparkPlan): SortExec =
-    copy(child = newChild)
+//  protected def withNewChildInternal(newChild: SparkPlan): SortExec =
+//    copy(child = newChild)
 }
 
