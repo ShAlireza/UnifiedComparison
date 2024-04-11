@@ -300,7 +300,9 @@ public class Sort extends Operator {
 //        } catch (java.io.IOException e) {
 //            e.printStackTrace();
 //        }
+        System.out.println("Before tornado");
         tornadoSetup();
+        System.out.println("After tornado");
 //        executionPlan.execute();
 
         this.executionTime = (System.nanoTime() - startTime);

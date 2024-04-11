@@ -262,9 +262,9 @@ public class Main {
         StructType schema = readSchema(tableName).getProjectedSchema();
         ArrayList<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
 
-//        SortRunner sortRunner = new SortRunner(unsafeRows, schema);
+        SortRunner sortRunner = new SortRunner(unsafeRows, schema);
 //        for (int i = 0; i < 5; i++) {
-//            sortRunner.run();
+            sortRunner.run();
 //        }
 
         long start = System.nanoTime();

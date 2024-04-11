@@ -28,21 +28,7 @@ public class SortRunner {
     }
 
     public void run() {
-        // TODO: what should I use for the parameters of SortExec?
-//        Iterator<SortOrder> tmp = new Iterator<SortOrder>() {
-//            @Override
-//            public boolean hasNext() {
-//                return false;
-//            }
-//
-//            @Override
-//            public SortOrder next() {
-//                return null;
-//            }
-//        };
-//        Seq<SortOrder> sortOrder = JavaConverters.asScalaIteratorConverter(tmp).asScala().toSeq();
         boolean global = false;
-//        SparkPlan child = ;
 
         SortExec sorter = new SortExec(
                 (Seq<SortOrder>) SortOrder$.MODULE$.seq(),
