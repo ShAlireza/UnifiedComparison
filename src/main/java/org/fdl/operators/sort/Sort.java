@@ -67,7 +67,7 @@ public class Sort extends Operator {
     }
 
     public static void scan(KernelContext context, IntArray input, IntArray sum) {
-        int[] temp = context.allocateIntLocalArray(4 * 256);
+        int[] temp = context.allocateIntLocalArray(4 * 128);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx;
         int item = context.localIdx;
@@ -78,14 +78,14 @@ public class Sort extends Operator {
 
         int decale = 1;
 
-        for (int d = n >> 1; d > 0; d >>= 1) {
+        for (int d = n >> 1; d > 0; d = d >> 1) {
             context.localBarrier();
             if (item < d) {
                 int ai = decale * ((item << 1) + 1) - 1;
                 int bi = decale * ((item << 1) + 2) - 1;
                 temp[bi] += temp[ai];
             }
-            decale <<= 1;
+            decale = decale << 1;
         }
 
         if (item == 0) {
@@ -93,8 +93,8 @@ public class Sort extends Operator {
             temp[n - 1] = 0;
         }
 
-        for (int d = 1; d < n; d <<= 1) {
-            decale >>= 1;
+        for (int d = 1; d < n; d = d << 1) {
+            decale = decale >> 1;
             context.localBarrier();
             if (item < d) {
                 int ai = decale * ((item << 1) + 1) - 1;
