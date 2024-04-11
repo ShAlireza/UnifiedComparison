@@ -174,7 +174,7 @@ public class Sort extends Operator {
         }
         IntArray permutationOut = new IntArray(size);
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
+//        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
 
         GridScheduler gridScheduler = new GridScheduler();
 
@@ -217,6 +217,15 @@ public class Sort extends Operator {
                     .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
                     .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
                             size, deviceHistograms, pass, keysOut, permutationOut);
+
+            // Swap
+            IntArray temp = keysIn;
+            keysIn = keysOut;
+            keysOut = temp;
+
+            temp = permutationIn;
+            permutationIn = permutationOut;
+            permutationOut = temp;
         }
         taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
 
