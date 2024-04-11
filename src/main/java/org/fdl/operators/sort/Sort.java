@@ -231,9 +231,6 @@ public class Sort extends Operator {
             permutationIn = permutationOut;
             permutationOut = temp;
         }
-        taskGraph = taskGraph
-                .task("reorder-1", Sort::reorder, context, keysIn, permutationIn,
-                        size, deviceHistograms, 1, keysOut, permutationOut);
         taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
