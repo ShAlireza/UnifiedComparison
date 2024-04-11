@@ -179,40 +179,39 @@ public class Sort extends Operator {
         }
         IntArray permutationOut = new IntArray(size);
 
-//        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
-
         GridScheduler gridScheduler = new GridScheduler();
+
+        WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
+        histogramWorker.setLocalWork(items, 1, 1);
+
+        int totalLocalScanItems = 256 * groups * items / 2;
+        int localItems = totalLocalScanItems / 256;
+
+        WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
+        scanWorker.setLocalWork(localItems, 1, 1);
+
+        totalLocalScanItems = 256 / 2;
+        localItems = totalLocalScanItems;
+
+        WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
+        scan2Worker.setLocalWork(localItems, 1, 1);
+
+        totalLocalScanItems = 256 * groups * items / 2;
+        localItems = totalLocalScanItems / 256;
+
+        WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
+        mergeWorker.setLocalWork(localItems, 1, 1);
+
+        WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
+        mergeWorker.setLocalWork(items, 1, 1);
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn);
         for (int pass = 0; pass < passes; pass++) {
-            WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
-            histogramWorker.setLocalWork(items, 1, 1);
             gridScheduler.setWorkerGrid("histogram-" + pass, histogramWorker);
-
-            int totalLocalScanItems = 256 * groups * items / 2;
-            int localItems = totalLocalScanItems / 256;
-
-            WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
-            scanWorker.setLocalWork(localItems, 1, 1);
             gridScheduler.setWorkerGrid("scan-" + pass, scanWorker);
-
-            totalLocalScanItems = 256 / 2;
-            localItems = totalLocalScanItems;
-
-            WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
-            scan2Worker.setLocalWork(localItems, 1, 1);
             gridScheduler.setWorkerGrid("scan2-" + pass, scan2Worker);
-
-            totalLocalScanItems = 256 * groups * items / 2;
-            localItems = totalLocalScanItems / 256;
-
-            WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
-            mergeWorker.setLocalWork(localItems, 1, 1);
             gridScheduler.setWorkerGrid("merge-" + pass, mergeWorker);
-
-            WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
-            mergeWorker.setLocalWork(items, 1, 1);
             gridScheduler.setWorkerGrid("reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
@@ -220,7 +219,7 @@ public class Sort extends Operator {
                     .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
                     .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
                     .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
-                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+                    .task("reorder-" + 1, Sort::reorder, context, keysIn, permutationIn,
                             size, deviceHistograms, pass, keysOut, permutationOut);
 
             // Swap
