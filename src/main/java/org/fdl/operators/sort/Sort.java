@@ -5,32 +5,229 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
+import scala.Int;
+import uk.ac.manchester.tornado.api.*;
+import uk.ac.manchester.tornado.api.common.Access;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
+import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.*;
 import java.util.function.Consumer;
 
-public class Sort  extends Operator {
+public class Sort extends Operator {
     private final ArrayList<UnsafeRow> inputs;
     private final StructType schema;
     private UnsafeExternalRowSorter sorter;
     private scala.collection.Iterator<InternalRow> sortedIterator; // TODO: is this UnsafeRow?
     private boolean needToSort;
-
     private long executionTime;
-
+    private boolean runCPU = true;
+    private int groups = 128;
+    private int items = 4;
+    private TornadoExecutionPlan executionPlan;
     private final List<UnsafeRow> outputRow;
-
-
-//    private Iterator<InternalRow> inputAdapter; TODO: do I need this?
 
     public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
         this.sorter = sorter.createSorter();
+        this.runCPU = true;
 
         this.outputRow = new ArrayList<UnsafeRow>();
     }
+
+    public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
+        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+
+        int group = context.groupIdx;
+        int item = context.localIdx;
+        int i_g = context.globalIdx;
+
+        for (int i = 0; i < 256; i++) {
+            localHistograms[i * 4 + item] = 0;
+        }
+        context.localBarrier();
+
+        int size = length / (128 * 4);
+        int start = i_g * size;
+
+        for (int i = start; i < start + size; i++) {
+            int key = keys.get(i);
+            int shortKey = ((key >> (pass * 8)) & (256 - 1));
+            localHistograms[shortKey * 4 + item]++;
+        }
+        context.localBarrier();
+
+        for (int i = 0; i < 256; i++) {
+            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
+        }
+    }
+
+    public static void scan(KernelContext context, IntArray input, IntArray sum) {
+        int[] temp = context.allocateIntLocalArray(4 * 256);
+        int gid2 = context.globalIdx << 1;
+        int group = context.groupIdx;
+        int item = context.localIdx;
+        int n = context.localGroupSizeX << 1;
+
+        temp[2 * item] = input.get(gid2);
+        temp[2 * item + 1] = input.get(gid2 + 1);
+
+        int decale = 1;
+
+        for (int d = n >> 1; d > 0; d >>= 1) {
+            context.localBarrier();
+            if (item < d) {
+                int ai = decale * ((item << 1) + 1) - 1;
+                int bi = decale * ((item << 1) + 2) - 1;
+                temp[bi] += temp[ai];
+            }
+            decale <<= 1;
+        }
+
+        if (item == 0) {
+            sum.set(group, temp[n - 1]);
+            temp[n - 1] = 0;
+        }
+
+        for (int d = 1; d < n; d <<= 1) {
+            decale >>= 1;
+            context.localBarrier();
+            if (item < d) {
+                int ai = decale * ((item << 1) + 1) - 1;
+                int bi = decale * ((item << 1) + 2) - 1;
+                int t = temp[ai];
+                temp[ai] = temp[bi];
+                temp[bi] += t;
+            }
+        }
+        context.localBarrier();
+
+        input.set(gid2, temp[item << 1]);
+        input.set(gid2 + 1, temp[(item << 1) + 1]);
+    }
+
+    public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
+                               IntArray histograms, int pass, IntArray keysOut, IntArray permutationOut) {
+        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+
+        int item = context.localIdx;
+        int group = context.groupIdx;
+
+        int size = length / (128 * 4);
+        int start = context.globalIdx * size;
+
+        for (int i = 0; i < 256; ++i) {
+            localHistograms[i * 4 + item] = histograms.get(i * 128 * 4 + 4 * group + item);
+        }
+        context.localBarrier();
+
+        for (int i = start; i < start + size; i++) {
+            int key = keysIn.get(i);
+            int digit = ((key >> (pass * 8)) & (256 - 1));
+            int newPosition = localHistograms[digit * 4 + item];
+
+            localHistograms[digit * 4 + item] = newPosition + 1;
+
+            keysOut.set(newPosition, key);
+            permutationOut.set(newPosition, permutationIn.get(i));
+        }
+    }
+
+    public static void merge(KernelContext context, IntArray sum, IntArray histogram) {
+        int s = sum.get(context.groupIdx);
+        int gid2 = context.globalIdx << 1;
+
+        histogram.set(gid2, histogram.get(gid2) + s);
+        histogram.set(gid2 + 1, histogram.get(gid2 + 1) + s);
+    }
+
+    public void tornadoSetup() {
+        int passes = 4;
+        int baseSize = this.inputs.size();
+        int rest = baseSize % (groups * items);
+        int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
+        int sizeInBytes = Integer.SIZE / 8 * size;
+
+        KernelContext context = new KernelContext();
+
+        IntArray keysIn = new IntArray(size);
+        IntArray keysOut = new IntArray(size);
+
+        for (int i = 0; i < inputs.size(); i++) {
+            keysIn.set(i, inputs.get(i).getInt(0));
+        }
+        for (int i = inputs.size(); i < size; i++) {
+            keysIn.set(i, Integer.MAX_VALUE);
+        }
+
+        IntArray deviceHistograms = new IntArray(256 * groups * items);
+        IntArray deviceSum = new IntArray(256);
+        IntArray deviceTempSum = new IntArray(256);
+
+        IntArray permutationIn = new IntArray(size);
+        for (int i = 0; i < size; i++) {
+            permutationIn.set(i, i);
+        }
+        IntArray permutationOut = new IntArray(size);
+
+        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
+
+        GridScheduler gridScheduler = new GridScheduler();
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn);
+        for (int pass = 0; pass < passes; pass++) {
+            WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
+            histogramWorker.setLocalWork(items, 1, 1);
+            gridScheduler.setWorkerGrid("histogram-" + pass, histogramWorker);
+
+            int totalLocalScanItems = 256 * groups * items / 2;
+            int localItems = totalLocalScanItems / 256;
+
+            WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
+            scanWorker.setLocalWork(localItems, 1, 1);
+            gridScheduler.setWorkerGrid("scan-" + pass, scanWorker);
+
+            totalLocalScanItems = 256 / 2;
+            localItems = totalLocalScanItems;
+
+            WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
+            scan2Worker.setLocalWork(localItems, 1, 1);
+            gridScheduler.setWorkerGrid("scan2-" + pass, scan2Worker);
+
+            totalLocalScanItems = 256 * groups * items / 2;
+            localItems = totalLocalScanItems / 256;
+
+            WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
+            mergeWorker.setLocalWork(localItems, 1, 1);
+            gridScheduler.setWorkerGrid("merge-" + pass, mergeWorker);
+
+            WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
+            mergeWorker.setLocalWork(items, 1, 1);
+            gridScheduler.setWorkerGrid("reorder-" + pass, reorderWorker);
+
+            taskGraph = taskGraph
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
+                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
+                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
+                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+                            size, deviceHistograms, pass, keysOut, permutationOut);
+        }
+        taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
+
+        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
+
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
+
+        executionPlan.withWarmUp().withGridScheduler(gridScheduler);
+        executionPlan.execute();
+    }
+
 
     private void addToSorter() {
         for (UnsafeRow inputAdapterRow : this.inputs) {
@@ -85,11 +282,13 @@ public class Sort  extends Operator {
     @Override
     public void run() {
         long startTime = System.nanoTime();
-        try {
-            this.processNext();
-        } catch (java.io.IOException e) {
-            e.printStackTrace();
-        }
+//        try {
+//            this.processNext();
+//        } catch (java.io.IOException e) {
+//            e.printStackTrace();
+//        }
+        tornadoSetup();
+//        executionPlan.execute();
 
         this.executionTime = (System.nanoTime() - startTime);
     }

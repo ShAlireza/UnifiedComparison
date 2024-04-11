@@ -130,8 +130,11 @@ kernel void histogram(
     const int pass,
 // out
     global KEY_TYPE *global_histograms,
+    // Groups * Items-per-group * 2^(radix bits)[256]
+    // --> 128 * 4 * 256
 // local
     local  KEY_TYPE *histograms
+    // 4 * 256
 ) {
     const uint group  = get_group_id (0);
     const uint item   = get_local_id (0);
@@ -149,7 +152,7 @@ kernel void histogram(
     for (SIZE i = start; i < start + size; ++i) {
         const KEY_TYPE key = keys[ index(i, length) ];
         const KEY_TYPE shortKey = ((key >> (pass * _BITS)) & (_RADIX - 1));
-        ++histograms[shortKey * _ITEMS + item];
+        ++histograms[shortKey * _ITEMS + item]; // (0 -> 255)
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
