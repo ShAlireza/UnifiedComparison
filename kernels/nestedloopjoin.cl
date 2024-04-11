@@ -45,9 +45,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
         ul_23  =  ul_2 + 24L;
         i_24  =  *((__global int *) ul_23);
         i_25  =  i_24 + 1;
-        // *((__global int *) ul_23)  =  i_25;
-	atomic_inc((__global int *) ul_23);
-	// atomic_add(*((__global int *) ul_23), 1);
+	    atomic_inc((__global int *) ul_23);
       }  // B5
       else
       {
