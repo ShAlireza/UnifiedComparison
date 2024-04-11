@@ -70,9 +70,9 @@ public class SortRunner {
         sort.run();
 
         List<UnsafeRow> print = sort.getOutputRow();
-//        for (int i = 0; i < 2000; i++) {
-//            System.out.println(print.get(i).getLong(1));
-//        }
+        for (int i = 0; i < 2000; i++) {
+            System.out.println(print.get(i).getLong(1));
+        }
 //        sort.getOutputRow().forEach(System.out::println);
         System.out.println("Sort time: " + sort.getExecutionTime());
     }

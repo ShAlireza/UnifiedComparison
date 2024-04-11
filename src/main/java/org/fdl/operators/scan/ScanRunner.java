@@ -53,9 +53,8 @@ public class ScanRunner {
 
     public void run(RunMode runMode) {
         switch (runMode) {
-            case SINGLECORE -> runScan(true);
-            case TORNADO -> runScan(false);
-            case MULTICORE -> runMTScan();
+            case MULTICORE -> runScan(true);
+            case DEVICE -> runScan(false);
             default -> System.out.println("Default!");
         }
     }
@@ -63,11 +62,7 @@ public class ScanRunner {
     public void runScan(boolean runCPU) {
         Scan scanner = new Scan(rows, tableInBytes, rowSize, runCPU);
         long start = System.nanoTime();
-        if (runCPU) {
-            scanner.run();
-        } else {
-            scanner.runTornado();
-        }
+        scanner.runTornado();
         long scanTime = System.nanoTime() - start;
 
 
@@ -78,39 +73,6 @@ public class ScanRunner {
         }
     }
 
-    public void runMTScan() {
-        Scan[] scanners = new Scan[csvFileFormats.length];
-        Thread[] threads = new Thread[csvFileFormats.length];
-
-        for (int i = 0; i < csvFileFormats.length; i++) {
-            scanners[i] = new Scan(
-                    csvFileFormats[i].getMaterializedData(),
-                    tableInBytes,
-                    rowSize,
-                    true
-            );
-            threads[i] = new Thread(scanners[i]);
-        }
-
-        long mtJoinStart = System.nanoTime();
-        for (Thread thread : threads) {
-            thread.start();
-        }
-
-        for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                System.out.println(e.getMessage());
-            }
-        }
-
-        long mtScanTime = System.nanoTime() - mtJoinStart;
-        System.out.println("Scan Total Time MultiThread: " + mtScanTime);
-        for (Scan scanner : scanners) {
-            System.out.println("Thread " + scanner.getThreadName() + " Execution Time: " + scanner.getExecutionTime());
-        }
-    }
 
     public CSVFileFormat[] readCSVPartitions() {
         CSVFileFormat[] csvFileFormats = new CSVFileFormat[this.partitionsCount];
