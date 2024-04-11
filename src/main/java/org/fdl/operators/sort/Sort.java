@@ -104,10 +104,14 @@ public class Sort extends Operator {
                 temp[bi] += t;
             }
         }
+        int index = item;
+        if (item == 0) {
+            index = index << 2;
+        }
 //        context.localBarrier();
-//        int index = item << 1;
-//        input.set(gid2, temp[index]);
-//        input.set(gid2 + 1, temp[index + 1]);
+        index = item << 1;
+        input.set(gid2, temp[index]);
+        input.set(gid2 + 1, temp[index + 1]);
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
