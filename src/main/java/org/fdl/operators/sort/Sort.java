@@ -232,7 +232,7 @@ public class Sort extends Operator {
             permutationOut = temp;
         }
         taskGraph = taskGraph
-                .task("reorder-" + 1, Sort::reorder, context, keysIn, permutationIn,
+                .task("reorder-1", Sort::reorder, context, keysIn, permutationIn,
                         size, deviceHistograms, 1, keysOut, permutationOut);
         taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
 
