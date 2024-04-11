@@ -130,16 +130,16 @@ public class Sort extends Operator {
         }
         context.localBarrier();
 
-//        for (int i = start; i < start + size; i++) {
-//            int key = keysIn.get(i);
-//            int digit = ((key >> (pass * 8)) & (256 - 1));
-//            int newPosition = localHistograms[digit * 4 + item];
-//
-//            localHistograms[digit * 4 + item] = newPosition + 1;
+        for (int i = start; i < start + size; i++) {
+            int key = keysIn.get(i);
+            int digit = ((key >> (pass * 8)) & (256 - 1));
+            int newPosition = localHistograms[digit * 4 + item];
+
+            localHistograms[digit * 4 + item] = newPosition + 1;
 //
 //            keysOut.set(newPosition, key);
 //            permutationOut.set(newPosition, permutationIn.get(i));
-//        }
+        }
     }
 
     public static void merge(KernelContext context, IntArray sum, IntArray histogram) {
