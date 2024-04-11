@@ -104,7 +104,7 @@ public class Sort extends Operator {
                 temp[bi] += t;
             }
         }
-        context.localBarrier();
+//        context.localBarrier();
 //        int index = item << 1;
 //        input.set(gid2, temp[index]);
 //        input.set(gid2 + 1, temp[index + 1]);
