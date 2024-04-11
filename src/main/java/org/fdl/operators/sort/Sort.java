@@ -104,12 +104,13 @@ public class Sort extends Operator {
                 temp[bi] += t;
             }
         }
+        context.localBarrier();
+
         int index = item << 1;
         if (item == 0) {
             input.set(gid2, temp[index]);
             input.set(gid2 + 1, temp[index + 1]);
         }
-//        context.localBarrier();
         input.set(gid2, temp[index]);
         input.set(gid2 + 1, temp[index + 1]);
     }
