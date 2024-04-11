@@ -59,9 +59,9 @@ public class Project extends Operator {
         ByteArray table = ByteArray.fromArray(this.tableBytes);
         ByteArray output = new ByteArray(projectSize * listInput.size());
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
+        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
         if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1);
+            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
         }
 
         TaskGraph taskGraph = new TaskGraph("s0")

@@ -112,9 +112,9 @@ public class NestedLoopJoin {
 
         long end = System.nanoTime();
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(0);
+        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
         if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getDriver(0).getDevice(1);
+            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
         }
 
         TaskGraph taskGraph = new TaskGraph("s0")
