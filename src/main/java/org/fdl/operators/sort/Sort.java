@@ -206,7 +206,7 @@ public class Sort extends Operator {
         mergeWorker.setLocalWork(items, 1, 1);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn);
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
@@ -223,15 +223,15 @@ public class Sort extends Operator {
                             size, deviceHistograms, pass, keysOut, permutationOut);
 
             // Swap
-            IntArray temp = keysIn;
-            keysIn = keysOut;
-            keysOut = temp;
+//            IntArray temp = keysIn;
+//            keysIn = keysOut;
+//            keysOut = temp;
 
-            temp = permutationIn;
-            permutationIn = permutationOut;
-            permutationOut = temp;
+//            temp = permutationIn;
+//            permutationIn = permutationOut;
+//            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, keysOut, permutationOut);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, keysOut, permutationOut);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
