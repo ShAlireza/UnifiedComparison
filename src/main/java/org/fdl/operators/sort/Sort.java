@@ -175,8 +175,7 @@ public class Sort extends Operator {
         for (int i = 0; i < size; i++) {
             int key = keysIn.get(i);
             int digit = (key & (256 - 1));
-            if (digit > 255)
-                System.out.println(digit);
+            System.out.println(digit);
         }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
