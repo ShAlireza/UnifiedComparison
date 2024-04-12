@@ -161,6 +161,7 @@ public class Sort extends Operator {
 
         IntArray keysIn = new IntArray(size);
         IntArray keysOut = new IntArray(size);
+        System.out.println("KeysOut size: " + keysOut.getSize());
 
         for (int i = 0; i < inputs.size(); i++) {
             keysIn.set(i, inputs.get(i).getInt(0));
