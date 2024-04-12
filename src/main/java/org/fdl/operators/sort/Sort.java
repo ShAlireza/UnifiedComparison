@@ -164,10 +164,13 @@ public class Sort extends Operator {
         System.out.println("KeysOut size: " + keysOut.getSize());
 
         for (int i = 0; i < inputs.size(); i++) {
-            keysIn.set(i, inputs.get(i).getInt(0));
+            keysIn.set(i, (int)inputs.get(i).getLong(1));
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);
+        }
+        for (int i = 0; i < 10; i++) {
+            System.out.println(keysIn.get(i));
         }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
