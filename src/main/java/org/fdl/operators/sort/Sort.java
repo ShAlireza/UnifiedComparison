@@ -269,9 +269,10 @@ public class Sort extends Operator {
         executionPlan.execute();
         System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0)
+            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
                 System.out.println("ERROR");
                 System.out.println(deviceHistograms.get(i));
+            }
         }
     }
 
