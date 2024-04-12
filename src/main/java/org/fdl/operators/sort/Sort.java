@@ -238,14 +238,14 @@ public class Sort extends Operator {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
             gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
-                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
-                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
+                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum);
+//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut);
 
@@ -267,6 +267,7 @@ public class Sort extends Operator {
 
         executionPlan.withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
+        // 10240
         System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
