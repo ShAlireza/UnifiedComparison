@@ -255,10 +255,6 @@ public class Sort extends Operator {
             if (deviceHistograms.get(i) != 0)
                 System.out.println(deviceHistograms.get(i));
         }
-        System.out.println("====================");
-        for (int i = 0; i < deviceSum.getSize(); i++) {
-            System.out.println(deviceSum.get(i));
-        }
     }
 
 
