@@ -62,8 +62,7 @@ public class Sort extends Operator {
         context.localBarrier();
 
         for (int i = 0; i < 256; i++) {
-//            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
-            globalHistograms.set(i * 128 * 4 + 4 * group + item, 10);
+            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
         }
     }
 
@@ -220,9 +219,9 @@ public class Sort extends Operator {
         passes = 1;
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
-            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
