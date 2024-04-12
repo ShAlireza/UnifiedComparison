@@ -137,7 +137,7 @@ public class Sort extends Operator {
 
             localHistograms[digit * 4 + item] = newPosition + 1;
 
-//            keysOut.set(newPosition, key);
+            keysOut.set(newPosition, key);
             permutationOut.set(newPosition, permutationIn.get(i));
         }
     }
@@ -220,9 +220,9 @@ public class Sort extends Operator {
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
                     .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
-                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
-                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
-                            size, deviceHistograms, pass, keysOut, permutationOut);
+                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
+//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+//                            size, deviceHistograms, pass, keysOut, permutationOut);
 
             // Swap
 //            IntArray temp = keysIn;
@@ -233,7 +233,8 @@ public class Sort extends Operator {
 //            permutationIn = permutationOut;
 //            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, keysOut, permutationOut);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut);
+        System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
