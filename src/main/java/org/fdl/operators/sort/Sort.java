@@ -110,10 +110,9 @@ public class Sort extends Operator {
         if (item == 0) {
             input.set(gid2, temp[index]);
             input.set(gid2 + 1, temp[index + 1]);
-        } else {
-            input.set(gid2, temp[index]);
-            input.set(gid2 + 1, temp[(index) + 1]);
         }
+        input.set(gid2, temp[index]);
+        input.set(gid2 + 1, temp[index + 1]);
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
