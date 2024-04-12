@@ -56,8 +56,8 @@ public class Sort extends Operator {
 
         for (int i = start; i < start + size; i++) {
             int key = keys.get(i);
-            int shortKey = ((key >> (pass * 8)) & (256 - 1));
-            localHistograms[shortKey * 4 + item]++;
+            int digit = ((key >> (pass * 8)) & (256 - 1));
+            localHistograms[digit * 4 + item] += 1;
         }
         context.localBarrier();
 
