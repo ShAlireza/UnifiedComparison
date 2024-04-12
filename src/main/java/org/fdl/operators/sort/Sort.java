@@ -226,7 +226,7 @@ public class Sort extends Operator {
         System.out.println(mergeWorker.getLocalWork()[0]);
 
         WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
-        mergeWorker.setLocalWork(items, 1, 1);
+        reorderWorker.setLocalWork(items, 1, 1);
         System.out.println("Reorder: ");
         System.out.println(reorderWorker.getGlobalWork()[0]);
         System.out.println(reorderWorker.getLocalWork()[0]);
