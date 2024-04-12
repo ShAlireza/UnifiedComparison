@@ -62,7 +62,8 @@ public class Sort extends Operator {
         context.localBarrier();
 
         for (int i = 0; i < 256; i++) {
-            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
+//            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
+            globalHistograms.set(i * 128 * 4 + 4 * group + item, 10);
         }
     }
 
