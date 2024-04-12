@@ -243,12 +243,16 @@ public class Sort extends Operator {
         }
         taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut);
         System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
-        for (int i = 0; i < groups; i++) {
-            for (int j = 0; j < items; j++) {
-                for (int k = 0; k < 256; k++) {
-                    System.out.print(deviceHistograms.get(k * groups * items + items * i + j));
-                }
-            }
+//        for (int i = 0; i < groups; i++) {
+//            for (int j = 0; j < items; j++) {
+//                for (int k = 0; k < 256; k++) {
+//                    System.out.print(deviceHistograms.get(k * groups * items + items * i + j));
+//                }
+//            }
+//        }
+        for (int i = 0; i < deviceHistograms.getSize(); i++) {
+            if (deviceHistograms.get(i) != 0)
+                System.out.println(deviceHistograms.get(i));
         }
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
