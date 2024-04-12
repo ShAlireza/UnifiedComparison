@@ -214,7 +214,7 @@ public class Sort extends Operator {
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
             gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
             gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
-            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
+//            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
