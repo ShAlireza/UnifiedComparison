@@ -137,8 +137,8 @@ public class Sort extends Operator {
 
             localHistograms[digit * 4 + item] = newPosition + 1;
 
-            keysOut.set(newPosition, key);
-            permutationOut.set(newPosition, permutationIn.get(i));
+//            keysOut.set(newPosition, key);
+//            permutationOut.set(newPosition, permutationIn.get(i));
         }
     }
 
