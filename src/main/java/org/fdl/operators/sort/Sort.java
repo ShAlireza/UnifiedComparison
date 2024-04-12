@@ -258,7 +258,7 @@ public class Sort extends Operator {
 //            permutationIn = permutationOut;
 //            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -274,6 +274,10 @@ public class Sort extends Operator {
                 System.out.println("ERROR");
                 System.out.println(deviceHistograms.get(i));
             }
+        }
+        System.out.println("----------- SUM -------------");
+        for (int i = 0; i < deviceSum.getSize(); i++) {
+            System.out.println(deviceSum.get(i));
         }
     }
 
