@@ -273,7 +273,7 @@ public class Sort extends Operator {
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             sum += deviceHistograms.get(i);
 //            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
-                System.out.println("ERROR");
+//                System.out.println("ERROR");
                 System.out.println(deviceHistograms.get(i));
 //            }
         }
