@@ -269,12 +269,15 @@ public class Sort extends Operator {
         executionPlan.execute();
         // 10240
         System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
+        int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
+            sum += deviceHistograms.get(i);
+//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
                 System.out.println("ERROR");
                 System.out.println(deviceHistograms.get(i));
-            }
+//            }
         }
+        System.out.println("Sum of all histograms: " + sum);
 //        System.out.println("----------- SUM -------------");
 //        for (int i = 0; i < deviceSum.getSize(); i++) {
 //            System.out.println(deviceSum.get(i));
