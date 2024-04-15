@@ -236,16 +236,16 @@ public class Sort extends Operator {
         passes = 1;
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
-            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
-                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
-                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
+//                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
+//                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum)
+//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut);
 
@@ -275,10 +275,10 @@ public class Sort extends Operator {
                 System.out.println(deviceHistograms.get(i));
             }
         }
-        System.out.println("----------- SUM -------------");
-        for (int i = 0; i < deviceSum.getSize(); i++) {
-            System.out.println(deviceSum.get(i));
-        }
+//        System.out.println("----------- SUM -------------");
+//        for (int i = 0; i < deviceSum.getSize(); i++) {
+//            System.out.println(deviceSum.get(i));
+//        }
     }
 
 
