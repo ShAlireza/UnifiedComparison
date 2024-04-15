@@ -256,7 +256,7 @@ public class Sort extends Operator {
 //            permutationIn = permutationOut;
 //            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum, deviceTempSum);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -276,10 +276,10 @@ public class Sort extends Operator {
             }
         }
         System.out.println("Sum of all histograms: " + sum);
-//        System.out.println("----------- SUM -------------");
-//        for (int i = 0; i < deviceSum.getSize(); i++) {
-//            System.out.println(deviceSum.get(i));
-//        }
+        System.out.println("----------- SUM -------------");
+        for (int i = 0; i < deviceSum.getSize(); i++) {
+            System.out.println(deviceSum.get(i));
+        }
     }
 
 
