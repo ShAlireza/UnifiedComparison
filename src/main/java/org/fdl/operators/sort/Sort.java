@@ -145,8 +145,6 @@ public class Sort extends Operator {
     public static void merge(KernelContext context, IntArray sum, IntArray histogram) {
         int s = sum.get(context.groupIdx);
         int gid2 = context.globalIdx << 1;
-        // 256 * groups * items / 2 - 1
-        // x2 --> 256 * groups * items - 1
 
         histogram.set(gid2, histogram.get(gid2) + s);
         histogram.set(gid2 + 1, histogram.get(gid2 + 1) + s);
@@ -272,10 +270,10 @@ public class Sort extends Operator {
         int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             sum += deviceHistograms.get(i);
-//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
-//                System.out.println("ERROR");
+            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
+                System.out.println("ERROR");
                 System.out.println(deviceHistograms.get(i));
-//            }
+            }
         }
         System.out.println("Sum of all histograms: " + sum);
 //        System.out.println("----------- SUM -------------");
