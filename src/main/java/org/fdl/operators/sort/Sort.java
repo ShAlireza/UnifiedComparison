@@ -172,11 +172,6 @@ public class Sort extends Operator {
         for (int i = 0; i < 10; i++) {
             System.out.println(keysIn.get(i));
         }
-//        for (int i = 0; i < size; i++) {
-//            int key = keysIn.get(i);
-//            int digit = (key & (256 - 1));
-//            System.out.println(digit);
-//        }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
         IntArray deviceSum = new IntArray(256);
@@ -204,6 +199,7 @@ public class Sort extends Operator {
         System.out.println("Scan: ");
         System.out.println(scanWorker.getGlobalWork()[0]);
         System.out.println(scanWorker.getLocalWork()[0]);
+        System.out.println(scanWorker.getNumberOfWorkgroups()[0]);
 
         totalLocalScanItems = 256 / 2;
         localItems = totalLocalScanItems;
@@ -272,7 +268,7 @@ public class Sort extends Operator {
             sum += deviceHistograms.get(i);
 //            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
 //                System.out.println("ERROR");
-//                System.out.println(deviceHistograms.get(i));
+                System.out.println(deviceHistograms.get(i));
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
