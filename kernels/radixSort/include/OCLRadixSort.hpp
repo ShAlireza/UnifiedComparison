@@ -609,6 +609,14 @@ class RadixSortBase {
             queue.finish();
         }
 
+
+            std::vector<unsigned int> sumInHost(256);
+            fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+            for (unsigned int value : sumInHost) {
+              std::cout << value << std::endl;
+            }
+
         totalLocalScanItems = radix * groups * items / 2;
         localItems = totalLocalScanItems / histosplit;
         if (enableProfiling) {
@@ -659,12 +667,6 @@ class RadixSortBase {
             _scan();
             _reorder(pass);
 
-            std::vector<unsigned int> sumInHost(256);
-            fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
-
-            for (unsigned int value : sumInHost) {
-              std::cout << value << std::endl;
-            }
         }
 
         if (transpose) {
