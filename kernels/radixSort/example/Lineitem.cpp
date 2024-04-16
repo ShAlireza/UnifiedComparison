@@ -7,7 +7,7 @@
 int main() {
 
     std::ifstream file("lineitems.tbl"); // Replace "numbers.txt" with your file name
-    std::vector<unsigned int> v(9999);
+    std::vector<unsigned int> v;
     unsigned int number;
 
     if (file.is_open()) {
