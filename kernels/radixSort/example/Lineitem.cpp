@@ -1,16 +1,35 @@
 #include "Common.hpp"
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
 
 int main() {
+
+    std::ifstream file("lineitems.tbl"); // Replace "numbers.txt" with your file name
+    std::vector<int> v;
+    int number;
+
+    if (file.is_open()) {
+        while (file >> number) {
+            v.push_back(number);
+        }
+        file.close();
+    } else {
+        std::cerr << "Unable to open file";
+        return 1;
+    }
+
 
     // create instance for device
     SimpleRadixSort64bit rs { getDevice() };
 
     // Generate about 6 million random keys
-    std::vector<SimpleRadixSort64bit::KeyType > v ( 1 << 26 );
+    // std::vector<SimpleRadixSort64bit::KeyType > v ( 1 << 26 );
     std::cout << "generating " << v.size() << " keys...." << std::endl;
 
-    auto rng = makeRng( rs.maxValue() );
-    std::generate( v.begin(), v.end(), rng );
+    // auto rng = makeRng( rs.maxValue() );
+    // std::generate( v.begin(), v.end(), rng );
 
     // fillWithSequence(v);
     
