@@ -483,7 +483,7 @@ class RadixSortBase {
             std::cout << sizeof(_DataType) * pad.size() << std::endl;
             std::cout << pad.data() << std::endl;
             queue.enqueueWriteBuffer(keysIn, CL_TRUE,
-                                            sizeof(_DataType) * size,
+                                            sizeof(_DataType) * baseSize,
                                             sizeof(_DataType) * pad.size(),
                                             pad.data());
             std::cout << "Trying to align data finished!" << std::endl;
