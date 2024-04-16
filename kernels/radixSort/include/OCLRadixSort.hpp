@@ -594,6 +594,14 @@ class RadixSortBase {
             queue.finish();
         }
 
+        std::cout << "In scan" << std::endl;
+        std::vector<unsigned int> sumInHost(256);
+        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+        for (unsigned int value : sumInHost) {
+          std::cout << value << std::endl;
+        }
+
         kernelScan.setArg(0, deviceSum);
         kernelScan.setArg(1, deviceTempSum);
 
@@ -609,13 +617,6 @@ class RadixSortBase {
             queue.finish();
         }
 
-        std::cout << "In scan" << std::endl;
-        std::vector<unsigned int> sumInHost(256);
-        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
-
-        for (unsigned int value : sumInHost) {
-          std::cout << value << std::endl;
-        }
 
         totalLocalScanItems = radix * groups * items / 2;
         localItems = totalLocalScanItems / histosplit;
