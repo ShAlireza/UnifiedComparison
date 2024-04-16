@@ -663,8 +663,7 @@ class RadixSortBase {
             _transpose<false>();
         }
 
-        passes = 1;
-        for (int pass = 0; pass < passes; ++pass) {
+        for (int pass = 0; pass < 1; ++pass) {
             _histogram(pass);
             _scan();
             _reorder(pass);
