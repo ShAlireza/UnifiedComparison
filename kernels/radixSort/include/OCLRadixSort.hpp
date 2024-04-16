@@ -598,7 +598,7 @@ class RadixSortBase {
         std::vector<unsigned int> histogramInHost(256 * 4 * 128);
         fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
 
-        for (unsigned int value : sumInHost) {
+        for (unsigned int value : histogramInHost) {
           std::cout << value << std::endl;
         }
 
