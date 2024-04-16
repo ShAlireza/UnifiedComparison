@@ -2,6 +2,7 @@
 #define __OCLRADIXSORT_HPP
 
 // 
+#include <vector>
 #define __CL_ENABLE_EXCEPTIONS
 
 #ifdef __APPLE__
@@ -657,6 +658,13 @@ class RadixSortBase {
             _histogram(pass);
             _scan();
             _reorder(pass);
+
+            std::vector<unsigned int> sumInHost(256);
+            fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+            for (unsigned int value : sumInHost) {
+              std::cout << value << std::endl;
+            }
         }
 
         if (transpose) {
