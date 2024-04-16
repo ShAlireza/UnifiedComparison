@@ -576,6 +576,13 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelHistogram, 0, groups * items, items) ;
             queue.finish();
         }
+        std::cout << "In histogram" << std::endl;
+        std::vector<unsigned int> sumInHost(256);
+        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+        for (unsigned int value : sumInHost) {
+          std::cout << value << std::endl;
+        }
     }
 
     void _scan() {
