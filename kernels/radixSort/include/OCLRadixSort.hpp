@@ -4,7 +4,12 @@
 // 
 #define __CL_ENABLE_EXCEPTIONS
 
+#ifdef __APPLE__
+#include <OpenCL/cl.h>
+#else
 #include <CL/opencl.hpp>
+#endif
+
 #include <cassert>
 #include <fstream>
 #include <iostream>
@@ -471,10 +476,12 @@ class RadixSortBase {
         if (rest != 0) {
             // TODO do not allocate vector? enqMap + std::fill maybe?
             std::vector<_DataType> pad(groups * items - rest, maxInt);
+            std::cout << "Trying to align data!" << std::endl;
             queue.enqueueWriteBuffer(keysIn, CL_TRUE,
                                             sizeof(_DataType) * size,
                                             sizeof(_DataType) * pad.size(),
                                             pad.data());
+            std::cout << "Trying to align data finished!" << std::endl;
         }
         keysOut = cl::Buffer {ctx, CL_MEM_READ_WRITE, sizeInBytes};
         queue.finish();
