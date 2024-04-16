@@ -235,14 +235,14 @@ public class Sort extends Operator {
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
-            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
-                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum);
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+//                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum);
 //                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut);
@@ -270,10 +270,10 @@ public class Sort extends Operator {
         int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             sum += deviceHistograms.get(i);
-            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
-                System.out.println("ERROR");
-                System.out.println(deviceHistograms.get(i));
-            }
+//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
+//                System.out.println("ERROR");
+//                System.out.println(deviceHistograms.get(i));
+//            }
         }
         System.out.println("Sum of all histograms: " + sum);
         System.out.println("----------- SUM -------------");
