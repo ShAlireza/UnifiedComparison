@@ -470,6 +470,7 @@ class RadixSortBase {
         const size_t rest = baseSize % (groups * items);
         const size_t size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
         const size_t sizeInBytes = sizeof(_DataType) * size;
+        std::cout << "Base size: " << baseSize << std::endl;
         std::cout << "Data size: " << size << " and bytes: " << sizeInBytes << std::endl;
 
         keysIn = cl::Buffer {ctx, CL_MEM_READ_WRITE, sizeInBytes};
