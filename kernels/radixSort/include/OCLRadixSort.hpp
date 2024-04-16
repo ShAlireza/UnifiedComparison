@@ -478,6 +478,9 @@ class RadixSortBase {
             // TODO do not allocate vector? enqMap + std::fill maybe?
             std::vector<_DataType> pad(groups * items - rest, maxInt);
             std::cout << "Trying to align data!" << std::endl;
+            std::cout << sizeof(_DataType) * size << std::endl;
+            std::cout << sizeof(_DataType) * pad.size() << std::endl;
+            std::cout << pad.data() << std::endl;
             queue.enqueueWriteBuffer(keysIn, CL_TRUE,
                                             sizeof(_DataType) * size,
                                             sizeof(_DataType) * pad.size(),
