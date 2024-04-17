@@ -96,13 +96,13 @@ public class Sort extends Operator {
         for (int d = 1; d < n; d = d << 1) {
             decale = decale >> 1;
             context.localBarrier();
-            if (item < d) {
-                int ai = decale * ((item << 1) + 1) - 1;
-                int bi = decale * ((item << 1) + 2) - 1;
-                int t = temp[ai];
-                temp[ai] = temp[bi];
-                temp[bi] += t;
-            }
+//            if (item < d) {
+//                int ai = decale * ((item << 1) + 1) - 1;
+//                int bi = decale * ((item << 1) + 2) - 1;
+//                int t = temp[ai];
+//                temp[ai] = temp[bi];
+//                temp[bi] += t;
+//            }
         }
         context.localBarrier();
 
