@@ -94,15 +94,16 @@ public class Sort extends Operator {
         }
 
         // down sweep phase
+        // n = 4 * 2 = 8
         for (int d = 1; d < n; d = d << 1) {
             decale = decale >> 1;
             context.localBarrier();
             if (item < d) {
-                int ai = decale * ((item << 1) + 1) - 1;
-                int bi = decale * ((item << 1) + 2) - 1;
-                int t = temp[ai];
-                temp[ai] = temp[bi];
-                temp[bi] += t;
+                int ai = decale * ((item << 1) + 1) - 1; // 3
+                int bi = decale * ((item << 1) + 2) - 1; // 7
+                int t = temp[ai]; // t = temp[3]
+                temp[ai] = temp[bi]; // temp[3] = temp[7]
+                temp[bi] += t; // temp[7] += t
             }
         }
         context.localBarrier();
@@ -281,10 +282,10 @@ public class Sort extends Operator {
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
-//        System.out.println("----------- SUM -------------");
-//        for (int i = 0; i < deviceSum.getSize(); i++) {
-//            System.out.println(deviceSum.get(i));
-//        }
+        System.out.println("----------- SUM -------------");
+        for (int i = 0; i < deviceSum.getSize(); i++) {
+            System.out.println(deviceSum.get(i));
+        }
     }
 
 
