@@ -240,7 +240,7 @@ public class Sort extends Operator {
 //                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
                     .prebuiltTask("scan-" + pass,
                             "scan",
-                            "/root/Ported-Spark/sortScan.cl",
+                            "/root/Ported-Spark/kernels/sortScan.cl",
                             new Object[] {deviceHistograms, deviceSum},
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
