@@ -238,7 +238,7 @@ public class Sort extends Operator {
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
 //                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
-                    .prebuiltTask("scan-",
+                    .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/sortScan.cl",
                             new Object[] {deviceHistograms, deviceSum},
