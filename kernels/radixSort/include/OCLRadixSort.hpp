@@ -576,6 +576,14 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelHistogram, 0, groups * items, items) ;
             queue.finish();
         }
+
+        std::cout << "Histograms before scan" << std::endl;
+        std::vector<unsigned int> histogramInHost(256 * 4 * 128);
+        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+
+        for (unsigned int value : histogramInHost) {
+          std::cout << value << std::endl;
+        }
     }
 
     void _scan() {
@@ -594,7 +602,7 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
-        std::cout << "Histograms" << std::endl;
+        std::cout << "Histograms after scan" << std::endl;
         std::vector<unsigned int> histogramInHost(256 * 4 * 128);
         fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
 
