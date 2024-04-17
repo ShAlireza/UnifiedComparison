@@ -106,13 +106,13 @@ public class Sort extends Operator {
         }
         context.localBarrier();
 
-        int index = item << 1;
-        if (item == 0) {
-            input.set(gid2, temp[index]);
-            input.set(gid2 + 1, temp[index + 1]);
-        }
-        input.set(gid2, temp[index]);
-        input.set(gid2 + 1, temp[index + 1]);
+//        int index = item << 1;
+//        if (item == 0) {
+//            input.set(gid2, temp[index]);
+//            input.set(gid2 + 1, temp[index + 1]);
+//        }
+        input.set(gid2, temp[item << 1]);
+        input.set(gid2 + 1, temp[(item << 1) + 1]);
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
