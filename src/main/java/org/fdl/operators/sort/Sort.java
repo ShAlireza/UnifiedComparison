@@ -93,6 +93,7 @@ public class Sort extends Operator {
             temp[n - 1] = 0;
         }
 
+        // down sweep phase
         for (int d = 1; d < n; d = d << 1) {
             decale = decale >> 1;
             context.localBarrier();
@@ -119,6 +120,7 @@ public class Sort extends Operator {
                                IntArray histograms, int pass, IntArray keysOut, IntArray permutationOut) {
         int[] localHistograms = context.allocateIntLocalArray(256 * 4);
 
+        // 4 * 128
         int item = context.localIdx;
         int group = context.groupIdx;
 
@@ -152,7 +154,7 @@ public class Sort extends Operator {
 
     public void tornadoSetup() {
         int passes = 4;
-        int baseSize = this.inputs.size();
+        int baseSize = 512;
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
         int sizeInBytes = Integer.SIZE / 8 * size;
@@ -163,8 +165,8 @@ public class Sort extends Operator {
         IntArray keysOut = new IntArray(size);
         System.out.println("KeysOut size: " + keysOut.getSize());
 
-        for (int i = 0; i < inputs.size(); i++) {
-            keysIn.set(i, (int) inputs.get(i).getLong(1));
+        for (int i = 511; i >= 0 ; i--) {
+            keysIn.set(i, i);
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);
