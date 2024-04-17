@@ -96,23 +96,23 @@ public class Sort extends Operator {
         for (int d = 1; d < n; d = d << 1) {
             decale = decale >> 1;
             context.localBarrier();
-//            if (item < d) {
-//                int ai = decale * ((item << 1) + 1) - 1;
-//                int bi = decale * ((item << 1) + 2) - 1;
-//                int t = temp[ai];
-//                temp[ai] = temp[bi];
-//                temp[bi] += t;
-//            }
+            if (item < d) {
+                int ai = decale * ((item << 1) + 1) - 1;
+                int bi = decale * ((item << 1) + 2) - 1;
+                int t = temp[ai];
+                temp[ai] = temp[bi];
+                temp[bi] += t;
+            }
         }
         context.localBarrier();
 
-//        int index = item << 1;
-//        if (item == 0) {
-//            input.set(gid2, temp[index]);
-//            input.set(gid2 + 1, temp[index + 1]);
-//        }
-        input.set(gid2, temp[item << 1]);
-        input.set(gid2 + 1, temp[(item << 1) + 1]);
+        int index = item << 1;
+        if (item == 0) {
+            input.set(gid2, temp[index]);
+            input.set(gid2 + 1, temp[index + 1]);
+        }
+        input.set(gid2, temp[index]);
+        input.set(gid2 + 1, temp[index + 1]);
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
