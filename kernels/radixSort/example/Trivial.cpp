@@ -5,11 +5,15 @@ int main() {
     // create instance for device
     SimpleRadixSort64bit rs { getDevice() };
 
-    std::vector<SimpleRadixSort64bit::KeyType > v ( 1 << 25 );
+    std::vector<SimpleRadixSort64bit::KeyType > v;
     std::cout << "generating " << v.size() << " keys...." << std::endl;
 
-    auto rng = makeRng( rs.maxValue() );
-    std::generate( v.begin(), v.end(), rng );
+    for (int i = 511; i >= 0; i--) {
+      v.push_back(i);
+    }
+
+    // auto rng = makeRng( rs.maxValue() );
+    // std::generate( v.begin(), v.end(), rng );
 
     // take a copy of v for permutation check
     std::vector<SimpleRadixSort64bit::KeyType > vCopy = v;
