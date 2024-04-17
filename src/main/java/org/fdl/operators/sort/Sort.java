@@ -166,11 +166,11 @@ public class Sort extends Operator {
         System.out.println("KeysOut size: " + keysOut.getSize());
 
         for (int i = 511; i >= 0 ; i--) {
-            keysIn.set(i, i);
+            keysIn.set(511 - i, i);
         }
-        for (int i = inputs.size(); i < size; i++) {
-            keysIn.set(i, Integer.MAX_VALUE);
-        }
+//        for (int i = inputs.size(); i < size; i++) {
+//            keysIn.set(i, Integer.MAX_VALUE);
+//        }
         for (int i = 0; i < 10; i++) {
             System.out.println(keysIn.get(i));
         }
