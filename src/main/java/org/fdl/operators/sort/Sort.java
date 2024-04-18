@@ -229,7 +229,7 @@ public class Sort extends Operator {
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             TaskGraph taskGraph1 = new TaskGraph("s0")
-                    .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn)
+                    .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn)
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToDevice(DataTransferMode.EVERY_EXECUTION, deviceHistograms);
 //            taskGraph = taskGraph
