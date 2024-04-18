@@ -233,10 +233,6 @@ public class Sort extends Operator {
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToDevice(DataTransferMode.EVERY_EXECUTION, deviceHistograms);
 //            taskGraph = taskGraph
-        System.out.println("Histograms before scan");
-        for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            System.out.println(deviceHistograms.get(i));
-        }
             TaskGraph taskGraph2 = new TaskGraph("s1")
                     .transferToDevice(DataTransferMode.EVERY_EXECUTION, deviceHistograms)
                     .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum)
@@ -275,6 +271,11 @@ public class Sort extends Operator {
 
         executionPlan.withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
+
+        System.out.println("Histograms before scan");
+        for (int i = 0; i < deviceHistograms.getSize(); i++) {
+            System.out.println(deviceHistograms.get(i));
+        }
 
         tornadoExecutionPlan.withWarmUp().withGridScheduler(gridScheduler2);
         tornadoExecutionPlan.execute();
