@@ -298,7 +298,7 @@ public class Sort extends Operator {
 
         GridScheduler gridScheduler1 = new GridScheduler();
         gridScheduler1.setWorkerGrid("s1.scan-0", scanWorker);
-        executionPlan1.withWarmUp().withGridScheduler(gridScheduler);
+        executionPlan1.withWarmUp().withGridScheduler(gridScheduler1);
         executionPlan1.execute();
 
         System.out.println("Histograms after scan");
