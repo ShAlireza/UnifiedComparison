@@ -67,7 +67,7 @@ public class Sort extends Operator {
     }
 
     public static void scan(KernelContext context, int[] input, int[] sum) {
-        int[] temp = context.allocateIntLocalArray(4 * 128 * 4);
+        int[] temp = context.allocateIntLocalArray(4 * 128);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx;
         int item = context.localIdx;
