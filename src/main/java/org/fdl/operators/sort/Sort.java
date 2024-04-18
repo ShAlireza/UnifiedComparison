@@ -174,9 +174,6 @@ public class Sort extends Operator {
     }
 
     public void tornadoSetup() {
-        int histosplit = 256;
-        int radix = 2 << 8;
-
         int passes = 4;
         int baseSize = 512;
         int rest = baseSize % (groups * items);
@@ -199,9 +196,9 @@ public class Sort extends Operator {
             System.out.println(keysIn.get(i));
         }
 
-        IntArray deviceHistograms = new IntArray(radix * groups * items);
-        IntArray deviceSum = new IntArray(histosplit);
-        IntArray deviceTempSum = new IntArray(histosplit);
+        IntArray deviceHistograms = new IntArray(256 * groups * items);
+        IntArray deviceSum = new IntArray(256);
+        IntArray deviceTempSum = new IntArray(256);
 
         IntArray permutationIn = new IntArray(size);
         for (int i = 0; i < size; i++) {
@@ -214,8 +211,8 @@ public class Sort extends Operator {
         WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
         histogramWorker.setLocalWork(items, 1, 1);
 
-        int totalLocalScanItems = radix * groups * items / 2;
-        int localItems = totalLocalScanItems / histosplit;
+        int totalLocalScanItems = 256 * groups * items / 2;
+        int localItems = totalLocalScanItems / 256;
 
         WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
         scanWorker.setLocalWork(localItems, 1, 1);
@@ -224,14 +221,14 @@ public class Sort extends Operator {
         System.out.println(scanWorker.getLocalWork()[0]);
         System.out.println(scanWorker.getNumberOfWorkgroups()[0]);
 
-        totalLocalScanItems = histosplit / 2;
+        totalLocalScanItems = 256 / 2;
         localItems = totalLocalScanItems;
 
         WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
         scan2Worker.setLocalWork(localItems, 1, 1);
 
-        totalLocalScanItems = radix * groups * items / 2;
-        localItems = totalLocalScanItems / histosplit;
+        totalLocalScanItems = 256 * groups * items / 2;
+        localItems = totalLocalScanItems / 256;
 
         WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
         mergeWorker.setLocalWork(localItems, 1, 1);
