@@ -39,7 +39,7 @@ public class Sort extends Operator {
         this.outputRow = new ArrayList<UnsafeRow>();
     }
 
-    public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
+    public static void histogram(KernelContext context, IntArray keys, int length, int pass, int[] globalHistograms) {
         int[] localHistograms = context.allocateIntLocalArray(256 * 4);
 
         int group = context.groupIdx;
@@ -62,19 +62,19 @@ public class Sort extends Operator {
         context.localBarrier();
 
         for (int i = 0; i < 256; i++) {
-            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
+            globalHistograms[i * 128 * 4 + 4 * group + item] = localHistograms[i * 4 + item];
         }
     }
 
-    public static void scan(KernelContext context, IntArray input, IntArray sum) {
+    public static void scan(KernelContext context, int[] input, int[] sum) {
         int[] temp = context.allocateIntLocalArray(4 * 128 * 4);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx;
         int item = context.localIdx;
         int n = context.localGroupSizeX << 1;
 
-        temp[2 * item] = input.get(gid2);
-        temp[2 * item + 1] = input.get(gid2 + 1);
+        temp[2 * item] = input[gid2];
+        temp[2 * item + 1] = input[gid2 + 1];
 
         int decale = 1;
 
@@ -89,7 +89,7 @@ public class Sort extends Operator {
         }
 
         if (item == 0) {
-            sum.set(group, temp[n - 1]);
+            sum[group] = temp[n - 1];
             temp[n - 1] = 0;
         }
 
@@ -110,11 +110,11 @@ public class Sort extends Operator {
 
         int index = item << 1;
         if (item == 0) {
-            input.set(gid2, temp[index]);
-            input.set(gid2 + 1, temp[index + 1]);
+            input[gid2] =  temp[index];
+            input[gid2 + 1] = temp[index + 1];
         }
-        input.set(gid2, temp[index]);
-        input.set(gid2 + 1, temp[index + 1]);
+        input[gid2] = temp[index];
+        input[gid2 + 1] = temp[index + 1];
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
@@ -176,8 +176,10 @@ public class Sort extends Operator {
             System.out.println(keysIn.get(i));
         }
 
-        IntArray deviceHistograms = new IntArray(256 * groups * items);
-        IntArray deviceSum = new IntArray(256);
+//        IntArray deviceHistograms = new IntArray(256 * groups * items);
+        int[] deviceHistograms = new int[256 * groups * items];
+        int[] deviceSum = new int[256];
+//        IntArray deviceSum = new IntArray(256);
         IntArray deviceTempSum = new IntArray(256);
 
         IntArray permutationIn = new IntArray(size);
@@ -262,17 +264,17 @@ public class Sort extends Operator {
         // 10240
         System.out.println("Histograms");
         int sum = 0;
-        for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            sum += deviceHistograms.get(i);
+        for (int i = 0; i < deviceHistograms.length; i++) {
+            sum += deviceHistograms[i];
 //            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
 //                System.out.println("ERROR");
-                System.out.println(deviceHistograms.get(i));
+                System.out.println(deviceHistograms[i]);
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
         System.out.println("----------- sum -------------");
-        for (int i = 0; i < deviceSum.getSize(); i++) {
-            System.out.println(deviceSum.get(i));
+        for (int i = 0; i < deviceSum.length; i++) {
+            System.out.println(deviceSum[i]);
         }
     }
 
