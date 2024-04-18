@@ -187,12 +187,10 @@ public class Sort extends Operator {
         IntArray permutationOut = new IntArray(size);
 
         GridScheduler gridScheduler = new GridScheduler();
+        GridScheduler gridScheduler2 = new GridScheduler();
 
         WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
         histogramWorker.setLocalWork(items, 1, 1);
-        System.out.println("Histogram: ");
-        System.out.println(histogramWorker.getGlobalWork()[0]);
-        System.out.println(histogramWorker.getLocalWork()[0]);
 
         int totalLocalScanItems = 256 * groups * items / 2;
         int localItems = totalLocalScanItems / 256;
@@ -209,24 +207,15 @@ public class Sort extends Operator {
 
         WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
         scan2Worker.setLocalWork(localItems, 1, 1);
-        System.out.println("Scan2: ");
-        System.out.println(scan2Worker.getGlobalWork()[0]);
-        System.out.println(scan2Worker.getLocalWork()[0]);
 
         totalLocalScanItems = 256 * groups * items / 2;
         localItems = totalLocalScanItems / 256;
 
         WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
         mergeWorker.setLocalWork(localItems, 1, 1);
-        System.out.println("Merge: ");
-        System.out.println(mergeWorker.getGlobalWork()[0]);
-        System.out.println(mergeWorker.getLocalWork()[0]);
 
         WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
         reorderWorker.setLocalWork(items, 1, 1);
-        System.out.println("Reorder: ");
-        System.out.println(reorderWorker.getGlobalWork()[0]);
-        System.out.println(reorderWorker.getLocalWork()[0]);
 
 //        TaskGraph taskGraph = new TaskGraph("s0")
 //                .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
@@ -234,7 +223,7 @@ public class Sort extends Operator {
 //        for (int pass = 0; pass < passes; pass++) {
         int pass = 0;
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
+            gridScheduler2.setWorkerGrid("s1.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
@@ -281,10 +270,14 @@ public class Sort extends Operator {
 //        ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
 //        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
-        executionPlan = new TornadoExecutionPlan(taskGraph1.snapshot(), taskGraph2.snapshot());
+        executionPlan = new TornadoExecutionPlan(taskGraph1.snapshot());
+        TornadoExecutionPlan tornadoExecutionPlan = new TornadoExecutionPlan(taskGraph2.snapshot());
 
         executionPlan.withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
+
+        tornadoExecutionPlan.withWarmUp().withGridScheduler(gridScheduler2);
+        tornadoExecutionPlan.execute();
 
         int sum = 0;
         System.out.println("Histograms after scan");
