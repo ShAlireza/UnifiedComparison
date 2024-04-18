@@ -20,7 +20,7 @@ public class Sort extends Operator {
     private final ArrayList<UnsafeRow> inputs;
     private final StructType schema;
     private UnsafeExternalRowSorter sorter;
-    private scala.collection.Iterator<InternalRow> sortedIterator; // TODO: is this UnsafeRow?
+    private scala.collection.Iterator<InternalRow> sortedIterator;
     private boolean needToSort;
     private long executionTime;
     private boolean runCPU = true;
@@ -233,14 +233,14 @@ public class Sort extends Operator {
         passes = 1;
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
+//                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
 //                    .prebuiltTask("scan-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/sortScan.cl",
