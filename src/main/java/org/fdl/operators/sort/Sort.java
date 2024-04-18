@@ -67,7 +67,7 @@ public class Sort extends Operator {
     }
 
     public static void scan(KernelContext context, IntArray input, IntArray sum) {
-        int[] temp = context.allocateIntLocalArray(4 * 128);
+        int[] temp = context.allocateIntLocalArray(4 * 128 * 4);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx;
         int item = context.localIdx;
@@ -190,9 +190,6 @@ public class Sort extends Operator {
 
         WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
         histogramWorker.setLocalWork(items, 1, 1);
-        System.out.println("Histogram: ");
-        System.out.println(histogramWorker.getGlobalWork()[0]);
-        System.out.println(histogramWorker.getLocalWork()[0]);
 
         int totalLocalScanItems = 256 * groups * items / 2;
         int localItems = totalLocalScanItems / 256;
@@ -209,38 +206,29 @@ public class Sort extends Operator {
 
         WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
         scan2Worker.setLocalWork(localItems, 1, 1);
-        System.out.println("Scan2: ");
-        System.out.println(scan2Worker.getGlobalWork()[0]);
-        System.out.println(scan2Worker.getLocalWork()[0]);
 
         totalLocalScanItems = 256 * groups * items / 2;
         localItems = totalLocalScanItems / 256;
 
         WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
         mergeWorker.setLocalWork(localItems, 1, 1);
-        System.out.println("Merge: ");
-        System.out.println(mergeWorker.getGlobalWork()[0]);
-        System.out.println(mergeWorker.getLocalWork()[0]);
 
         WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
         reorderWorker.setLocalWork(items, 1, 1);
-        System.out.println("Reorder: ");
-        System.out.println(reorderWorker.getGlobalWork()[0]);
-        System.out.println(reorderWorker.getLocalWork()[0]);
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
         passes = 1;
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
-//                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
 //                    .prebuiltTask("scan-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/sortScan.cl",
@@ -282,40 +270,10 @@ public class Sort extends Operator {
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
-//        System.out.println("----------- sum -------------");
-//        for (int i = 0; i < deviceSum.getSize(); i++) {
-//            System.out.println(deviceSum.get(i));
-//        }
-
-        TaskGraph taskGraph1 = new TaskGraph("s1")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, deviceHistograms)
-                .task("scan-" + 0, Sort::scan, context, deviceHistograms, deviceSum)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, deviceSum);
-
-        ImmutableTaskGraph immutableTaskGraph1 = taskGraph1.snapshot();
-
-        TornadoExecutionPlan executionPlan1 = new TornadoExecutionPlan(immutableTaskGraph1);
-
-        GridScheduler gridScheduler1 = new GridScheduler();
-        gridScheduler1.setWorkerGrid("s1.scan-0", scanWorker);
-        executionPlan1.withWarmUp().withGridScheduler(gridScheduler1);
-        executionPlan1.execute();
-
-        System.out.println("Histograms after scan");
-        sum = 0;
-        for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            sum += deviceHistograms.get(i);
-//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
-//                System.out.println("ERROR");
-            System.out.println(deviceHistograms.get(i));
-//            }
-        }
-        System.out.println("Sum of all histograms: " + sum);
         System.out.println("----------- sum -------------");
         for (int i = 0; i < deviceSum.getSize(); i++) {
             System.out.println(deviceSum.get(i));
         }
-
     }
 
 
