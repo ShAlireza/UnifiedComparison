@@ -272,7 +272,7 @@ public class Sort extends Operator {
         executionPlan.withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
         // 10240
-        System.out.println("Device histogram sample: " + deviceHistograms.get(1 * 4 + 1));
+        System.out.println("Histograms");
         int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             sum += deviceHistograms.get(i);
@@ -282,10 +282,40 @@ public class Sort extends Operator {
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
-        System.out.println("----------- SUM -------------");
+//        System.out.println("----------- sum -------------");
+//        for (int i = 0; i < deviceSum.getSize(); i++) {
+//            System.out.println(deviceSum.get(i));
+//        }
+
+        TaskGraph taskGraph1 = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, deviceHistograms)
+                .task("scan-" + 0, Sort::scan, context, deviceHistograms, deviceSum)
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, deviceSum);
+
+        ImmutableTaskGraph immutableTaskGraph1 = taskGraph1.snapshot();
+
+        TornadoExecutionPlan executionPlan1 = new TornadoExecutionPlan(immutableTaskGraph1);
+
+        GridScheduler gridScheduler1 = new GridScheduler();
+        gridScheduler1.setWorkerGrid("s1.scan-0", scanWorker);
+        executionPlan1.withWarmUp().withGridScheduler(gridScheduler);
+        executionPlan1.execute();
+
+        System.out.println("Histograms after scan");
+        sum = 0;
+        for (int i = 0; i < deviceHistograms.getSize(); i++) {
+            sum += deviceHistograms.get(i);
+//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
+//                System.out.println("ERROR");
+            System.out.println(deviceHistograms.get(i));
+//            }
+        }
+        System.out.println("Sum of all histograms: " + sum);
+        System.out.println("----------- sum -------------");
         for (int i = 0; i < deviceSum.getSize(); i++) {
             System.out.println(deviceSum.get(i));
         }
+
     }
 
 
