@@ -174,7 +174,7 @@ public class Sort extends Operator {
     }
 
     public void tornadoSetup() {
-        int histosplit = 512;
+        int histosplit = 256;
         int radix = 2 << 8;
 
         int passes = 4;
