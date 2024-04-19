@@ -138,10 +138,10 @@ public class Sort extends Operator {
             input.set(1, 11); // input[1] = temp[1]
         }
 
-        input.set(gid2, temp[index]); // input[0] = temp[0]
+        input.set(gid2, temp[index]); // input[0] = temp[0] gid = 0 -> thread 0 can set input[0]
         input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
 
-        if (context.globalIdx == context.globalGroupSizeX - 1) {
+        if (context.globalIdx == 0) {
             variable.set(0, input.get(0));
             variable.set(1, input.get(1));
         }
