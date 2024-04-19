@@ -66,7 +66,7 @@ public class Sort extends Operator {
         }
     }
 
-    public static void scan(KernelContext context, IntArray input, IntArray sum) {
+    public static void scan(KernelContext context, IntArray input, IntArray sum, IntArray variable) {
         int[] temp = context.allocateIntLocalArray(4 * 128);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx; // 0, 1, ..., 255
@@ -137,8 +137,13 @@ public class Sort extends Operator {
             input.set(gid2, temp[index]); // input[0] = temp[0]
             input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
         }
+
         input.set(gid2, temp[index]); // input[0] = temp[0]
         input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
+
+        if (context.globalIdx == 0) {
+            variable.set(0, temp[index]);
+        }
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
@@ -190,7 +195,7 @@ public class Sort extends Operator {
         IntArray keysOut = new IntArray(size);
         System.out.println("KeysOut size: " + keysOut.getSize());
 
-        for (int i = 511; i >= 0 ; i--) {
+        for (int i = 511; i >= 0; i--) {
             keysIn.set(511 - i, i);
         }
 //        for (int i = inputs.size(); i < size; i++) {
@@ -243,6 +248,7 @@ public class Sort extends Operator {
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
         passes = 1;
+        IntArray variable = new IntArray(1);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
@@ -252,7 +258,7 @@ public class Sort extends Operator {
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum, variable);
 //                    .prebuiltTask("scan-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/sortScan.cl",
@@ -274,7 +280,7 @@ public class Sort extends Operator {
 //            permutationIn = permutationOut;
 //            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum, deviceTempSum);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum, deviceTempSum, variable);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
@@ -290,7 +296,7 @@ public class Sort extends Operator {
             sum += deviceHistograms.get(i);
 //            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
 //                System.out.println("ERROR");
-                System.out.println(deviceHistograms.get(i));
+            System.out.println(deviceHistograms.get(i));
 //            }
         }
         System.out.println("Sum of all histograms: " + sum);
@@ -298,6 +304,8 @@ public class Sort extends Operator {
         for (int i = 0; i < deviceSum.getSize(); i++) {
             System.out.println(deviceSum.get(i));
         }
+
+        System.out.println("variable: "  + variable.get(0));
     }
 
 
