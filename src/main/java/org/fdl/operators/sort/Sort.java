@@ -133,7 +133,7 @@ public class Sort extends Operator {
         context.localBarrier();
 
         int index = item << 1;
-        if (item == 0) {
+        if (gid2 == 0) {
             input.set(0, 10); // input[0] = temp[0]
             input.set(1, 11); // input[1] = temp[1]
         }
