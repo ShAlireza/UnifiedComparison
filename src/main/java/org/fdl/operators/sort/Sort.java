@@ -143,6 +143,7 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
+            variable.set(1, input.get(0));
         }
     }
 
@@ -248,7 +249,7 @@ public class Sort extends Operator {
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
         passes = 1;
-        IntArray variable = IntArray.fromElements(42);
+        IntArray variable = IntArray.fromElements(42, 42);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
@@ -305,7 +306,7 @@ public class Sort extends Operator {
             System.out.println(deviceSum.get(i));
         }
 
-        System.out.println("variable: "  + variable.get(0));
+        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1));
     }
 
 
