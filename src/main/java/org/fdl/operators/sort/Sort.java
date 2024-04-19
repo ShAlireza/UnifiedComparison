@@ -143,7 +143,7 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
-            variable.set(1, 100);
+            variable.set(1, gid2);
         }
     }
 
