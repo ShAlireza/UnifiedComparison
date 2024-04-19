@@ -143,9 +143,8 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
+            variable.set(1, input.get(0));
         }
-        context.globalBarrier();
-        variable.set(1, input.get(0));
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
