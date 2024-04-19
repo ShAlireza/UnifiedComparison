@@ -143,7 +143,7 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
-            variable.set(1, gid2);
+            variable.set(1, n);
         }
     }
 
@@ -247,7 +247,7 @@ public class Sort extends Operator {
         reorderWorker.setLocalWork(items, 1, 1);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn);
         passes = 1;
         IntArray variable = IntArray.fromElements(42, 42);
         for (int pass = 0; pass < passes; pass++) {
@@ -281,7 +281,7 @@ public class Sort extends Operator {
 //            permutationIn = permutationOut;
 //            permutationOut = temp;
         }
-        taskGraph = taskGraph.transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum, deviceTempSum, variable);
+        taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, keysOut, permutationOut, deviceSum, deviceTempSum, variable);
 
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
