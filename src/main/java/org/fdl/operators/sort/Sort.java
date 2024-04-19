@@ -81,49 +81,53 @@ public class Sort extends Operator {
         int decale = 1;
 
         // 256, 128, 64, 32, 16, 8, 4, 2, 1
-        // item = 0, 1, 2, ......., 255
-        // item = 0, 1, 2, ......, 127
-        // item = 0, 1, 2, ....., 63
-        // item = 0, 1, 2, ...., 31
-        // item = 0, 1, 2, ..., 15
-        // item = 0, 1, 2, .., 7
-        // item = 0, 1, 2, 3
-        // item = 0, 1
-        // item = 0
+        // item = 0, 1, 2, ......., 255: decale = 1 --> temp[1] += temp[0] | temp[3] += temp[2] | .... | temp[511] += temp[510]
+        // item = 0, 1, 2, ......, 127: decale = 2 --> temp[3] += temp[1] | temp[7] += temp[5] | .... | temp[511] += temp[509]
+        // item = 0, 1, 2, ....., 63: decale = 4 --> temp[7] += temp[3] | temp[15] += temp[11] | .... | temp[511] += temp[507]
+        // item = 0, 1, 2, ...., 31: decale = 8 --> temp[15] += temp[7] | temp[31] += temp[23] | .... | temp[511] += temp[503]
+        // item = 0, 1, 2, ..., 15: decale = 16 --> temp[31] += temp[15] | temp[63] += temp[47] | .... | temp[511] += temp[495]
+        // item = 0, 1, 2, .., 7: decale = 32 --> temp[63] += temp[31] | temp[127] += temp[95] | .... | temp[511] += temp[479]
+        // item = 0, 1, 2, 3: decale 64 --> temp[127] += temp[63] | temp[255] += temp[191] | .... | temp[511] += temp[447]
+        // item = 0, 1: decale 128: --> temp[255] += temp[127] | temp[511] += temp[383]
+        // item = 0: decale = 256 --> temp[511] += temp[255]
         for (int d = n >> 1; d > 0; d = d >> 1) {
             context.localBarrier();
             if (item < d) {
-                // 256 * (255 * 2 + 1) - 1 =
                 int ai = decale * ((item << 1) + 1) - 1; // 0 | 1 | 3 | 7 | 15 | 31 | 63 | 127 | 255
                 int bi = decale * ((item << 1) + 2) - 1; // 1 | 3 | 7 | 15 | 31 | 63 | 127 | 255 | 511
                 temp[bi] += temp[ai]; // temp[1] += temp[0] | temp[3] += temp[1] | temp[7] += temp[3] ,,, | temp[511] += temp[255]
             }
             decale = decale << 1;
         }
-        // decale = 512
         if (item == 0) {
-            sum.set(group, temp[n - 1]); // sum[0] = temp[7]
-            temp[n - 1] = 0;
+            sum.set(group, temp[n - 1]); // sum[0] = temp[511]
+            temp[n - 1] = 0; // temp[511] = 0
         }
 
         // temp[1] = temp[0] = 0
 
+        // decale = 512
         // down sweep phase
-        // n = 4 * 2 = 8
-        // d = 1, 2, 4
-        // 0
-        // 0, 1
-        // 0, 1, 2, 3
-        // decale = 8
+        // n = 256 * 2 = 512
+        // d = 1, 2, 4, 8, 16, 32, 64, 128, 256
+        // item: 0: decale = 256 --> t = temp[255], temp[255] = temp[511], temp[511] += t
+        // item: 0, 1: decale = 128 --> t = temp[127], temp[127] = temp[255], temp[255] += t | t = temp[383], temp[383] = temp[511], temp[511] += t
+        // item: 0, 1, 2, 3: decale = 64 --> t = temp[63], temp[63] = temp[127], temp[127] += t | .... | t = temp[447], temp[447] = temp[511], temp[511] += t
+        // item = 0, 1, 2, .., 7: decale = 32 --> t = temp[31], temp[31] = temp[63], temp[63] += t | .... | t = temp[479], temp[479] = temp[511], temp[511] += t
+        // item = 0, 1, 2, ..., 15: decale = 16 --> t = temp[15], temp[15] = temp[31], temp[31] += t | .... | t = temp[495], temp[495] = temp[511], temp[511] += t
+        // item = 0, 1, 2, ...., 31: decale = 8 --> t = temp[7], temp[7] = temp[15], temp[15] += t | .... | t = temp[503], temp[503] = temp[511]l, temp[511] += t
+        // item = 0, 1, 2, ....., 63: decale = 4 --> t = temp[3], temp[3] = temp[7], temp[7] += t | ..... | t = temp[507], temp[507] = temp[511], temp[511] += t
+        // item = 0, 1, 2, ......, 127: decale = 2 --> t = temp[1], temp[1] = temp[3], temp[3] += t | .... | t = temp[509], temp[509] = temp[511], temp[511] += t
+        // item = 0, 1, 2, ......., 255: decale = 1 --> t = temp[0], temp[0] = temp[1], temp[1] += t | ... | t = temp[510], temp[510] = temp[511], temp[511] += t
         for (int d = 1; d < n; d = d << 1) {
             decale = decale >> 1;
             context.localBarrier();
             if (item < d) {
-                int ai = decale * ((item << 1) + 1) - 1; // 3 | 1 | 0
-                int bi = decale * ((item << 1) + 2) - 1; // 7 | 3 | 1
-                int t = temp[ai]; // t = temp[3] | t = temp[1] | t = temp[0]
-                temp[ai] = temp[bi]; // temp[3] = temp[7] | temp[1] = temp[3] | temp[0] = temp[1]
-                temp[bi] += t; // temp[7] += t | temp[3] += t | temp[1] += t
+                int ai = decale * ((item << 1) + 1) - 1;
+                int bi = decale * ((item << 1) + 2) - 1;
+                int t = temp[ai];
+                temp[ai] = temp[bi];
+                temp[bi] += t;
             }
         }
         context.localBarrier();
