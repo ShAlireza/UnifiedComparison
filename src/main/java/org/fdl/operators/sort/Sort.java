@@ -143,7 +143,7 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
-            variable.set(1, input.get(0));
+            variable.set(1, 100);
         }
     }
 
@@ -295,10 +295,7 @@ public class Sort extends Operator {
         int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
             sum += deviceHistograms.get(i);
-//            if (deviceHistograms.get(i) >= keysOut.getSize() || deviceHistograms.get(i) < 0) {
-//                System.out.println("ERROR");
             System.out.println(deviceHistograms.get(i));
-//            }
         }
         System.out.println("Sum of all histograms: " + sum);
         System.out.println("----------- sum -------------");
