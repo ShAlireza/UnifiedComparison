@@ -288,7 +288,7 @@ public class Sort extends Operator {
 
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
-        executionPlan.withDevice(TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0)).withWarmUp().withGridScheduler(gridScheduler);
+        executionPlan.withDevice(TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1)).withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
         // 10240
         System.out.println("Histograms");
