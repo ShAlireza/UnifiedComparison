@@ -143,8 +143,9 @@ public class Sort extends Operator {
 
         if (context.globalIdx == 0) {
             variable.set(0, temp[index]);
-            variable.set(1, n);
         }
+
+        variable.set(1, input.get(0));
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
@@ -288,7 +289,7 @@ public class Sort extends Operator {
 
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
-        executionPlan.withDevice(TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1)).withWarmUp().withGridScheduler(gridScheduler);
+        executionPlan.withDevice(TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0)).withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
         // 10240
         System.out.println("Histograms");
