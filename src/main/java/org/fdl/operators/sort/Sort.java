@@ -248,7 +248,7 @@ public class Sort extends Operator {
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, keysIn, permutationIn);
         passes = 1;
-        IntArray variable = new IntArray(1);
+        IntArray variable = IntArray.fromElements(42);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
