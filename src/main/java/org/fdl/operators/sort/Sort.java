@@ -144,6 +144,8 @@ public class Sort extends Operator {
         if (context.globalIdx == 0) {
             variable.set(0, input.get(0));
             variable.set(1, input.get(1));
+            variable.set(2, temp[0]);
+            variable.set(3, temp[1]);
         }
     }
 
@@ -303,7 +305,7 @@ public class Sort extends Operator {
             System.out.println(deviceSum.get(i));
         }
 
-        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1));
+        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1) + ", " + variable.get(2) + ", " + variable.get(3));
     }
 
 
