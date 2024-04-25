@@ -323,19 +323,19 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum)
   }  // B14
   // BLOCK 15
   barrier(CLK_LOCAL_MEM_FENCE);
-  b_59  =  i_10 == 0;
-  if(b_59)
-  {
-    // BLOCK 16
-    i_60  =  adi_2[i_11];
-    *((__global int *) ul_8)  =  i_60;
-    i_61  =  adi_2[i_17];
-    *((__global int *) ul_8)  =  i_61;
-  }  // B16
-  else
-  {
-    // BLOCK 17
-  }  // B17
+  // b_59  =  i_10 == 0;
+  // if(b_59)
+  // {
+  //   // BLOCK 16
+  //   i_60  =  adi_2[i_11];
+  //   *((__global int *) ul_8)  =  i_60;
+  //   i_61  =  adi_2[i_17];
+  //   *((__global int *) ul_8)  =  i_61;
+  // }  // B16
+  // else
+  // {
+  //   // BLOCK 17
+  // }  // B17
   // BLOCK 18 MERGES [17 16 ]
   i_62  =  adi_2[i_11];
   *((__global int *) ul_8)  =  i_62;
