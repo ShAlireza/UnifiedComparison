@@ -187,7 +187,8 @@ public class Sort extends Operator {
 
     public void tornadoSetup() {
         int passes = 4;
-        int baseSize = 512;
+//        int baseSize = 512;
+        int baseSize = inputs.size();
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
         int sizeInBytes = Integer.SIZE / 8 * size;
