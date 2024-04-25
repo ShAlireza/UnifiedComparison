@@ -66,7 +66,7 @@ public class Sort extends Operator {
         }
     }
 
-    public static void scan(KernelContext context, IntArray input, IntArray sum, IntArray variable) {
+    public static void scan(KernelContext context, IntArray input, IntArray sum) {
         int[] temp = context.allocateIntLocalArray(4 * 128);
         int gid2 = context.globalIdx << 1;
         int group = context.groupIdx; // 0, 1, ..., 255
@@ -141,12 +141,12 @@ public class Sort extends Operator {
         input.set(gid2, temp[index]); // input[0] = temp[0] gid = 0 -> thread 0 can set input[0]
         input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
 
-        if (context.globalIdx == 0) {
-            variable.set(0, input.get(0));
-            variable.set(1, input.get(1));
-            variable.set(2, temp[0]);
-            variable.set(3, temp[1]);
-        }
+//        if (context.globalIdx == 0) {
+//            variable.set(0, input.get(0));
+//            variable.set(1, input.get(1));
+//            variable.set(2, temp[0]);
+//            variable.set(3, temp[1]);
+//        }
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
@@ -261,7 +261,7 @@ public class Sort extends Operator {
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum, variable);
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
 //                    .prebuiltTask("scan-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/sortScan.cl",
