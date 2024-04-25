@@ -258,14 +258,14 @@ public class Sort extends Operator {
         IntArray variable = IntArray.fromElements(42, 42, 42, 42);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
-//                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
 //                    .prebuiltTask("scan-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/sortScan.cl",
