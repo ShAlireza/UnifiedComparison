@@ -199,13 +199,12 @@ R"CLC(
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_fp16 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__attribute__((vec_type_hint(KEY_TYPE)))
-__kernel void scanTornado(__global uchar *input, __global uchar *sum)
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *input, __global uchar *sum)
 {
-  ulong ul_8, ul_43, ul_0, ul_15, ul_1;
-  int i_44, i_45, i_46, i_39, i_40, i_35, i_37, i_38, i_31, i_32, i_33, i_34, i_60, i_61, i_62, i_55, i_56, i_57, i_58, i_51, i_52, i_53, i_54, i_47, i_49, i_50, i_11, i_12, i_9, i_10, i_3, i_4, i_5, i_63, i_27, i_28, i_29, i_30, i_23, i_24, i_25, i_19, i_20, i_21, i_22, i_16, i_17, i_18;
-  long l_7, l_6, l_13, l_14, l_41, l_42;
-  bool b_59, b_48, b_36, b_26;
+  ulong ul_8, ul_43, ul_15, ul_0, ul_1;
+  long l_6, l_14, l_13, l_42, l_41, l_7;
+  int i_63, i_5, i_4, i_3, i_10, i_9, i_12, i_11, i_18, i_17, i_16, i_22, i_21, i_20, i_19, i_25, i_24, i_23, i_30, i_29, i_28, i_27, i_34, i_33, i_32, i_31, i_38, i_37, i_35, i_40, i_39, i_46, i_45, i_44, i_50, i_49, i_47, i_54, i_53, i_52, i_51, i_58, i_57, i_56, i_55, i_62, i_61, i_60;
+  bool b_26, b_36, b_48, b_59;
 
   // BLOCK 0
   ul_0  =  (ulong) input;
@@ -330,7 +329,7 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum)
     i_60  =  adi_2[i_11];
     *((__global int *) ul_8)  =  i_60;
     i_61  =  adi_2[i_17];
-    *((__global int *) ul_15)  =  i_61;
+    *((__global int *) ul_8)  =  i_61;
   }  // B16
   else
   {
@@ -743,8 +742,8 @@ class RadixSortBase {
     }
 
     void _scan() {
-        kernelScan.setArg(0, deviceHistograms);
-        kernelScan.setArg(1, deviceSum);
+        // kernelScan.setArg(0, deviceHistograms);
+        // kernelScan.setArg(1, deviceSum);
         kernelScanTornado.setArg(0, deviceHistograms);
         kernelScanTornado.setArg(1, deviceSum);
 
@@ -777,8 +776,8 @@ class RadixSortBase {
           std::cout << value << std::endl;
         }
 
-        kernelScan.setArg(0, deviceSum);
-        kernelScan.setArg(1, deviceTempSum);
+        // kernelScan.setArg(0, deviceSum);
+        // kernelScan.setArg(1, deviceTempSum);
 
         kernelScanTornado.setArg(0, deviceSum);
         kernelScanTornado.setArg(1, deviceTempSum);
