@@ -2,7 +2,6 @@
 #define __OCLRADIXSORT_HPP
 
 // 
-#include <ostream>
 #include <vector>
 #define __CL_ENABLE_EXCEPTIONS
 
@@ -201,7 +200,7 @@ R"CLC(
 #pragma OPENCL EXTENSION cl_khr_fp16 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __attribute__((vec_type_hint(KEY_TYPE)))
-__kernel void scanTornado(__global uchar *input, __global uchar *sum, __local int * adi_2)
+__kernel void scanTornado(__global uchar *input, __global uchar *sum)
 {
   ulong ul_8, ul_43, ul_15, ul_0, ul_1;
   long l_6, l_14, l_13, l_42, l_41, l_7;
@@ -211,7 +210,7 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum, __local in
   // BLOCK 0
   ul_0  =  (ulong) input;
   ul_1  =  (ulong) sum;
-  // __local int adi_2[512];
+  __local int adi_2[512];
   i_3  =  get_global_id(0);
   i_4  =  i_3 << 1;
   // i_5  =  i_4 + 6;
@@ -672,9 +671,7 @@ class RadixSortBase {
             localWorkItemsTranspose = {1, tileSizeCalibrated};
         }
 
-        // kernelScan.setArg(2, sizeof(HistogramType) * std::max(histosplit, radix * groups * items / histosplit), nullptr);
-        kernelScanTornado.setArg(2, sizeof(HistogramType) * std::max(histosplit, radix * groups * items / histosplit), nullptr);
-        std::cout << "Size of local array: " << std::max(histosplit, radix * groups * items / histosplit) << std::endl;
+        kernelScan.setArg(2, sizeof(HistogramType) * std::max(histosplit, radix * groups * items / histosplit), nullptr);
 
         kernelHistogram.setArg(1, size);
         kernelHistogram.setArg(3, deviceHistograms);
