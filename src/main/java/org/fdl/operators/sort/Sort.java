@@ -135,7 +135,7 @@ public class Sort extends Operator {
         int index = item << 1;
         if (item == 0) {
             input.set(gid2, temp[index]); // input[0] = temp[0]
-            input.set(gid2, temp[index + 1]); // input[1] = temp[1]
+            input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
         }
 
         input.set(gid2, temp[index]); // input[0] = temp[0] gid = 0 -> thread 0 can set input[0]
@@ -198,12 +198,15 @@ public class Sort extends Operator {
         IntArray keysOut = new IntArray(size);
         System.out.println("KeysOut size: " + keysOut.getSize());
 
-        for (int i = 511; i >= 0; i--) {
-            keysIn.set(511 - i, i);
-        }
-//        for (int i = inputs.size(); i < size; i++) {
-//            keysIn.set(i, Integer.MAX_VALUE);
+//        for (int i = 511; i >= 0; i--) {
+//            keysIn.set(511 - i, i);
 //        }
+        for (int i = 0; i < inputs.size(); i++) {
+            keysIn.set(i, (int)inputs.get(i).getLong(1));
+        }
+        for (int i = inputs.size(); i < size; i++) {
+            keysIn.set(i, Integer.MAX_VALUE);
+        }
         for (int i = 0; i < 10; i++) {
             System.out.println(keysIn.get(i));
         }
