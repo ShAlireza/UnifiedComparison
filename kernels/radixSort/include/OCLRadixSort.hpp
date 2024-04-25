@@ -201,7 +201,7 @@ R"CLC(
 #pragma OPENCL EXTENSION cl_khr_fp16 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __attribute__((vec_type_hint(KEY_TYPE)))
-__kernel void scanTornado(__global uchar *input, __global uchar *sum, __local  int *temp)
+__kernel void scanTornado(__global uchar *input, __global uchar *sum, __local int * adi_2)
 {
   ulong ul_8, ul_43, ul_15, ul_0, ul_1;
   long l_6, l_14, l_13, l_42, l_41, l_7;
