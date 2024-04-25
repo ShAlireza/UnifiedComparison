@@ -213,8 +213,8 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum)
   __local int adi_2[512];
   i_3  =  get_global_id(0);
   i_4  =  i_3 << 1;
-  // i_5  =  i_4 + 6;
-  i_5 = i_4;
+  i_5  =  i_4 + 6;
+  // i_5 = i_4;
   l_6  =  (long) i_5;
   l_7  =  l_6 << 2;
   ul_8  =  ul_0 + l_7;
@@ -222,8 +222,8 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum)
   i_10  =  get_local_id(0);
   i_11  =  i_10 << 1;
   adi_2[i_11]  =  i_9;
-  // i_12  =  i_4 + 7;
-  i_12 = i_4 + 1;
+  i_12  =  i_4 + 7;
+  // i_12 = i_4 + 1;
   l_13  =  (long) i_12;
   l_14  =  l_13 << 2;
   ul_15  =  ul_0 + l_14;
@@ -274,8 +274,8 @@ __kernel void scanTornado(__global uchar *input, __global uchar *sum)
     i_37  =  i_20 + -1;
     i_38  =  adi_2[i_37];
     i_39  =  get_group_id(0);
-    // i_40  =  i_39 + 6;
-    i_40 = i_39;
+    i_40  =  i_39 + 6;
+    // i_40 = i_39;
     l_41  =  (long) i_40;
     l_42  =  l_41 << 2;
     ul_43  =  ul_1 + l_42;
