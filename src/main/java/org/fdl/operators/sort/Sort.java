@@ -251,12 +251,13 @@ public class Sort extends Operator {
         IntArray variable = IntArray.fromElements(42, 42, 42, 42);
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
-            GridScheduler reorderScanGridScheduler = new GridScheduler();
+            GridScheduler scanGridScheduler = new GridScheduler();
+            GridScheduler mergeGridScheduler = new GridScheduler();
 
             histogramGridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            reorderScanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
-            reorderScanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
-            reorderScanGridScheduler.setWorkerGrid("s1.merge-" + pass, mergeWorker);
+            scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
+            scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
+            mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
 //            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
@@ -264,7 +265,7 @@ public class Sort extends Operator {
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
-            TaskGraph scanReorderTaskGraph = new TaskGraph("s1")
+            TaskGraph scanTaskGraph = new TaskGraph("s1")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
                     .prebuiltTask("scan-" + 0,
                             "scan",
@@ -280,29 +281,37 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scan2Worker.getGlobalWork()[0]})
-//                    .prebuiltTask("merge-" + 0,
-//                            "merge",
-//                            "/root/Ported-Spark/kernels/merge.cl",
-//                            new Object[] {deviceSum, deviceHistograms},
-//                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
-//                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-//                            new int[] {(int)mergeWorker.getGlobalWork()[0]})
-                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
+//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
+            TaskGraph mergeTaskGraph = new TaskGraph("s2")
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
+                    .prebuiltTask("merge-" + 0,
+                            "merge",
+                            "/root/Ported-Spark/kernels/merge.cl",
+                            new Object[] {deviceSum, deviceHistograms},
+                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            new int[] {(int)mergeWorker.getGlobalWork()[0]})
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
             TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
                     .withGridScheduler(histogramGridScheduler);
-            TornadoExecutionPlan reorderScanExecutionPlan = new TornadoExecutionPlan(scanReorderTaskGraph.snapshot())
-                    .withGridScheduler(reorderScanGridScheduler);
+            TornadoExecutionPlan scanExecutionPlan = new TornadoExecutionPlan(scanTaskGraph.snapshot())
+                    .withGridScheduler(scanGridScheduler);
+            TornadoExecutionPlan mergeExecutionPlan = new TornadoExecutionPlan(mergeTaskGraph.snapshot())
+                    .withGridScheduler(mergeGridScheduler);
 
             histogramExecutionPlan.withWarmUp();
             histogramExecutionPlan.execute();
 
-            reorderScanExecutionPlan.withWarmUp();
-            reorderScanExecutionPlan.execute();
+            scanExecutionPlan.withWarmUp();
+            scanExecutionPlan.execute();
+
+            mergeExecutionPlan.withWarmUp();
+            mergeExecutionPlan.execute();
 
             // Swap
 //            IntArray temp = keysIn;
