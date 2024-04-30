@@ -231,7 +231,7 @@ public class Sort extends Operator {
         WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
         scanWorker.setLocalWork(localItems, 1, 1);
 
-        totalLocalScanItems = 512 / 2;
+        totalLocalScanItems = 256 / 2;
         localItems = totalLocalScanItems;
 
         WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
