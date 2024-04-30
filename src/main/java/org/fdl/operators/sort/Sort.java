@@ -269,8 +269,8 @@ public class Sort extends Operator {
                     .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/translatedScan.cl",
-                            new Object[] {deviceHistograms}, // , deviceSum},
-                            new Access[] {Access.READ_WRITE}, // , Access.READ_WRITE},
+                            new Object[] {deviceHistograms, deviceSum},
+                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {256 * groups * items / 2});
 //                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum);
