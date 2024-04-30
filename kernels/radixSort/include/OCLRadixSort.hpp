@@ -743,21 +743,21 @@ class RadixSortBase {
     }
 
     void _scan() {
-        // kernelScan.setArg(0, deviceHistograms);
-        // kernelScan.setArg(1, deviceSum);
-        kernelScanTornado.setArg(0, deviceHistograms);
-        kernelScanTornado.setArg(1, deviceSum);
+        kernelScan.setArg(0, deviceHistograms);
+        kernelScan.setArg(1, deviceSum);
+        // kernelScanTornado.setArg(0, deviceHistograms);
+        // kernelScanTornado.setArg(1, deviceSum);
 
         size_t totalLocalScanItems = radix * groups * items / 2;
         size_t localItems = totalLocalScanItems / histosplit;
         std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
         if (enableProfiling) {
             cl::Event event;
-            queue.enqueueNDRangeKernel(kernelScanTornado, 0, totalLocalScanItems, localItems, nullptr, &event);
+            queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems, nullptr, &event);
             queue.finish();
             _profilingInfo.scan += eventTiming(event);
         } else {
-            queue.enqueueNDRangeKernel(kernelScanTornado, 0, totalLocalScanItems, localItems);
+            queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
         std::cout << "Histograms after scan" << std::endl;
@@ -777,21 +777,21 @@ class RadixSortBase {
           std::cout << value << std::endl;
         }
 
-        // kernelScan.setArg(0, deviceSum);
-        // kernelScan.setArg(1, deviceTempSum);
+        kernelScan.setArg(0, deviceSum);
+        kernelScan.setArg(1, deviceTempSum);
 
-        kernelScanTornado.setArg(0, deviceSum);
-        kernelScanTornado.setArg(1, deviceTempSum);
+        // kernelScanTornado.setArg(0, deviceSum);
+        // kernelScanTornado.setArg(1, deviceTempSum);
 
         totalLocalScanItems = histosplit / 2;
         localItems = totalLocalScanItems;
         if (enableProfiling) {
             cl::Event event;
-            queue.enqueueNDRangeKernel(kernelScanTornado, 0, totalLocalScanItems, localItems, nullptr, &event);
+            queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems, nullptr, &event);
             queue.finish();
             _profilingInfo.scan += eventTiming(event);
         } else {
-            queue.enqueueNDRangeKernel(kernelScanTornado, 0, totalLocalScanItems, localItems);
+            queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
 
