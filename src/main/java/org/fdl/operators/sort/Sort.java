@@ -232,10 +232,6 @@ public class Sort extends Operator {
 
         WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
         scanWorker.setLocalWork(localItems, 1, 1);
-        System.out.println("Scan: ");
-        System.out.println(scanWorker.getGlobalWork()[0]);
-        System.out.println(scanWorker.getLocalWork()[0]);
-        System.out.println(scanWorker.getNumberOfWorkgroups()[0]);
 
         totalLocalScanItems = 256 / 2;
         localItems = totalLocalScanItems;
@@ -258,7 +254,7 @@ public class Sort extends Operator {
         IntArray variable = IntArray.fromElements(42, 42, 42, 42);
         for (int pass = 0; pass < passes; pass++) {
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
@@ -300,13 +296,16 @@ public class Sort extends Operator {
                         new int[] {256 * groups * items / 2})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
+        GridScheduler gridScheduler1 = new GridScheduler("s1.scan-0", scanWorker);
+        TornadoExecutionPlan executionPlan1 = new TornadoExecutionPlan(taskGraph1.snapshot()).withGridScheduler(gridScheduler1);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
-        executionPlan = new TornadoExecutionPlan(immutableTaskGraph, taskGraph1.snapshot());
+        executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
         executionPlan.withDevice(TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0)).withWarmUp().withGridScheduler(gridScheduler);
         executionPlan.execute();
+        executionPlan1.execute();
         // 10240
         System.out.println("Histograms");
         int sum = 0;
