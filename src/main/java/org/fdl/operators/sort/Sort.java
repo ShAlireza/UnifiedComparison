@@ -273,13 +273,13 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scanWorker.getGlobalWork()[0]})
-//                    .prebuiltTask("scan2-" + 0,
-//                            "scan",
-//                            "/root/Ported-Spark/kernels/scan.cl",
-//                            new Object[] {deviceSum, deviceTempSum},
-//                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
-//                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-//                            new int[] {(int)scan2Worker.getGlobalWork()[0]})
+                    .prebuiltTask("scan2-" + 0,
+                            "scan",
+                            "/root/Ported-Spark/kernels/scan.cl",
+                            new Object[] {deviceSum, deviceTempSum},
+                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            new int[] {(int)scan2Worker.getGlobalWork()[0]})
 //                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
