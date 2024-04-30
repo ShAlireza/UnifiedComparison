@@ -265,14 +265,14 @@ public class Sort extends Operator {
 
             taskGraph = taskGraph
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-//                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
-                    .prebuiltTask("scan-" + pass,
-                            "scan",
-                            "/tmp/translatedScan.cl",
-                            new Object[] {deviceHistograms, deviceSum},
-                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
-                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[] {256 * groups * items / 2});
+                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
+//                    .prebuiltTask("scan-" + pass,
+//                            "scan",
+//                            "/tmp/translatedScan.cl",
+//                            new Object[] {deviceHistograms, deviceSum},
+//                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+//                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+//                            new int[] {256 * groups * items / 2});
 //                    .task("scan2-" + pass, Sort::scan, context, deviceSum, deviceTempSum);
 //                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms);
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
