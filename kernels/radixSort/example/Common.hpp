@@ -11,7 +11,7 @@
 #define DEVICE_DEFAULT_ID 0
 
 // helper function for obtaining CL device
-cl::Device getDevice( int pid = PLATFORM_DEFAULT_ID, int did = DEVICE_DEFAULT_ID, cl_uint type = CL_DEVICE_TYPE_GPU ) {
+cl::Device getDevice( int pid = PLATFORM_DEFAULT_ID, int did = DEVICE_DEFAULT_ID, cl_uint type = CL_DEVICE_TYPE_CPU ) {
     std::vector<cl::Platform> pls;
     cl::Platform::get(&pls);
 
