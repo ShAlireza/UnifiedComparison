@@ -264,7 +264,8 @@ public class Sort extends Operator {
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, deviceSum)
 //                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
                     .prebuiltTask("scan-" + pass,
                             "scan",
