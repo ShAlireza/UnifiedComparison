@@ -256,7 +256,7 @@ public class Sort extends Operator {
             histogramGridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             reorderScanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
             reorderScanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
-//            reorderScanGridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+            reorderScanGridScheduler.setWorkerGrid("s1.merge-" + pass, mergeWorker);
 //            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
@@ -280,7 +280,7 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scan2Worker.getGlobalWork()[0]})
-//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
+                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);

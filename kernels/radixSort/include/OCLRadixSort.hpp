@@ -822,6 +822,20 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelMerge, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
+        std::cout << "Histograms after merge" << std::endl;
+        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+
+        for (unsigned int value : histogramInHost) {
+          std::cout << value << std::endl;
+        }
+
+        std::cout << "Sums after merge" << std::endl;
+
+        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+        for (unsigned int value : sumInHost) {
+          std::cout << value << std::endl;
+        }
 
     }
 
