@@ -1,6 +1,6 @@
 // #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 // #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *input, __global uchar *sum)
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
 {
     __local int temp[512];
 
