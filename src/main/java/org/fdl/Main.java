@@ -15,6 +15,8 @@ import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
+import org.fdl.operators.groupby.GroupBy;
+import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
