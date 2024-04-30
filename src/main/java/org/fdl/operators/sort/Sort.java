@@ -255,9 +255,9 @@ public class Sort extends Operator {
 
             histogramGridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             reorderScanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
-//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
-//            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
+//            reorderScanGridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            reorderScanGridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
@@ -271,13 +271,13 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scanWorker.getGlobalWork()[0]})
-                    .prebuiltTask("scan2-" + 0,
-                            "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[] {deviceSum, deviceTempSum},
-                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
-                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[] {(int)scan2Worker.getGlobalWork()[0]})
+//                    .prebuiltTask("scan2-" + 0,
+//                            "scan",
+//                            "/root/Ported-Spark/kernels/scan.cl",
+//                            new Object[] {deviceSum, deviceTempSum},
+//                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+//                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+//                            new int[] {(int)scan2Worker.getGlobalWork()[0]})
 //                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
