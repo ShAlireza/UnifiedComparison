@@ -280,7 +280,14 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scan2Worker.getGlobalWork()[0]})
-                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
+                    .prebuiltTask("merge-" + 0,
+                            "merge",
+                            "/root/Ported-Spark/kernels/merge.cl",
+                            new Object[] {deviceSum, deviceHistograms},
+                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            new int[] {(int)mergeWorker.getGlobalWork()[0]})
+//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
