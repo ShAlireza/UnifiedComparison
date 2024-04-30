@@ -796,7 +796,6 @@ class RadixSortBase {
         }
 
         std::cout << "Histograms after second scan" << std::endl;
-        std::vector<unsigned int> histogramInHost(256 * 4 * 128);
         fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
 
         for (unsigned int value : histogramInHost) {
@@ -805,7 +804,6 @@ class RadixSortBase {
 
         std::cout << "Sums after second scan" << std::endl;
 
-        std::vector<unsigned int> sumInHost(256);
         fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
 
         for (unsigned int value : sumInHost) {
