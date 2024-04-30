@@ -255,7 +255,7 @@ public class Sort extends Operator {
 
             histogramGridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
             reorderScanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
-//            reorderScanGridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+            reorderScanGridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            reorderScanGridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
