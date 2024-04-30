@@ -264,8 +264,15 @@ public class Sort extends Operator {
 //            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             taskGraph = taskGraph
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, deviceSum)
+                    .prebuiltTask("histogram-" + pass,
+                            "histogram",
+                            "/tmp/histogram.cl",
+                            new Object[] {keysIn, size, pass, deviceHistograms},
+                            new Access[] {Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            new int[] {(int)histogramWorker.getGlobalWork()[0]})
+//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+//                    .transferToHost(DataTransferMode.EVERY_EXECUTION, deviceHistograms, deviceSum)
 //                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
                     .prebuiltTask("scan-" + pass,
                             "scan",
