@@ -267,8 +267,8 @@ public class Sort extends Operator {
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
 //                    .task("scan-" + pass, Sort::scan, context, deviceHistograms, deviceSum);
                     .prebuiltTask("scan-" + pass,
-                            "translatedScan",
-                            "/root/Ported-Spark/translatedScan.cl",
+                            "scan",
+                            "/tmp/translatedScan.cl",
                             new Object[] {deviceHistograms, deviceSum},
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
