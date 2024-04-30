@@ -6,7 +6,7 @@
 
 int main() {
 
-    std::ifstream file("lineitems.tbl"); // Replace "numbers.txt" with your file name
+    std::ifstream file("lineitem.tbl"); // Replace "numbers.txt" with your file name
     std::vector<unsigned int> v;
     unsigned int number;
 
