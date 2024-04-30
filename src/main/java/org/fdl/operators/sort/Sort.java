@@ -260,10 +260,12 @@ public class Sort extends Operator {
 //            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
             TaskGraph scanReorderTaskGraph = new TaskGraph("s1")
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
                     .prebuiltTask("scan-" + 0,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
