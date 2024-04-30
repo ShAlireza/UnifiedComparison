@@ -258,7 +258,7 @@ public class Sort extends Operator {
             scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
             scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
-//            reorderScanGridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
+            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
@@ -281,13 +281,10 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scan2Worker.getGlobalWork()[0]})
-//                    .task("merge-" + pass, Sort::merge, context, deviceSum, deviceHistograms)
-//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
-//                            size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + 0,
                             "merge",
                             "/root/Ported-Spark/kernels/merge.cl",
@@ -295,7 +292,9 @@ public class Sort extends Operator {
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)mergeWorker.getGlobalWork()[0]})
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
+                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+                            size, deviceHistograms, pass, keysOut, permutationOut)
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
             TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
                     .withGridScheduler(histogramGridScheduler);

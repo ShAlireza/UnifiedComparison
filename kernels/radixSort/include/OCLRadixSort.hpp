@@ -855,7 +855,22 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelReorder, 0, groups * items, items);
             queue.finish();
         }
+        std::cout << "Histograms after reorder" << std::endl;
+        std::vector<unsigned int> histogramInHost(256 * 4 * 128);
+        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
 
+        for (unsigned int value : histogramInHost) {
+          std::cout << value << std::endl;
+        }
+
+        std::cout << "Sums after reorder" << std::endl;
+
+        std::vector<unsigned int> sumInHost(256);
+        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+
+        for (unsigned int value : sumInHost) {
+          std::cout << value << std::endl;
+        }
         swap(keysIn, keysOut);
         swap(permutationIn, permutationOut);
     }
@@ -873,7 +888,7 @@ class RadixSortBase {
         for (int pass = 0; pass < 1; ++pass) {
             _histogram(pass);
             _scan();
-            // _reorder(pass);
+            _reorder(pass);
 
         }
 
