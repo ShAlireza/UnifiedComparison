@@ -265,9 +265,6 @@ public class Main {
         List<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
 
         SortRunner sortRunner = new SortRunner(unsafeRows, schema);
-//        for (int i = 0; i < 5; i++) {
-            sortRunner.run();
-//        }
 
         long start = System.nanoTime();
         byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
@@ -275,21 +272,22 @@ public class Main {
         int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
 
-        ProjectRunner projectRunner = new ProjectRunner(
-                lineitemRecords,
-                tableInBytes,
-                rowSize,
-                4,
-                8
-                );
-        System.out.println("Total Byte Generation Time: " + byteGenTime);
-        System.out.println("Row Size: " + rowSize);
-        System.out.println("Table Size in Bytes: " + tableInBytes.length);
+//        ProjectRunner projectRunner = new ProjectRunner(
+//                lineitemRecords,
+//                tableInBytes,
+//                rowSize,
+//                4,
+//                8
+//                );
+//        System.out.println("Total Byte Generation Time: " + byteGenTime);
+//        System.out.println("Row Size: " + rowSize);
+//        System.out.println("Table Size in Bytes: " + tableInBytes.length);
 
         if (runCPU) {
-            projectRunner.run(RunMode.MULTICORE);
+//            projectRunner.run(RunMode.MULTICORE);
+            sortRunner.run();
         } else {
-            projectRunner.run(RunMode.DEVICE);
+//            projectRunner.run(RunMode.DEVICE);
         }
 
 
