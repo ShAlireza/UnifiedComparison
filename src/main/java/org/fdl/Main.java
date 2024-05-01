@@ -262,7 +262,7 @@ public class Main {
 
         ArrayList<InternalRow>  lineitemRecords = materializeData(tableName);
         StructType schema = readSchema(tableName).getProjectedSchema();
-        ArrayList<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
+        List<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
 
         SortRunner sortRunner = new SortRunner(unsafeRows, schema);
 //        for (int i = 0; i < 5; i++) {
