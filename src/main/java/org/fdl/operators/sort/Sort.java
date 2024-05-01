@@ -348,12 +348,12 @@ public class Sort extends Operator {
     private class SortIterator implements Iterator<InternalRow> {
         @Override
         public boolean hasNext() {
-            return sortResultIndex < finalPermutation.getSize();
+            return sortResultIndex < inputs.size();
         }
 
         @Override
         public InternalRow next() {
-            if (sortResultIndex < finalPermutation.getSize()) {
+            if (sortResultIndex < inputs.size()) {
                 return inputs.get(finalPermutation.get(sortResultIndex++));
             }
             throw new NoSuchElementException("from sort operator");
