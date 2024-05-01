@@ -104,7 +104,7 @@ public class Sort extends Operator {
     }
 
     public void tornadoSetup() {
-        int passes = 4;
+        int passes = this.totalBits / this.bits;
         int baseSize = inputs.size();
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
@@ -123,9 +123,9 @@ public class Sort extends Operator {
             keysIn.set(i, Integer.MAX_VALUE);
         }
 
-        IntArray deviceHistograms = new IntArray(256 * groups * items);
-        IntArray deviceSum = new IntArray(256);
-        IntArray deviceTempSum = new IntArray(256);
+        IntArray deviceHistograms = new IntArray(this.radix * this.groups * this.items);
+        IntArray deviceSum = new IntArray(this.histosplit);
+        IntArray deviceTempSum = new IntArray(this.histosplit);
 
         IntArray permutationIn = new IntArray(size);
         for (int i = 0; i < size; i++) {
@@ -133,29 +133,29 @@ public class Sort extends Operator {
         }
         IntArray permutationOut = new IntArray(size);
 
-        WorkerGrid histogramWorker = new WorkerGrid1D(groups * items);
-        histogramWorker.setLocalWork(items, 1, 1);
+        WorkerGrid histogramWorker = new WorkerGrid1D(this.groups * this.items);
+        histogramWorker.setLocalWork(this.items, 1, 1);
 
-        int totalLocalScanItems = 256 * groups * items / 2;
-        int localItems = totalLocalScanItems / 256;
+        int totalLocalScanItems = this.radix * this.groups * this.items / 2;
+        int localItems = totalLocalScanItems / this.histosplit;
 
         WorkerGrid scanWorker = new WorkerGrid1D(totalLocalScanItems);
         scanWorker.setLocalWork(localItems, 1, 1);
 
-        totalLocalScanItems = 256 / 2;
+        totalLocalScanItems = this.histosplit / 2;
         localItems = totalLocalScanItems;
 
         WorkerGrid scan2Worker = new WorkerGrid1D(totalLocalScanItems);
         scan2Worker.setLocalWork(localItems, 1, 1);
 
-        totalLocalScanItems = 256 * groups * items / 2;
-        localItems = totalLocalScanItems / 256;
+        totalLocalScanItems = this.radix * this.groups * this.items / 2;
+        localItems = totalLocalScanItems / this.histosplit;
 
         WorkerGrid mergeWorker = new WorkerGrid1D(totalLocalScanItems);
         mergeWorker.setLocalWork(localItems, 1, 1);
 
-        WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
-        reorderWorker.setLocalWork(items, 1, 1);
+        WorkerGrid reorderWorker = new WorkerGrid1D(this.groups * this.items);
+        reorderWorker.setLocalWork(this.items, 1, 1);
 
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
