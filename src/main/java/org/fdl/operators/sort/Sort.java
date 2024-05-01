@@ -31,7 +31,7 @@ public class Sort extends Operator {
     private short histosplit;
     private int radix;
 
-    public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
+    public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;

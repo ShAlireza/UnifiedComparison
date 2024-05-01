@@ -19,10 +19,10 @@ import java.util.List;
 public class SortRunner {
 
 //    private StructType schema;
-    private final ArrayList<UnsafeRow> sortInput;
+    private final List<UnsafeRow> sortInput;
     private final StructType schema;
 
-    public SortRunner(ArrayList<UnsafeRow> sortInput, StructType schema) {
+    public SortRunner(List<UnsafeRow> sortInput, StructType schema) {
         this.sortInput = sortInput;
         this.schema = schema;
     }
