@@ -113,16 +113,14 @@ public class Sort extends Operator {
 
         IntArray keysIn = new IntArray(size);
         IntArray keysOut = new IntArray(size);
-        System.out.println("KeysOut size: " + keysOut.getSize());
+        System.out.println("Total number of keys before padding: " + baseSize);
+        System.out.println("Total number of keys after padding: " + size);
 
         for (int i = 0; i < inputs.size(); i++) {
             keysIn.set(i, (int)inputs.get(i).getLong(1));
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);
-        }
-        for (int i = 0; i < 10; i++) {
-            System.out.println(keysIn.get(i));
         }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
@@ -233,30 +231,21 @@ public class Sort extends Operator {
         }
 
 
-        System.out.println("Histograms");
-        for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            System.out.println(deviceHistograms.get(i));
-        }
-        System.out.println("Sum");
-        for (int i = 0; i < deviceSum.getSize(); i++) {
-            System.out.println(deviceSum.get(i));
-        }
+//        System.out.println("Histograms");
+//        for (int i = 0; i < deviceHistograms.getSize(); i++) {
+//            System.out.println(deviceHistograms.get(i));
+//        }
+//        System.out.println("Sum");
+//        for (int i = 0; i < deviceSum.getSize(); i++) {
+//            System.out.println(deviceSum.get(i));
+//        }
         System.out.println("Permutations out");
         for (int i = 0; i < permutationOut.getSize(); i++) {
             System.out.println(permutationOut.get(i));
         }
-        System.out.println("Permutations in");
-        for (int i = 0; i < permutationIn.getSize(); i++) {
-            System.out.println(permutationIn.get(i));
-        }
         System.out.println("Keys out");
         for (int i = 0; i < keysOut.getSize(); i++) {
             System.out.println(keysOut.get(i));
-        }
-
-        System.out.println("Keys in");
-        for (int i = 0; i < keysIn.getSize(); i++) {
-            System.out.println(keysIn.get(i));
         }
 
         boolean isSorted = this.isSorted(keysOut.toHeapArray());
