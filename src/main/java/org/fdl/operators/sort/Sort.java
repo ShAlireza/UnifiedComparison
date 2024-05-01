@@ -267,14 +267,14 @@ public class Sort extends Operator {
 
             TaskGraph scanTaskGraph = new TaskGraph("s1")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
-                    .prebuiltTask("scan-" + 0,
+                    .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
                             new Object[] {deviceHistograms, deviceSum},
                             new Access[] {Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
                             new int[] {(int)scanWorker.getGlobalWork()[0]})
-                    .prebuiltTask("scan2-" + 0,
+                    .prebuiltTask("scan2-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
                             new Object[] {deviceSum, deviceTempSum},
@@ -285,7 +285,7 @@ public class Sort extends Operator {
 
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
-                    .prebuiltTask("merge-" + 0,
+                    .prebuiltTask("merge-" + pass,
                             "merge",
                             "/root/Ported-Spark/kernels/merge.cl",
                             new Object[] {deviceSum, deviceHistograms},
