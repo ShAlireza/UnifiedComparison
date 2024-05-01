@@ -48,8 +48,8 @@ public class Sort extends Operator {
         this.items = 4;
     }
 
-    public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
-        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+    public static void histogram(KernelContext context, int radix, int localSize, IntArray keys, int length, int pass, IntArray globalHistograms) {
+        int[] localHistograms = context.allocateIntLocalArray(radix * localSize);
 
         int group = context.groupIdx;
         int item = context.localIdx;
@@ -169,7 +169,7 @@ public class Sort extends Operator {
             mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .task("histogram-" + pass, Sort::histogram, context, radix, items, keysIn, size, pass, deviceHistograms)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
