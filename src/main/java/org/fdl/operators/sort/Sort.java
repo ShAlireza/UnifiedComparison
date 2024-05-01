@@ -248,6 +248,7 @@ public class Sort extends Operator {
             System.out.println(keysOut.get(i));
         }
 
+        keysOut.set(8912, 13);
         boolean isSorted = this.isSorted(keysOut.toHeapArray());
         if (isSorted)
             System.out.println("Input successfully sorted!");
