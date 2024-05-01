@@ -187,8 +187,8 @@ public class Sort extends Operator {
 
     public void tornadoSetup() {
         int passes = 4;
-        int baseSize = 512;
-//        int baseSize = inputs.size();
+//        int baseSize = 512;
+        int baseSize = inputs.size();
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
         int sizeInBytes = Integer.SIZE / 8 * size;
@@ -199,18 +199,18 @@ public class Sort extends Operator {
         IntArray keysOut = new IntArray(size);
         System.out.println("KeysOut size: " + keysOut.getSize());
 
-        for (int i = 511; i >= 0; i--) {
-            keysIn.set(511 - i, i);
+//        for (int i = 511; i >= 0; i--) {
+//            keysIn.set(511 - i, i);
+//        }
+        for (int i = 0; i < inputs.size(); i++) {
+            keysIn.set(i, (int)inputs.get(i).getLong(1));
         }
-//        for (int i = 0; i < inputs.size(); i++) {
-//            keysIn.set(i, (int)inputs.get(i).getLong(1));
-//        }
-//        for (int i = inputs.size(); i < size; i++) {
-//            keysIn.set(i, Integer.MAX_VALUE);
-//        }
-//        for (int i = 0; i < 10; i++) {
-//            System.out.println(keysIn.get(i));
-//        }
+        for (int i = inputs.size(); i < size; i++) {
+            keysIn.set(i, Integer.MAX_VALUE);
+        }
+        for (int i = 0; i < 10; i++) {
+            System.out.println(keysIn.get(i));
+        }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
         IntArray deviceSum = new IntArray(256);
