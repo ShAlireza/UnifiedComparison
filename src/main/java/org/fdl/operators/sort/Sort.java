@@ -22,14 +22,14 @@ public class Sort extends Operator {
     private boolean needToSort;
     private long executionTime;
     private boolean runCPU;
-    private int groups;
-    private int items;
+    private static int groups = 128;
+    private static int items = 4;
     private TornadoExecutionPlan executionPlan;
     private final List<UnsafeRow> outputRow;
-    private short bits;
-    private short totalBits;
-    private short histosplit;
-    private int radix;
+    private static short bits = 8;
+    private static short totalBits = 32;
+    private static short histosplit = 256;
+    private static int radix = 1 << bits;
 
     public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
@@ -38,18 +38,10 @@ public class Sort extends Operator {
         this.sorter = sorter.createSorter();
         this.runCPU = runCPU;
         this.outputRow = new ArrayList<>();
-
-        this.bits = 8;
-        this.totalBits = 32;
-        this.histosplit = 256;
-        this.radix = 1 << this.bits;
-
-        this.groups = 128;
-        this.items = 4;
     }
 
-    public static void histogram(KernelContext context, int radix, int localSize, IntArray keys, int length, int pass, IntArray globalHistograms) {
-        int[] localHistograms = context.allocateIntLocalArray(radix * localSize);
+    public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
+        int[] localHistograms = context.allocateIntLocalArray(radix * items);
 
         int group = context.groupIdx;
         int item = context.localIdx;
@@ -169,7 +161,7 @@ public class Sort extends Operator {
             mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
-                    .task("histogram-" + pass, Sort::histogram, context, radix, items, keysIn, size, pass, deviceHistograms)
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
