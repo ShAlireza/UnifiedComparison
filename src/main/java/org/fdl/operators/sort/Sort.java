@@ -208,9 +208,9 @@ public class Sort extends Operator {
 //        for (int i = inputs.size(); i < size; i++) {
 //            keysIn.set(i, Integer.MAX_VALUE);
 //        }
-        for (int i = 0; i < 10; i++) {
-            System.out.println(keysIn.get(i));
-        }
+//        for (int i = 0; i < 10; i++) {
+//            System.out.println(keysIn.get(i));
+//        }
 
         IntArray deviceHistograms = new IntArray(256 * groups * items);
         IntArray deviceSum = new IntArray(256);
@@ -330,13 +330,16 @@ public class Sort extends Operator {
             sum += deviceHistograms.get(i);
             System.out.println(deviceHistograms.get(i));
         }
-        System.out.println("Sum of all histograms: " + sum);
+//        System.out.println("Sum of all histograms: " + sum);
         System.out.println("----------- sum -------------");
         for (int i = 0; i < deviceSum.getSize(); i++) {
             System.out.println(deviceSum.get(i));
         }
-
-        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1) + ", " + variable.get(2) + ", " + variable.get(3));
+        System.out.println("Permutations out");
+        for (int i = 0; i < permutationOut.getSize(); i++) {
+            System.out.println(permutationOut.get(i));
+        }
+//        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1) + ", " + variable.get(2) + ", " + variable.get(3));
     }
 
 
