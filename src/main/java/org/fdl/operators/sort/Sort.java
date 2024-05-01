@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class Sort extends Operator {
-    private final ArrayList<UnsafeRow> inputs;
+    private final List<UnsafeRow> inputs;
     private final StructType schema;
     private UnsafeExternalRowSorter sorter;
     private scala.collection.Iterator<InternalRow> sortedIterator;
@@ -31,7 +31,7 @@ public class Sort extends Operator {
     private short histosplit;
     private int radix;
 
-    public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
+    public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
@@ -258,6 +258,12 @@ public class Sort extends Operator {
         for (int i = 0; i < keysIn.getSize(); i++) {
             System.out.println(keysIn.get(i));
         }
+
+        boolean isSorted = this.isSorted(keysOut.toHeapArray());
+        if (isSorted)
+            System.out.println("Input successfully sorted!");
+        else
+            System.out.println("Sort failed!");
     }
 
 
@@ -313,15 +319,21 @@ public class Sort extends Operator {
 //        } catch (java.io.IOException e) {
 //            e.printStackTrace();
 //        }
-        System.out.println("Before tornado");
         tornadoSetup();
-        System.out.println("After tornado");
-//        executionPlan.execute();
 
         this.executionTime = (System.nanoTime() - startTime);
     }
 
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    public boolean isSorted(int[] values) {
+        for (int i = 1; i < values.length; i++) {
+            if (values[i] < values[i - 1]) {
+                return false;
+            }
+        }
+        return true;
     }
 }
