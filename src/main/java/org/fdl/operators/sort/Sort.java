@@ -41,7 +41,7 @@ public class Sort extends Operator {
     }
 
     public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
-        int[] localHistograms = context.allocateIntLocalArray(radix * items);
+        int[] localHistograms = context.allocateIntLocalArray(Sort.radix * Sort.items);
 
         int group = context.groupIdx;
         int item = context.localIdx;
