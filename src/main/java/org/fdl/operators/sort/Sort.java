@@ -22,14 +22,14 @@ public class Sort extends Operator {
     private boolean needToSort;
     private long executionTime;
     private boolean runCPU;
-    private static int groups = 128;
-    private static int items = 4;
+    private int groups;
+    private int items;
     private TornadoExecutionPlan executionPlan;
     private final List<UnsafeRow> outputRow;
-    private static short bits = 8;
-    private static short totalBits = 32;
-    private static short histosplit = 256;
-    private static int radix = 1 << bits;
+    private short bits;
+    private short totalBits;
+    private short histosplit;
+    private int radix;
 
     public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
@@ -38,10 +38,18 @@ public class Sort extends Operator {
         this.sorter = sorter.createSorter();
         this.runCPU = runCPU;
         this.outputRow = new ArrayList<>();
+
+        this.bits = 8;
+        this.totalBits = 32;
+        this.histosplit = 256;
+        this.radix = 1 << this.bits;
+
+        this.groups = 128;
+        this.items = 4;
     }
 
     public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
-        int[] localHistograms = context.allocateIntLocalArray(Sort.radix * Sort.items);
+        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
 
         int group = context.groupIdx;
         int item = context.localIdx;
