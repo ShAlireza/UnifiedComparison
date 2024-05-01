@@ -30,6 +30,8 @@ public class Sort extends Operator {
     private short totalBits;
     private short histosplit;
     private int radix;
+    private int sortResultIndex;
+    private IntArray finalPermutation;
 
     public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
@@ -46,6 +48,7 @@ public class Sort extends Operator {
 
         this.groups = 128;
         this.items = 4;
+        this.sortResultIndex = 0;
     }
 
     public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
@@ -117,7 +120,7 @@ public class Sort extends Operator {
         System.out.println("Total number of keys after padding: " + size);
 
         for (int i = 0; i < inputs.size(); i++) {
-            keysIn.set(i, (int)inputs.get(i).getLong(1));
+            keysIn.set(i, (int) inputs.get(i).getLong(1));
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);
@@ -178,17 +181,17 @@ public class Sort extends Operator {
                     .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[] {deviceHistograms, deviceSum},
-                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            new Object[]{deviceHistograms, deviceSum},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[] {(int)scanWorker.getGlobalWork()[0]})
+                            new int[]{(int) scanWorker.getGlobalWork()[0]})
                     .prebuiltTask("scan2-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[] {deviceSum, deviceTempSum},
-                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            new Object[]{deviceSum, deviceTempSum},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[] {(int)scan2Worker.getGlobalWork()[0]})
+                            new int[]{(int) scan2Worker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
@@ -196,10 +199,10 @@ public class Sort extends Operator {
                     .prebuiltTask("merge-" + pass,
                             "merge",
                             "/root/Ported-Spark/kernels/merge.cl",
-                            new Object[] {deviceSum, deviceHistograms},
-                            new Access[] {Access.READ_WRITE, Access.READ_WRITE},
+                            new Object[]{deviceSum, deviceHistograms},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[] {(int)mergeWorker.getGlobalWork()[0]})
+                            new int[]{(int) mergeWorker.getGlobalWork()[0]})
                     .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
                             size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
@@ -239,16 +242,17 @@ public class Sort extends Operator {
 //        for (int i = 0; i < deviceSum.getSize(); i++) {
 //            System.out.println(deviceSum.get(i));
 //        }
-        System.out.println("Permutations out");
-        for (int i = 0; i < permutationOut.getSize(); i++) {
-            System.out.println(permutationOut.get(i));
-        }
-        System.out.println("Keys out");
-        for (int i = 0; i < keysOut.getSize(); i++) {
-            System.out.println(keysOut.get(i));
-        }
+//        System.out.println("Permutations out");
+//        for (int i = 0; i < permutationOut.getSize(); i++) {
+//            System.out.println(permutationOut.get(i));
+//        }
+//        System.out.println("Keys out");
+//        for (int i = 0; i < keysOut.getSize(); i++) {
+//            System.out.println(keysOut.get(i));
+//        }
 
-        keysOut.set(8912, 13);
+        this.finalPermutation = permutationOut;
+
         boolean isSorted = this.isSorted(keysOut.toHeapArray());
         if (isSorted)
             System.out.println("Input successfully sorted!");
@@ -285,12 +289,6 @@ public class Sort extends Operator {
         return outputRow;
     }
 
-    @NotNull
-    @Override
-    public Iterator<InternalRow> iterator() {
-        return null;
-    }
-
     @Override
     public void forEach(Consumer<? super InternalRow> action) {
         super.forEach(action);
@@ -325,5 +323,40 @@ public class Sort extends Operator {
             }
         }
         return true;
+    }
+
+    public List<InternalRow> getMaterializedResult() {
+        Iterator<InternalRow> results = this.iterator();
+        ArrayList<InternalRow> listResults = new ArrayList<>();
+        try {
+            while (results.hasNext()) {
+                listResults.add(results.next());
+            }
+        } catch (NoSuchElementException exception) {
+            System.out.println(exception.getMessage());
+        }
+
+        return listResults;
+    }
+
+    @Override
+    public @NotNull Iterator<InternalRow> iterator() {
+        this.sortResultIndex = 0;
+        return new Sort.SortIterator();
+    }
+
+    private class SortIterator implements Iterator<InternalRow> {
+        @Override
+        public boolean hasNext() {
+            return sortResultIndex < finalPermutation.getSize();
+        }
+
+        @Override
+        public InternalRow next() {
+            if (sortResultIndex < finalPermutation.getSize()) {
+                return inputs.get(finalPermutation.get(sortResultIndex++));
+            }
+            throw new NoSuchElementException("from sort operator");
+        }
     }
 }

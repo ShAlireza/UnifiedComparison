@@ -3,17 +3,10 @@ package org.fdl.operators.sort;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.*;
 import org.apache.spark.sql.catalyst.expressions.SortOrder;
-import org.apache.spark.sql.catalyst.plans.logical.LogicalPlan;
-import org.apache.spark.sql.execution.SparkPlan;
-import org.apache.spark.sql.execution.SparkPlan$;
 import org.apache.spark.sql.types.StructType;
 
-import scala.collection.JavaConverters;
 import scala.collection.immutable.Seq;
 
-import javax.swing.*;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 public class SortRunner {
@@ -45,7 +38,7 @@ public class SortRunner {
 
         sort.run();
 
-        List<UnsafeRow> print = sort.getOutputRow();
+        List<InternalRow> print = sort.getMaterializedResult();
         for (int i = 0; i < 2000; i++) {
             System.out.println(print.get(i).getLong(1));
         }
