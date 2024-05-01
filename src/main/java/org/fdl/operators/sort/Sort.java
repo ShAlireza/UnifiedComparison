@@ -247,7 +247,7 @@ public class Sort extends Operator {
         reorderWorker.setLocalWork(items, 1, 1);
 
 
-        passes = 1;
+        passes = 4;
         IntArray variable = IntArray.fromElements(42, 42, 42, 42);
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
@@ -313,13 +313,13 @@ public class Sort extends Operator {
             mergeExecutionPlan.execute();
 
             // Swap
-//            IntArray temp = keysIn;
-//            keysIn = keysOut;
-//            keysOut = temp;
+            IntArray temp = keysIn;
+            keysIn = keysOut;
+            keysOut = temp;
 
-//            temp = permutationIn;
-//            permutationIn = permutationOut;
-//            permutationOut = temp;
+            temp = permutationIn;
+            permutationIn = permutationOut;
+            permutationOut = temp;
         }
 
 
@@ -338,6 +338,15 @@ public class Sort extends Operator {
         System.out.println("Permutations out");
         for (int i = 0; i < permutationOut.getSize(); i++) {
             System.out.println(permutationOut.get(i));
+        }
+        System.out.println("Keys out");
+        for (int i = 0; i < keysOut.getSize(); i++) {
+            System.out.println(keysOut.get(i));
+        }
+
+        System.out.println("Keys in");
+        for (int i = 0; i < keysIn.getSize(); i++) {
+            System.out.println(keysIn.get(i));
         }
 //        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1) + ", " + variable.get(2) + ", " + variable.get(3));
     }
