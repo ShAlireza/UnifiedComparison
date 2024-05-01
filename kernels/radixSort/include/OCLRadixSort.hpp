@@ -876,7 +876,7 @@ class RadixSortBase {
         std::vector<unsigned int> permutations(512);
         fromCL(queue, permutationOut, permutations.begin(), permutations.end());
 
-        for (unsigned int value : sumInHost) {
+        for (unsigned int value : permutations) {
           std::cout << value << std::endl;
         }
         swap(keysIn, keysOut);
