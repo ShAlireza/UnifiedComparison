@@ -7,6 +7,13 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
 import org.apache.spark.sql.types.*;
+import uk.ac.manchester.tornado.api.TornadoBackend;
+import uk.ac.manchester.tornado.api.TornadoRuntimeInterface;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
+import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
+import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
+import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
+
 import java.io.Serializable;
 import java.lang.reflect.Array;
 import java.nio.ByteBuffer;
@@ -96,4 +103,38 @@ public class Utils {
         return result;
     }
 
+    public static TornadoDevice getDevice(
+            TornadoRuntimeInterface runtime,
+            TornadoVMBackendType backendType,
+            TornadoDeviceType deviceType
+    ) throws Exception {
+        TornadoBackend backend = Utils.getBackend(runtime, backendType);
+        int devices = backend.getDeviceCount();
+
+        for (int i = 0; i < devices; i++) {
+            TornadoDevice device = backend.getDevice(i);
+            if (device.getDeviceType() == deviceType) {
+                return device;
+            }
+        }
+
+        throw new Exception("Device with type " + deviceType + " not found!");
+    }
+
+    public static TornadoBackend getBackend(
+            TornadoRuntimeInterface runtime,
+            TornadoVMBackendType backendType
+    ) throws Exception {
+        int backends = runtime.getNumBackends();
+
+        TornadoBackend backend;
+        for (int i = 0; i < backends; i++) {
+            backend = runtime.getBackend(i);
+            if (backend.getBackendType() == backendType) {
+                return backend;
+            }
+        }
+
+        throw new Exception("OpenCL Backend didn't found!");
+    }
 }

@@ -39,7 +39,8 @@ public class SortRunner {
         Sort sort = new Sort(
                 this.sortInput,
                 this.schema,
-                 sorter
+                 sorter,
+                true
         );
 
         sort.run();

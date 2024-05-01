@@ -5,10 +5,8 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
-import scala.Int;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.Access;
-import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
@@ -23,20 +21,31 @@ public class Sort extends Operator {
     private scala.collection.Iterator<InternalRow> sortedIterator;
     private boolean needToSort;
     private long executionTime;
-    private boolean runCPU = true;
-    private int groups = 128;
-    private int items = 4;
+    private boolean runCPU;
+    private int groups;
+    private int items;
     private TornadoExecutionPlan executionPlan;
     private final List<UnsafeRow> outputRow;
+    private short bits;
+    private short totalBits;
+    private short histosplit;
+    private int radix;
 
-    public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter) {
+    public Sort(ArrayList<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
         this.sorter = sorter.createSorter();
-        this.runCPU = true;
+        this.runCPU = runCPU;
+        this.outputRow = new ArrayList<>();
 
-        this.outputRow = new ArrayList<UnsafeRow>();
+        this.bits = 8;
+        this.totalBits = 32;
+        this.histosplit = 256;
+        this.radix = 1 << this.bits;
+
+        this.groups = 128;
+        this.items = 4;
     }
 
     public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
@@ -64,89 +73,6 @@ public class Sort extends Operator {
         for (int i = 0; i < 256; i++) {
             globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
         }
-    }
-
-    public static void scan(KernelContext context, IntArray input, IntArray sum) {
-        int[] temp = context.allocateIntLocalArray(4 * 128);
-        int gid2 = context.globalIdx << 1;
-        int group = context.groupIdx; // 0, 1, ..., 255
-        int item = context.localIdx; // 0, 1, ..., 255
-        int n = context.localGroupSizeX << 1; // 256 << 1
-
-        // item = 0
-
-        temp[2 * item] = input.get(gid2); // temp[0] = input[0] | temp[2] = input[2] | ... | temp[510] = input[510]
-        temp[2 * item + 1] = input.get(gid2 + 1); // temp[1] = input[1] | temp[3] = input[3] | temp[511] = input[511]
-
-        int decale = 1;
-
-        // 256, 128, 64, 32, 16, 8, 4, 2, 1
-        // item = 0, 1, 2, ......., 255: decale = 1 --> temp[1] += temp[0] | temp[3] += temp[2] | .... | temp[511] += temp[510]
-        // item = 0, 1, 2, ......, 127: decale = 2 --> temp[3] += temp[1] | temp[7] += temp[5] | .... | temp[511] += temp[509]
-        // item = 0, 1, 2, ....., 63: decale = 4 --> temp[7] += temp[3] | temp[15] += temp[11] | .... | temp[511] += temp[507]
-        // item = 0, 1, 2, ...., 31: decale = 8 --> temp[15] += temp[7] | temp[31] += temp[23] | .... | temp[511] += temp[503]
-        // item = 0, 1, 2, ..., 15: decale = 16 --> temp[31] += temp[15] | temp[63] += temp[47] | .... | temp[511] += temp[495]
-        // item = 0, 1, 2, .., 7: decale = 32 --> temp[63] += temp[31] | temp[127] += temp[95] | .... | temp[511] += temp[479]
-        // item = 0, 1, 2, 3: decale 64 --> temp[127] += temp[63] | temp[255] += temp[191] | .... | temp[511] += temp[447]
-        // item = 0, 1: decale 128: --> temp[255] += temp[127] | temp[511] += temp[383]
-        // item = 0: decale = 256 --> temp[511] += temp[255]
-        for (int d = n >> 1; d > 0; d = d >> 1) {
-            context.localBarrier();
-            if (item < d) {
-                int ai = decale * ((item << 1) + 1) - 1; // 0 | 1 | 3 | 7 | 15 | 31 | 63 | 127 | 255
-                int bi = decale * ((item << 1) + 2) - 1; // 1 | 3 | 7 | 15 | 31 | 63 | 127 | 255 | 511
-                temp[bi] += temp[ai]; // temp[1] += temp[0] | temp[3] += temp[1] | temp[7] += temp[3] ,,, | temp[511] += temp[255]
-            }
-            decale = decale << 1;
-        }
-        if (item == 0) {
-            sum.set(group, temp[n - 1]); // sum[0] = temp[511]
-            temp[n - 1] = 0; // temp[511] = 0
-        }
-
-        // temp[1] = temp[0] = 0
-
-        // decale = 512
-        // down sweep phase
-        // n = 256 * 2 = 512
-        // d = 1, 2, 4, 8, 16, 32, 64, 128, 256
-        // item: 0: decale = 256 --> t = temp[255], temp[255] = temp[511], temp[511] += t
-        // item: 0, 1: decale = 128 --> t = temp[127], temp[127] = temp[255], temp[255] += t | t = temp[383], temp[383] = temp[511], temp[511] += t
-        // item: 0, 1, 2, 3: decale = 64 --> t = temp[63], temp[63] = temp[127], temp[127] += t | .... | t = temp[447], temp[447] = temp[511], temp[511] += t
-        // item = 0, 1, 2, .., 7: decale = 32 --> t = temp[31], temp[31] = temp[63], temp[63] += t | .... | t = temp[479], temp[479] = temp[511], temp[511] += t
-        // item = 0, 1, 2, ..., 15: decale = 16 --> t = temp[15], temp[15] = temp[31], temp[31] += t | .... | t = temp[495], temp[495] = temp[511], temp[511] += t
-        // item = 0, 1, 2, ...., 31: decale = 8 --> t = temp[7], temp[7] = temp[15], temp[15] += t | .... | t = temp[503], temp[503] = temp[511]l, temp[511] += t
-        // item = 0, 1, 2, ....., 63: decale = 4 --> t = temp[3], temp[3] = temp[7], temp[7] += t | ..... | t = temp[507], temp[507] = temp[511], temp[511] += t
-        // item = 0, 1, 2, ......, 127: decale = 2 --> t = temp[1], temp[1] = temp[3], temp[3] += t | .... | t = temp[509], temp[509] = temp[511], temp[511] += t
-        // item = 0, 1, 2, ......., 255: decale = 1 --> t = temp[0], temp[0] = temp[1], temp[1] += t | ... | t = temp[510], temp[510] = temp[511], temp[511] += t
-        for (int d = 1; d < n; d = d << 1) {
-            decale = decale >> 1;
-            context.localBarrier();
-            if (item < d) {
-                int ai = decale * ((item << 1) + 1) - 1;
-                int bi = decale * ((item << 1) + 2) - 1;
-                int t = temp[ai];
-                temp[ai] = temp[bi];
-                temp[bi] += t;
-            }
-        }
-        context.localBarrier();
-
-        int index = item << 1;
-        if (item == 0) {
-            input.set(gid2, temp[index]); // input[0] = temp[0]
-            input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
-        }
-
-        input.set(gid2, temp[index]); // input[0] = temp[0] gid = 0 -> thread 0 can set input[0]
-        input.set(gid2 + 1, temp[index + 1]); // input[1] = temp[1]
-
-//        if (context.globalIdx == 0) {
-//            variable.set(0, input.get(0));
-//            variable.set(1, input.get(1));
-//            variable.set(2, temp[0]);
-//            variable.set(3, temp[1]);
-//        }
     }
 
     public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
@@ -177,21 +103,11 @@ public class Sort extends Operator {
         }
     }
 
-    public static void merge(KernelContext context, IntArray sum, IntArray histogram) {
-        int s = sum.get(context.groupIdx);
-        int gid2 = context.globalIdx << 1;
-
-        histogram.set(gid2, histogram.get(gid2) + s);
-        histogram.set(gid2 + 1, histogram.get(gid2 + 1) + s);
-    }
-
     public void tornadoSetup() {
         int passes = 4;
-//        int baseSize = 512;
         int baseSize = inputs.size();
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
-        int sizeInBytes = Integer.SIZE / 8 * size;
 
         KernelContext context = new KernelContext();
 
@@ -199,9 +115,6 @@ public class Sort extends Operator {
         IntArray keysOut = new IntArray(size);
         System.out.println("KeysOut size: " + keysOut.getSize());
 
-//        for (int i = 511; i >= 0; i--) {
-//            keysIn.set(511 - i, i);
-//        }
         for (int i = 0; i < inputs.size(); i++) {
             keysIn.set(i, (int)inputs.get(i).getLong(1));
         }
@@ -246,9 +159,6 @@ public class Sort extends Operator {
         WorkerGrid reorderWorker = new WorkerGrid1D(groups * items);
         reorderWorker.setLocalWork(items, 1, 1);
 
-
-        passes = 4;
-        IntArray variable = IntArray.fromElements(42, 42, 42, 42);
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
             GridScheduler scanGridScheduler = new GridScheduler();
@@ -323,21 +233,21 @@ public class Sort extends Operator {
         }
 
 
-        // 10240
         System.out.println("Histograms");
-        int sum = 0;
         for (int i = 0; i < deviceHistograms.getSize(); i++) {
-            sum += deviceHistograms.get(i);
             System.out.println(deviceHistograms.get(i));
         }
-//        System.out.println("Sum of all histograms: " + sum);
-        System.out.println("----------- sum -------------");
+        System.out.println("Sum");
         for (int i = 0; i < deviceSum.getSize(); i++) {
             System.out.println(deviceSum.get(i));
         }
         System.out.println("Permutations out");
         for (int i = 0; i < permutationOut.getSize(); i++) {
             System.out.println(permutationOut.get(i));
+        }
+        System.out.println("Permutations in");
+        for (int i = 0; i < permutationIn.getSize(); i++) {
+            System.out.println(permutationIn.get(i));
         }
         System.out.println("Keys out");
         for (int i = 0; i < keysOut.getSize(); i++) {
@@ -348,7 +258,6 @@ public class Sort extends Operator {
         for (int i = 0; i < keysIn.getSize(); i++) {
             System.out.println(keysIn.get(i));
         }
-//        System.out.println("variable: "  + variable.get(0) + ", " + variable.get(1) + ", " + variable.get(2) + ", " + variable.get(3));
     }
 
 
@@ -372,13 +281,7 @@ public class Sort extends Operator {
 
         while (this.sortedIterator.hasNext()) {
             UnsafeRow sortOutputRow = (UnsafeRow) this.sortedIterator.next();
-//            System.out.println("Sort output row: " + sortOutputRow.getLong(1));
             this.outputRow.add(sortOutputRow.copy());
-
-            // TODO: what is this?
-//            if (this.shouldStop()) {
-//                return;
-//            }
         }
     }
 
