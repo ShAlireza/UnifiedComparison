@@ -34,7 +34,7 @@ public class SortRunner {
                 this.sortInput,
                 this.schema,
                  sorter,
-                true
+                false
         );
 
         sort.run();

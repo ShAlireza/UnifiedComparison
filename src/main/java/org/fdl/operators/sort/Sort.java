@@ -3,6 +3,7 @@ package org.fdl.operators.sort;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
+import org.fdl.Utils;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
@@ -10,6 +11,8 @@ import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.enums.ProfilerMode;
+import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
+import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.exceptions.TornadoAPIException;
 import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
@@ -177,6 +180,29 @@ public class Sort extends Operator {
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
             mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
 
+            TornadoDevice device = null;
+            try {
+                device = Utils.getDevice(
+                        TornadoRuntime.getTornadoRuntime(),
+                        TornadoVMBackendType.OPENCL,
+                        TornadoDeviceType.GPU
+                );
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            if (this.runCPU) {
+                try {
+                    device = Utils.getDevice(
+                            TornadoRuntime.getTornadoRuntime(),
+                            TornadoVMBackendType.OPENCL,
+                            TornadoDeviceType.CPU
+                    );
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
                     .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
@@ -190,14 +216,14 @@ public class Sort extends Operator {
                             "/root/Ported-Spark/kernels/scan.cl",
                             new Object[]{deviceHistograms, deviceSum},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            device,
                             new int[]{(int) scanWorker.getGlobalWork()[0]})
                     .prebuiltTask("scan2-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
                             new Object[]{deviceSum, deviceTempSum},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            device,
                             new int[]{(int) scan2Worker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
@@ -208,7 +234,7 @@ public class Sort extends Operator {
                             "/root/Ported-Spark/kernels/merge.cl",
                             new Object[]{deviceSum, deviceHistograms},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
+                            device,
                             new int[]{(int) mergeWorker.getGlobalWork()[0]})
                     .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
                             size, deviceHistograms, pass, keysOut, permutationOut)
@@ -228,10 +254,12 @@ public class Sort extends Operator {
 
             try (
                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
-                    histogramTaskGraph.snapshot(),
-                    scanTaskGraph.snapshot(),
-                    mergeTaskGraph.snapshot()
-            ).withGridScheduler(gridSchedulersMap).withProfiler(ProfilerMode.CONSOLE);
+                            histogramTaskGraph.snapshot(),
+                            scanTaskGraph.snapshot(),
+                            mergeTaskGraph.snapshot())
+                            .withGridScheduler(gridSchedulersMap)
+                            .withProfiler(ProfilerMode.CONSOLE)
+                            .withDevice(device);
             ) {
                 long startTime = System.nanoTime();
                 globalExecutionPlan.withWarmUp();
