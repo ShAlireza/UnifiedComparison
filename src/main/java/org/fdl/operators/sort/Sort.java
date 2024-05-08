@@ -1,5 +1,6 @@
 package org.fdl.operators.sort;
 
+import org.apache.arrow.flatbuf.Int;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
@@ -227,6 +228,8 @@ public class Sort extends Operator {
                             new int[]{(int) scan2Worker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
+            IntArray sizeArray = IntArray.fromElements(size);
+            IntArray passArray = IntArray.fromElements(pass);
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + pass,
@@ -239,7 +242,7 @@ public class Sort extends Operator {
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
                             "/root/Ported-Spark/kernels/reorder.cl",
-                            new Object[]{keysIn, permutationIn, Integer.valueOf(size), deviceHistograms, Integer.valueOf(pass), keysOut, permutationOut},
+                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) reorderWorker.getGlobalWork()[0]})
