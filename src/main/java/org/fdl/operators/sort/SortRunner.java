@@ -5,6 +5,7 @@ import org.apache.spark.sql.catalyst.expressions.*;
 import org.apache.spark.sql.catalyst.expressions.SortOrder;
 import org.apache.spark.sql.types.StructType;
 
+import org.fdl.operators.RunMode;
 import scala.collection.immutable.Seq;
 
 import java.util.List;

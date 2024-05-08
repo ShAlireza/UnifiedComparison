@@ -288,6 +288,7 @@ public class Main {
             sortRunner.run();
         } else {
 //            projectRunner.run(RunMode.DEVICE);
+            sortRunner.run();
         }
 
 
