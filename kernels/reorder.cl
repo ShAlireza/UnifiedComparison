@@ -22,16 +22,16 @@ __kernel void reorder(
     const SIZE start = get_global_id(0) * size;
 
 #if (__OPENCL_VERSION__ >= 200)
-    __attribute__((opencl_unroll_hint(_RADIX)))
+    __attribute__((opencl_unroll_hint(256)))
 #endif
-    for (int i = 0; i < _RADIX; ++i) {
+    for (int i = 0; i < 256; ++i) {
         local_histograms[i * _ITEMS + item] = histograms[i * _GROUPS * _ITEMS + _ITEMS * group + item];
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
     for (SIZE i = start; i < start + size; ++i) {
         const KEY_TYPE key = keysIn[index(i, length)];
-        const KEY_TYPE digit = ((key >> (pass * _BITS)) & (_RADIX - 1));
+        const KEY_TYPE digit = ((key >> (pass * _BITS)) & (256 - 1));
         const KEY_TYPE newPosition = local_histograms[digit * _ITEMS + item];
 
         local_histograms[digit * _ITEMS + item] = newPosition + 1;
