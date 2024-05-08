@@ -7,7 +7,9 @@ import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.Access;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.exceptions.TornadoAPIException;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
@@ -208,22 +210,35 @@ public class Sort extends Operator {
                             size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
-            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
-                    .withGridScheduler(histogramGridScheduler);
-            TornadoExecutionPlan scanExecutionPlan = new TornadoExecutionPlan(scanTaskGraph.snapshot())
-                    .withGridScheduler(scanGridScheduler);
-            TornadoExecutionPlan mergeExecutionPlan = new TornadoExecutionPlan(mergeTaskGraph.snapshot())
-                    .withGridScheduler(mergeGridScheduler);
+//            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
+//                    .withGridScheduler(histogramGridScheduler);
+//            TornadoExecutionPlan scanExecutionPlan = new TornadoExecutionPlan(scanTaskGraph.snapshot())
+//                    .withGridScheduler(scanGridScheduler);
+//            TornadoExecutionPlan mergeExecutionPlan = new TornadoExecutionPlan(mergeTaskGraph.snapshot())
+//                    .withGridScheduler(mergeGridScheduler);
 
-            histogramExecutionPlan.withWarmUp();
-            histogramExecutionPlan.execute();
+            HashMap<String, GridScheduler> gridSchedulersMap = new HashMap<>();
+            gridSchedulersMap.put("s0", histogramGridScheduler);
+            gridSchedulersMap.put("s1", scanGridScheduler);
+            gridSchedulersMap.put("s2", mergeGridScheduler);
 
-            scanExecutionPlan.withWarmUp();
-            scanExecutionPlan.execute();
+            TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
+                    histogramTaskGraph.snapshot(),
+                    scanTaskGraph.snapshot(),
+                    mergeTaskGraph.snapshot()
+            ).withGridScheduler(gridSchedulersMap);
 
-            mergeExecutionPlan.withWarmUp();
-            mergeExecutionPlan.execute();
+//            histogramExecutionPlan.withWarmUp();
+//            histogramExecutionPlan.execute();
 
+//            scanExecutionPlan.withWarmUp();
+//            scanExecutionPlan.execute();
+
+//            mergeExecutionPlan.withWarmUp();
+//            mergeExecutionPlan.execute();
+
+            globalExecutionPlan.withWarmUp();
+            globalExecutionPlan.execute();
             // Swap
             IntArray temp = keysIn;
             keysIn = keysOut;
