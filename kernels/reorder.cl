@@ -21,13 +21,12 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
     barrier(CLK_LOCAL_MEM_FENCE);
 
     for (int i = start; i < start + size; ++i) {
-        const KEY_TYPE key = keysIn[i + 6];
-        const KEY_TYPE digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        const KEY_TYPE newPosition = local_histograms[digit * 4 + item];
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 4 + item];
 
         local_histograms[digit * 4 + item] = newPosition + 1;
 
-        // WRITE TO GLOBAL (slow)
         keysOut       [newPosition + 6] = key;
         permutationOut[newPosition + 6] = permutationIn[i + 6];
     }
