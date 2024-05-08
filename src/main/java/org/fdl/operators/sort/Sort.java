@@ -236,8 +236,15 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) mergeWorker.getGlobalWork()[0]})
-                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
-                            size, deviceHistograms, pass, keysOut, permutationOut)
+                    .prebuiltTask("reorder-" + pass,
+                            "reorder",
+                            "/root/Ported-Spark/kernels/reorder.cl",
+                            new Object[]{keysIn, permutationIn, size, deviceHistograms, pass, keysOut, permutationOut},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
+//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+//                            size, deviceHistograms, pass, keysOut, permutationOut)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
 //            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
