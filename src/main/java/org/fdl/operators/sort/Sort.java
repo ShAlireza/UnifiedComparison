@@ -287,6 +287,8 @@ public class Sort extends Operator {
             System.out.println("Input successfully sorted!");
         else
             System.out.println("Sort failed!");
+
+        System.out.println("Total Kernel Time: " + totalKernelTime);
     }
 
 
