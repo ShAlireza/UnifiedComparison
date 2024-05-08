@@ -9,7 +9,9 @@ import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.enums.ProfilerMode;
 import uk.ac.manchester.tornado.api.exceptions.TornadoAPIException;
+import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
@@ -162,6 +164,8 @@ public class Sort extends Operator {
         WorkerGrid reorderWorker = new WorkerGrid1D(this.groups * this.items);
         reorderWorker.setLocalWork(this.items, 1, 1);
 
+        long totalKernelTime = 0;
+
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
             GridScheduler scanGridScheduler = new GridScheduler();
@@ -222,11 +226,22 @@ public class Sort extends Operator {
             gridSchedulersMap.put("s1", scanGridScheduler);
             gridSchedulersMap.put("s2", mergeGridScheduler);
 
-            TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
+            try (
+                    TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
                     histogramTaskGraph.snapshot(),
                     scanTaskGraph.snapshot(),
                     mergeTaskGraph.snapshot()
-            ).withGridScheduler(gridSchedulersMap);
+            ).withGridScheduler(gridSchedulersMap).withProfiler(ProfilerMode.CONSOLE);
+            ) {
+                long startTime = System.nanoTime();
+                globalExecutionPlan.withWarmUp();
+                TornadoExecutionResult result = globalExecutionPlan.execute();
+
+                totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+                executionTime += System.nanoTime() - startTime;
+            } catch (TornadoExecutionPlanException e) {
+                e.printStackTrace();
+            }
 
 //            histogramExecutionPlan.withWarmUp();
 //            histogramExecutionPlan.execute();
@@ -237,10 +252,6 @@ public class Sort extends Operator {
 //            mergeExecutionPlan.withWarmUp();
 //            mergeExecutionPlan.execute();
 
-            long startTime = System.nanoTime();
-            globalExecutionPlan.withWarmUp();
-            globalExecutionPlan.execute();
-            executionTime += System.nanoTime() - startTime;
             // Swap
             IntArray temp = keysIn;
             keysIn = keysOut;
