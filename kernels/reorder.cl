@@ -14,20 +14,20 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
     const int item = get_local_id(0);
     const int group = get_group_id(0);
 
-    const SIZE size = length[0 + 6] / (_GROUPS * _ITEMS);
+    const SIZE size = length[0 + 6] / (128 * 4);
     const SIZE start = get_global_id(0) * size;
 
     for (int i = 0; i < 256; ++i) {
-        local_histograms[i * _ITEMS + item] = histograms[i * _GROUPS * _ITEMS + _ITEMS * group + item + 6];
+        local_histograms[i * 4 + item] = histograms[i * 128 * 4 + 4 * group + item + 6];
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
     for (SIZE i = start; i < start + size; ++i) {
         const KEY_TYPE key = keysIn[index(i, length[0 + 6]) + 6];
-        const KEY_TYPE digit = ((key >> (pass[0 + 6] * _BITS)) & (256 - 1));
-        const KEY_TYPE newPosition = local_histograms[digit * _ITEMS + item];
+        const KEY_TYPE digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const KEY_TYPE newPosition = local_histograms[digit * 4 + item];
 
-        local_histograms[digit * _ITEMS + item] = newPosition + 1;
+        local_histograms[digit * 4 + item] = newPosition + 1;
 
         // WRITE TO GLOBAL (slow)
         keysOut       [index(newPosition, length[0 + 6]) + 6] = key;
