@@ -175,12 +175,12 @@ public class Sort extends Operator {
 
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms);
+//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
             TaskGraph scanTaskGraph = new TaskGraph("s1")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
+//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
                     .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
@@ -194,11 +194,11 @@ public class Sort extends Operator {
                             new Object[]{deviceSum, deviceTempSum},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0),
-                            new int[]{(int) scan2Worker.getGlobalWork()[0]})
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
+                            new int[]{(int) scan2Worker.getGlobalWork()[0]});
+//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
+//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + pass,
                             "merge",
                             "/root/Ported-Spark/kernels/merge.cl",
