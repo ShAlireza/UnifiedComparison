@@ -239,7 +239,7 @@ public class Sort extends Operator {
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
                             "/root/Ported-Spark/kernels/reorder.cl",
-                            new Object[]{keysIn, permutationIn, size, deviceHistograms, pass, keysOut, permutationOut},
+                            new Object[]{keysIn, permutationIn, Integer.valueOf(size), deviceHistograms, Integer.valueOf(pass), keysOut, permutationOut},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) reorderWorker.getGlobalWork()[0]})
@@ -310,10 +310,10 @@ public class Sort extends Operator {
 //        for (int i = 0; i < permutationOut.getSize(); i++) {
 //            System.out.println(permutationOut.get(i));
 //        }
-//        System.out.println("Keys out");
-//        for (int i = 0; i < keysOut.getSize(); i++) {
-//            System.out.println(keysOut.get(i));
-//        }
+        System.out.println("Keys out");
+        for (int i = 0; i < keysOut.getSize(); i++) {
+            System.out.println(keysOut.get(i));
+        }
 
         this.finalPermutation = permutationOut;
 
