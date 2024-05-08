@@ -39,7 +39,7 @@ public class SortRunner {
                 this.sortInput,
                 this.schema,
                  sorter,
-                false
+                runCPU
         );
 
         sort.run();
