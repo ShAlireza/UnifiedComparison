@@ -231,7 +231,7 @@ public class Sort extends Operator {
             IntArray sizeArray = IntArray.fromElements(size);
             IntArray passArray = IntArray.fromElements(pass);
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum)
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("merge-" + pass,
                             "merge",
                             "/root/Ported-Spark/kernels/merge.cl",
