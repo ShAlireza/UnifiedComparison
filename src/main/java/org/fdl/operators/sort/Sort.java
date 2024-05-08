@@ -258,14 +258,14 @@ public class Sort extends Operator {
 //        for (int i = 0; i < deviceSum.getSize(); i++) {
 //            System.out.println(deviceSum.get(i));
 //        }
-//        System.out.println("Permutations out");
-//        for (int i = 0; i < permutationOut.getSize(); i++) {
-//            System.out.println(permutationOut.get(i));
-//        }
-//        System.out.println("Keys out");
-//        for (int i = 0; i < keysOut.getSize(); i++) {
-//            System.out.println(keysOut.get(i));
-//        }
+        System.out.println("Permutations out");
+        for (int i = 0; i < permutationOut.getSize(); i++) {
+            System.out.println(permutationOut.get(i));
+        }
+        System.out.println("Keys out");
+        for (int i = 0; i < keysOut.getSize(); i++) {
+            System.out.println(keysOut.get(i));
+        }
 
         this.finalPermutation = permutationOut;
 
