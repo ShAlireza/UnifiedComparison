@@ -237,8 +237,10 @@ public class Sort extends Operator {
 //            mergeExecutionPlan.withWarmUp();
 //            mergeExecutionPlan.execute();
 
+            long startTime = System.nanoTime();
             globalExecutionPlan.withWarmUp();
             globalExecutionPlan.execute();
+            executionTime += System.nanoTime() - startTime;
             // Swap
             IntArray temp = keysIn;
             keysIn = keysOut;
@@ -317,15 +319,7 @@ public class Sort extends Operator {
 
     @Override
     public void run() {
-        long startTime = System.nanoTime();
-//        try {
-//            this.processNext();
-//        } catch (java.io.IOException e) {
-//            e.printStackTrace();
-//        }
         tornadoSetup();
-
-        this.executionTime = (System.nanoTime() - startTime);
     }
 
     public long getExecutionTime() {
