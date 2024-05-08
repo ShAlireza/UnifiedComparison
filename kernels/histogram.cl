@@ -1,4 +1,4 @@
-__kernel void merge(
+__kernel void histogram(
      __global long *_kernel_context, 
      __constant uchar *_constant_region, 
      __local uchar *_local_region, 

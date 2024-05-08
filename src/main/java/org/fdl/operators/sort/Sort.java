@@ -224,7 +224,7 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, size, pass)
                     .prebuiltTask("histogram-" + pass,
                             "histogram",
-                            "/root/Ported-Spark/kernels/scan.cl",
+                            "/root/Ported-Spark/kernels/histogram.cl",
                             new Object[]{keysIn, sizeArray, passArray, deviceHistograms},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
