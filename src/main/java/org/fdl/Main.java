@@ -285,10 +285,10 @@ public class Main {
 
         if (runCPU) {
 //            projectRunner.run(RunMode.MULTICORE);
-            sortRunner.run();
+            sortRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
-            sortRunner.run();
+            sortRunner.run(RunMode.DEVICE);
         }
 
 

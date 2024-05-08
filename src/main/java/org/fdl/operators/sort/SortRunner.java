@@ -21,7 +21,7 @@ public class SortRunner {
         this.schema = schema;
     }
 
-    public void run() {
+    public void run(RunMode runMode) {
         boolean global = false;
 
         SortExec sorter = new SortExec(
@@ -29,6 +29,11 @@ public class SortRunner {
                 global,
                 this.schema
         );
+
+        boolean runCPU = false;
+        if (runMode == RunMode.MULTICORE) {
+            runCPU = true;
+        }
 
         Sort sort = new Sort(
                 this.sortInput,
