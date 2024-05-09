@@ -48,10 +48,10 @@ public class SortRunner {
         List<InternalRow> result = sort.getMaterializedResult();
         long[] resultKeysColumn = new long[result.size()];
         System.out.println("Checking result correctness!");
-        for (int i = 0; i < result.size(); i++) {
-            resultKeysColumn[i] = result.get(i).getLong(1);
-            System.out.println(resultKeysColumn[i]);
-        }
+//        for (int i = 0; i < result.size(); i++) {
+//            resultKeysColumn[i] = result.get(i).getLong(1);
+//            System.out.println(resultKeysColumn[i]);
+//        }
         System.out.println("First key: " + resultKeysColumn[0]);
         System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
         System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
