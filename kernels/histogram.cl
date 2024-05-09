@@ -14,24 +14,24 @@ __kernel void histogram(
     const uint item   = get_local_id (0);
     const uint i_g    = get_global_id(0);
 
-    // for (int i = 0; i < 256; ++i) {
-    //     histograms[i * 4 + item] = 0; 
-    // }
-    // barrier(CLK_LOCAL_MEM_FENCE);
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 4 + item] = 0; 
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
 
-    // const int size = length[0 + 6] / ( 128 * 4 );
-    // const int start = i_g * size;
+    const int size = length[0 + 6] / ( 128 * 4 );
+    const int start = i_g * size;
 
-    // for (int i = start; i < start + size; ++i) {
-    //     const int key = keys[i + 6];
-    //     const int shortKey = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-    //     ++histograms[shortKey * 4 + item]; // (0 -> 255)
-    // }
-    // barrier(CLK_LOCAL_MEM_FENCE);
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int shortKey = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[shortKey * 4 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
 
-    // for (int i = 0; i < 256; ++i) {
-    //     global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    // }
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
+    }
 
     return;
 }
