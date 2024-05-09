@@ -221,7 +221,7 @@ public class Sort extends Operator {
             IntArray passArray = IntArray.fromElements(pass);
 
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, size, pass)
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
                     .prebuiltTask("histogram-" + pass,
                             "histogram",
                             "/root/Ported-Spark/kernels/histogram.cl",

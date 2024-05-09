@@ -14,7 +14,9 @@ __kernel void histogram(
     const uint item   = get_local_id (0);
     const uint i_g    = get_global_id(0);
 
-    for (int i = 0; i < 256; ++i) { histograms[i * 4 + item] = 0; }
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 4 + item] = 0; 
+    }
     barrier(CLK_LOCAL_MEM_FENCE);
 
     const int size = length[0 + 6] / ( 128 * 4 );
