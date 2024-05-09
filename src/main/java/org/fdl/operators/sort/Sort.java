@@ -230,7 +230,7 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) histogramWorker.getGlobalWork()[0]})
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
