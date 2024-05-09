@@ -8,7 +8,7 @@ __kernel void histogram(
      __global int *pass,
      __global int *global_histograms
 ) {
-    __local int histograms[256 * 4];
+    __local long histograms[256 * 4];
 
     const uint group  = get_group_id (0);
     const uint item   = get_local_id (0);
@@ -26,7 +26,7 @@ __kernel void histogram(
         const int key = keys[i + 6];
         const int shortKey = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
         // ++histograms[shortKey * 4 + item]; // (0 -> 255)
-        histograms[shortKey * 4 + item] += 0; // (0 -> 255)
+        histograms[shortKey * 4 + item] += 1; // (0 -> 255)
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
