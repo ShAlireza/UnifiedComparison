@@ -232,11 +232,11 @@ public class Sort extends Operator {
                             device,
                             new int[]{(int) histogramWorker.getGlobalWork()[0]})
 //                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
 
 
 //            TaskGraph scanTaskGraph = new TaskGraph("s1")
-//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
                     .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
