@@ -14,9 +14,6 @@ __kernel void histogram(
     const uint item   = get_local_id (0);
     const uint i_g    = get_global_id(0);
 
-#if (__OPENCL_VERSION__ >= 200)
-    __attribute__((opencl_unroll_hint(256)))
-#endif
     for (int i = 0; i < 256; ++i) { histograms[i * 4 + item] = 0; }
     barrier(CLK_LOCAL_MEM_FENCE);
 
@@ -30,9 +27,6 @@ __kernel void histogram(
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
-#if (__OPENCL_VERSION__ >= 200)
-    __attribute__((opencl_unroll_hint(256)))
-#endif
     for (int i = 0; i < 256; ++i) {
         global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
     }
