@@ -206,9 +206,19 @@ public class Sort extends Operator {
                 }
             }
 
+            IntArray sizeArray = IntArray.fromElements(size);
+            IntArray passArray = IntArray.fromElements(pass);
+
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn)
-                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
+                    .prebuiltTask("histogram-" + pass,
+                            "histogram",
+                            "/root/Ported-Spark/kernels/histogram.cl",
+                            new Object[]{keysIn, sizeArray, passArray, deviceHistograms},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{(int) histogramWorker.getGlobalWork()[0]})
+//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
@@ -230,8 +240,8 @@ public class Sort extends Operator {
                             new int[]{(int) scan2Worker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
-            IntArray sizeArray = IntArray.fromElements(size);
-            IntArray passArray = IntArray.fromElements(pass);
+//            IntArray sizeArray = IntArray.fromElements(size);
+//            IntArray passArray = IntArray.fromElements(pass);
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + pass,
@@ -255,12 +265,12 @@ public class Sort extends Operator {
             TaskGraph reorderTaskGraph = new TaskGraph("s3")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
-                    "reorder",
-                    "/root/Ported-Spark/kernels/reorder.cl",
-                    new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
-                    new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-                    device,
-                    new int[]{(int) reorderWorker.getGlobalWork()[0]})
+                            "reorder",
+                            "/root/Ported-Spark/kernels/reorder.cl",
+                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
 //            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
