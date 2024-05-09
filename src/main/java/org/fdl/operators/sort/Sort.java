@@ -180,8 +180,8 @@ public class Sort extends Operator {
             scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
             scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
-//            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
+            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
+//            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
             try {
@@ -251,19 +251,6 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) mergeWorker.getGlobalWork()[0]})
-//                    .prebuiltTask("reorder-" + pass,
-//                            "reorder",
-//                            "/root/Ported-Spark/kernels/reorder.cl",
-//                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
-//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                            device,
-//                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
-//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
-//                            size, deviceHistograms, pass, keysOut, permutationOut)
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
-
-            TaskGraph reorderTaskGraph = new TaskGraph("s3")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
                             "/root/Ported-Spark/kernels/reorder.cl",
@@ -271,6 +258,19 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) reorderWorker.getGlobalWork()[0]})
+//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
+//                            size, deviceHistograms, pass, keysOut, permutationOut)
+//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
+
+//            TaskGraph reorderTaskGraph = new TaskGraph("s3")
+//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
+//                    .prebuiltTask("reorder-" + pass,
+//                            "reorder",
+//                            "/root/Ported-Spark/kernels/reorder.cl",
+//                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
 //            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
@@ -290,8 +290,9 @@ public class Sort extends Operator {
                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
                             histogramTaskGraph.snapshot(),
                             scanTaskGraph.snapshot(),
-                            mergeTaskGraph.snapshot(),
-                            reorderTaskGraph.snapshot())
+                            mergeTaskGraph.snapshot()
+//                            reorderTaskGraph.snapshot()
+                    )
                             .withGridScheduler(gridSchedulersMap)
                             .withProfiler(ProfilerMode.CONSOLE)
                             .withDevice(device);
