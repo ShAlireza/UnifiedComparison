@@ -25,14 +25,13 @@ __kernel void histogram(
     for (int i = start; i < start + size; ++i) {
         const int key = keys[i + 6];
         const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        // ++histograms[digit * 4 + item]; // (0 -> 255)
-        histograms[0] += 0; // (0 -> 255)
+        ++histograms[digit * 4 + item]; // (0 -> 255)
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
-    // for (int i = 0; i < 256; ++i) {
-    //     global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    // }
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
+    }
 
     return;
 }
