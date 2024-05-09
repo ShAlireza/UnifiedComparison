@@ -734,6 +734,7 @@ class RadixSortBase {
         }
 
         std::cout << "Histograms before scan" << std::endl;
+        std::cout << "pass: " << pass << std::endl;
         std::vector<unsigned int> histogramInHost(256 * 4 * 128);
         fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
 
