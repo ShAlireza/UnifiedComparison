@@ -188,11 +188,11 @@ public class Sort extends Operator {
 
 
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
-            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
+//            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
             try {
@@ -237,31 +237,31 @@ public class Sort extends Operator {
 
 //            TaskGraph scanTaskGraph = new TaskGraph("s1")
 //                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
-                    .prebuiltTask("scan-" + pass,
-                            "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[]{deviceHistograms, deviceSum},
-                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            device,
-                            new int[]{(int) scanWorker.getGlobalWork()[0]})
-                    .prebuiltTask("scan2-" + pass,
-                            "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[]{deviceSum, deviceTempSum},
-                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            device,
-                            new int[]{(int) scan2Worker.getGlobalWork()[0]})
+//                    .prebuiltTask("scan-" + pass,
+//                            "scan",
+//                            "/root/Ported-Spark/kernels/scan.cl",
+//                            new Object[]{deviceHistograms, deviceSum},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) scanWorker.getGlobalWork()[0]})
+//                    .prebuiltTask("scan2-" + pass,
+//                            "scan",
+//                            "/root/Ported-Spark/kernels/scan.cl",
+//                            new Object[]{deviceSum, deviceTempSum},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) scan2Worker.getGlobalWork()[0]})
 //                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
 //            TaskGraph mergeTaskGraph = new TaskGraph("s2")
 //                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
-                    .prebuiltTask("merge-" + pass,
-                            "merge",
-                            "/root/Ported-Spark/kernels/merge.cl",
-                            new Object[]{deviceSum, deviceHistograms},
-                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            device,
-                            new int[]{(int) mergeWorker.getGlobalWork()[0]})
+//                    .prebuiltTask("merge-" + pass,
+//                            "merge",
+//                            "/root/Ported-Spark/kernels/merge.cl",
+//                            new Object[]{deviceSum, deviceHistograms},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) mergeWorker.getGlobalWork()[0]})
 //                    .prebuiltTask("reorder-" + pass,
 //                            "reorder",
 //                            "/root/Ported-Spark/kernels/reorder.cl",
@@ -275,13 +275,13 @@ public class Sort extends Operator {
 
 //            TaskGraph reorderTaskGraph = new TaskGraph("s3")
 //                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
-                    .prebuiltTask("reorder-" + pass,
-                            "reorder",
-                            "/root/Ported-Spark/kernels/reorder.cl",
-                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
-                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-                            device,
-                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
+//                    .prebuiltTask("reorder-" + pass,
+//                            "reorder",
+//                            "/root/Ported-Spark/kernels/reorder.cl",
+//                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
 
 //            TornadoExecutionPlan histogramExecutionPlan = new TornadoExecutionPlan(histogramTaskGraph.snapshot())
