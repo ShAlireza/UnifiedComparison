@@ -334,6 +334,10 @@ public class Sort extends Operator {
             temp = permutationIn;
             permutationIn = permutationOut;
             permutationOut = temp;
+            System.out.println("Histograms, pass: " + pass);
+            for (int i = 0; i < deviceHistograms.getSize(); i++) {
+                System.out.println(deviceHistograms.get(i));
+            }
         }
 
 
