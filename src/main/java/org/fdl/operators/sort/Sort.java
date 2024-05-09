@@ -260,10 +260,10 @@ public class Sort extends Operator {
 //                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
+//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
 
 //            TaskGraph reorderTaskGraph = new TaskGraph("s3")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
+//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
                             "/root/Ported-Spark/kernels/reorder.cl",
