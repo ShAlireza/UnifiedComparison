@@ -50,6 +50,9 @@ public class SortRunner {
         for (int i = 0; i < result.size(); i++) {
             resultKeysoutColumn[i] = result.get(i).getLong(1);
         }
+        System.out.println("First key: " + resultKeysoutColumn[0]);
+        System.out.println("Middle key: " + resultKeysoutColumn[(resultKeysoutColumn.length - 1) / 2]);
+        System.out.println("Last key: " + resultKeysoutColumn[resultKeysoutColumn.length - 1]);
         boolean isSorted = Utils.isSorted(resultKeysoutColumn);
         if (isSorted)
             System.out.println("Input successfully sorted!");
