@@ -47,6 +47,7 @@ public class SortRunner {
 
         List<InternalRow> result = sort.getMaterializedResult();
         long[] resultKeysColumn = new long[result.size()];
+        System.out.println("Checking result correctness!");
         for (int i = 0; i < result.size(); i++) {
             resultKeysColumn[i] = result.get(i).getLong(1);
             System.out.println(resultKeysColumn[i]);
