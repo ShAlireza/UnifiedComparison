@@ -308,18 +308,12 @@ public class Sort extends Operator {
 //        for (int i = 0; i < permutationOut.getSize(); i++) {
 //            System.out.println(permutationOut.get(i));
 //        }
-        System.out.println("Keys out");
-        for (int i = 0; i < keysOut.getSize(); i++) {
-            System.out.println(keysOut.get(i));
-        }
+//        System.out.println("Keys out");
+//        for (int i = 0; i < keysOut.getSize(); i++) {
+//            System.out.println(keysOut.get(i));
+//        }
 
         this.finalPermutation = permutationOut;
-
-        boolean isSorted = this.isSorted(keysOut.toHeapArray());
-        if (isSorted)
-            System.out.println("Input successfully sorted!");
-        else
-            System.out.println("Sort failed!");
 
         System.out.println("Total Kernel Time: " + totalKernelTime);
     }
@@ -370,15 +364,6 @@ public class Sort extends Operator {
 
     public long getExecutionTime() {
         return executionTime;
-    }
-
-    public boolean isSorted(int[] values) {
-        for (int i = 1; i < values.length; i++) {
-            if (values[i] < values[i - 1]) {
-                return false;
-            }
-        }
-        return true;
     }
 
     public List<InternalRow> getMaterializedResult() {
