@@ -219,6 +219,8 @@ public class Sort extends Operator {
 
             IntArray sizeArray = IntArray.fromElements(size);
             IntArray passArray = IntArray.fromElements(pass);
+            System.out.println("Size and Pass:");
+            System.out.println(sizeArray.get(0) + "     " + passArray.get(0));
 
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
