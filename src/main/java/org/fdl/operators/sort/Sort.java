@@ -188,7 +188,7 @@ public class Sort extends Operator {
 
 
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
@@ -220,7 +220,7 @@ public class Sort extends Operator {
             IntArray sizeArray = IntArray.fromElements(size);
             IntArray passArray = IntArray.fromElements(pass);
             System.out.println("Size and Pass:");
-            System.out.println(sizeArray.get(0) + "     " + passArray.get(0));
+            System.out.println(sizeArray.get(0) + "     " +  passArray.get(0));
 
             TaskGraph histogramTaskGraph = new TaskGraph("s0")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
@@ -237,13 +237,13 @@ public class Sort extends Operator {
 
 //            TaskGraph scanTaskGraph = new TaskGraph("s1")
 //                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
-//                    .prebuiltTask("scan-" + pass,
-//                            "scan",
-//                            "/root/Ported-Spark/kernels/scan.cl",
-//                            new Object[]{deviceHistograms, deviceSum},
-//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-//                            device,
-//                            new int[]{(int) scanWorker.getGlobalWork()[0]})
+                    .prebuiltTask("scan-" + pass,
+                            "scan",
+                            "/root/Ported-Spark/kernels/scan.cl",
+                            new Object[]{deviceHistograms, deviceSum},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{(int) scanWorker.getGlobalWork()[0]})
 //                    .prebuiltTask("scan2-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/kernels/scan.cl",
@@ -334,10 +334,6 @@ public class Sort extends Operator {
             temp = permutationIn;
             permutationIn = permutationOut;
             permutationOut = temp;
-            System.out.println("Histograms, pass: " + pass);
-            for (int i = 0; i < deviceHistograms.getSize(); i++) {
-                System.out.println(deviceHistograms.get(i));
-            }
         }
 
 
