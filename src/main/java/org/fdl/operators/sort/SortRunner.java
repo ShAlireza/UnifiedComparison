@@ -46,14 +46,15 @@ public class SortRunner {
         sort.run();
 
         List<InternalRow> result = sort.getMaterializedResult();
-        long[] resultKeysoutColumn = new long[result.size()];
+        long[] resultKeysColumn = new long[result.size()];
         for (int i = 0; i < result.size(); i++) {
-            resultKeysoutColumn[i] = result.get(i).getLong(1);
+            resultKeysColumn[i] = result.get(i).getLong(1);
+            System.out.println(resultKeysColumn[i]);
         }
-        System.out.println("First key: " + resultKeysoutColumn[0]);
-        System.out.println("Middle key: " + resultKeysoutColumn[(resultKeysoutColumn.length - 1) / 2]);
-        System.out.println("Last key: " + resultKeysoutColumn[resultKeysoutColumn.length - 1]);
-        boolean isSorted = Utils.isSorted(resultKeysoutColumn);
+        System.out.println("First key: " + resultKeysColumn[0]);
+        System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
+        System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
+        boolean isSorted = Utils.isSorted(resultKeysColumn);
         if (isSorted)
             System.out.println("Input successfully sorted!");
         else
