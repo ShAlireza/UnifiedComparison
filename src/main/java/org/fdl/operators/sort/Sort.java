@@ -188,7 +188,7 @@ public class Sort extends Operator {
 
 
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
 //            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
 //            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
 //            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
@@ -232,18 +232,18 @@ public class Sort extends Operator {
                             device,
                             new int[]{(int) histogramWorker.getGlobalWork()[0]})
 //                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
+//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
 
 
 //            TaskGraph scanTaskGraph = new TaskGraph("s1")
-                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
-                    .prebuiltTask("scan-" + pass,
-                            "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
-                            new Object[]{deviceHistograms, deviceSum},
-                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                            device,
-                            new int[]{(int) scanWorker.getGlobalWork()[0]})
+//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
+//                    .prebuiltTask("scan-" + pass,
+//                            "scan",
+//                            "/root/Ported-Spark/kernels/scan.cl",
+//                            new Object[]{deviceHistograms, deviceSum},
+//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                            device,
+//                            new int[]{(int) scanWorker.getGlobalWork()[0]})
 //                    .prebuiltTask("scan2-" + pass,
 //                            "scan",
 //                            "/root/Ported-Spark/kernels/scan.cl",
