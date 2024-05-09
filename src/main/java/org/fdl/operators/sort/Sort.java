@@ -180,19 +180,18 @@ public class Sort extends Operator {
             GridScheduler reorderGridScheduler = new GridScheduler();
 
 //            histogramGridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-//            scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
-//            scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
-//            mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
-//            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-//            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
+            scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
+            scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
+            scanGridScheduler.setWorkerGrid("s1.merge-" + pass, mergeWorker);
+            scanGridScheduler.setWorkerGrid("s1.reorder-" + pass, reorderWorker);
+            scanGridScheduler.setWorkerGrid("s1.reorder-" + pass, reorderWorker);
 
 
             gridScheduler.setWorkerGrid("s0.histogram-" + pass, histogramWorker);
-            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
-            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
-            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
-//            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
+//            gridScheduler.setWorkerGrid("s0.scan-" + pass, scanWorker);
+//            gridScheduler.setWorkerGrid("s0.scan2-" + pass, scan2Worker);
+//            gridScheduler.setWorkerGrid("s0.merge-" + pass, mergeWorker);
+//            gridScheduler.setWorkerGrid("s0.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
             try {
@@ -226,17 +225,17 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
                     .prebuiltTask("histogram-" + pass,
                             "histogram",
-                            "/root/Ported-Spark/kernels/tornadoHistogram.cl",
+                            "/root/Ported-Spark/kernels/histogram.cl",
                             new Object[]{keysIn, sizeArray, passArray, deviceHistograms},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) histogramWorker.getGlobalWork()[0]})
-//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
-//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
+                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
-//            TaskGraph scanTaskGraph = new TaskGraph("s1")
-//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
+            TaskGraph scanTaskGraph = new TaskGraph("s1")
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, sizeArray, passArray)
                     .prebuiltTask("scan-" + pass,
                             "scan",
                             "/root/Ported-Spark/kernels/scan.cl",
@@ -292,18 +291,21 @@ public class Sort extends Operator {
 //                    .withGridScheduler(mergeGridScheduler);
 
             HashMap<String, GridScheduler> gridSchedulersMap = new HashMap<>();
-            gridSchedulersMap.put("s0", histogramGridScheduler);
+//            gridSchedulersMap.put("s0", histogramGridScheduler);
+            gridSchedulersMap.put("s0", gridScheduler);
+//            gridSchedulersMap.put("s1", scanGridScheduler);
+//            gridSchedulersMap.put("s2", mergeGridScheduler);
+//            gridSchedulersMap.put("s3", reorderGridScheduler);
             gridSchedulersMap.put("s1", scanGridScheduler);
-            gridSchedulersMap.put("s2", mergeGridScheduler);
-            gridSchedulersMap.put("s3", reorderGridScheduler);
 
             try (
                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
-                            histogramTaskGraph.snapshot()
+                            histogramTaskGraph.snapshot(),
+                            scanTaskGraph.snapshot()
 //                            scanTaskGraph.snapshot(),
 //                            mergeTaskGraph.snapshot(),
 //                            reorderTaskGraph.snapshot()
-                    ).withGridScheduler(gridScheduler)
+                    ).withGridScheduler(gridSchedulersMap)
                             .withProfiler(ProfilerMode.CONSOLE)
                             .withDevice(device);
             ) {
