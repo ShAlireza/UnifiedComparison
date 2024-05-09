@@ -180,8 +180,7 @@ public class Sort extends Operator {
             scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
             scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
-            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-//            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
+            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
             try {
@@ -191,7 +190,6 @@ public class Sort extends Operator {
                         TornadoDeviceType.GPU
                 );
             } catch (Exception e) {
-                e.printStackTrace();
             }
 
             if (this.runCPU) {
@@ -202,7 +200,6 @@ public class Sort extends Operator {
                             TornadoDeviceType.CPU
                     );
                 } catch (Exception e) {
-                    e.printStackTrace();
                 }
             }
 
@@ -218,7 +215,6 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) histogramWorker.getGlobalWork()[0]})
-//                    .task("histogram-" + pass, Sort::histogram, context, keysIn, size, pass, deviceHistograms)
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms);
 
 
@@ -240,8 +236,6 @@ public class Sort extends Operator {
                             new int[]{(int) scan2Worker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
-//            IntArray sizeArray = IntArray.fromElements(size);
-//            IntArray passArray = IntArray.fromElements(pass);
             TaskGraph mergeTaskGraph = new TaskGraph("s2")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + pass,
@@ -251,19 +245,10 @@ public class Sort extends Operator {
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) mergeWorker.getGlobalWork()[0]})
-//                    .prebuiltTask("reorder-" + pass,
-//                            "reorder",
-//                            "/root/Ported-Spark/kernels/reorder.cl",
-//                            new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
-//                            new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                            device,
-//                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
-//                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
-//                            size, deviceHistograms, pass, keysOut, permutationOut)
-//                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
 
-//            TaskGraph reorderTaskGraph = new TaskGraph("s3")
-//                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
+            TaskGraph reorderTaskGraph = new TaskGraph("s3")
+                    .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
                             "/root/Ported-Spark/kernels/reorder.cl",
@@ -272,6 +257,7 @@ public class Sort extends Operator {
                             device,
                             new int[]{(int) reorderWorker.getGlobalWork()[0]})
                     .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum, keysOut, permutationOut);
+
 
             HashMap<String, GridScheduler> gridSchedulersMap = new HashMap<>();
             gridSchedulersMap.put("s0", histogramGridScheduler);
@@ -283,9 +269,8 @@ public class Sort extends Operator {
                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
                             histogramTaskGraph.snapshot(),
                             scanTaskGraph.snapshot(),
-                            mergeTaskGraph.snapshot()
-//                            reorderTaskGraph.snapshot()
-                    )
+                            mergeTaskGraph.snapshot(),
+                            reorderTaskGraph.snapshot())
                             .withGridScheduler(gridSchedulersMap)
                             .withProfiler(ProfilerMode.CONSOLE)
                             .withDevice(device);
@@ -299,15 +284,6 @@ public class Sort extends Operator {
             } catch (TornadoExecutionPlanException e) {
                 e.printStackTrace();
             }
-
-//            histogramExecutionPlan.withWarmUp();
-//            histogramExecutionPlan.execute();
-
-//            scanExecutionPlan.withWarmUp();
-//            scanExecutionPlan.execute();
-
-//            mergeExecutionPlan.withWarmUp();
-//            mergeExecutionPlan.execute();
 
             // Swap
             IntArray temp = keysIn;
