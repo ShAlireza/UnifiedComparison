@@ -5,6 +5,7 @@ import org.apache.spark.sql.catalyst.expressions.*;
 import org.apache.spark.sql.catalyst.expressions.SortOrder;
 import org.apache.spark.sql.types.StructType;
 
+import org.fdl.Utils;
 import org.fdl.operators.RunMode;
 import scala.collection.immutable.Seq;
 
@@ -44,10 +45,23 @@ public class SortRunner {
 
         sort.run();
 
-        List<InternalRow> print = sort.getMaterializedResult();
-        for (int i = 0; i < 2000; i++) {
-            System.out.println(print.get(i).getLong(1));
+        List<InternalRow> result = sort.getMaterializedResult();
+        long[] resultKeysColumn = new long[result.size()];
+        System.out.println("Checking result correctness!");
+        for (int i = 0; i < result.size(); i++) {
+            resultKeysColumn[i] = result.get(i).getLong(1);
+//            System.out.println(resultKeysColumn[i]);
         }
+        System.out.println("First key: " + resultKeysColumn[0]);
+        System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
+        System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
+        boolean isSorted = Utils.isSorted(resultKeysColumn);
+        if (isSorted)
+            System.out.println("Input successfully sorted!");
+        else
+            System.out.println("Sort failed!");
+
+
 //        sort.getOutputRow().forEach(System.out::println);
         System.out.println("Sort time: " + sort.getExecutionTime());
     }
