@@ -24,8 +24,8 @@ __kernel void histogram(
 
     for (int i = start; i < start + size; ++i) {
         const int key = keys[i + 6];
-        const int shortKey = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[shortKey * 4 + item]; // (0 -> 255)
+        // const int shortKey = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        // ++histograms[shortKey * 4 + item]; // (0 -> 255)
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
