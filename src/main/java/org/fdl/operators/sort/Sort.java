@@ -180,8 +180,8 @@ public class Sort extends Operator {
             scanGridScheduler.setWorkerGrid("s1.scan-" + pass, scanWorker);
             scanGridScheduler.setWorkerGrid("s1.scan2-" + pass, scan2Worker);
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
-//            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
-            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
+            mergeGridScheduler.setWorkerGrid("s2.reorder-" + pass, reorderWorker);
+//            reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
             try {
@@ -260,9 +260,9 @@ public class Sort extends Operator {
 //                            new int[]{(int) reorderWorker.getGlobalWork()[0]})
 //                    .task("reorder-" + pass, Sort::reorder, context, keysIn, permutationIn,
 //                            size, deviceHistograms, pass, keysOut, permutationOut)
-                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum);
+                    .transferToHost(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
 
-            TaskGraph reorderTaskGraph = new TaskGraph("s3")
+//            TaskGraph reorderTaskGraph = new TaskGraph("s3")
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
@@ -283,8 +283,9 @@ public class Sort extends Operator {
                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
                             histogramTaskGraph.snapshot(),
                             scanTaskGraph.snapshot(),
-                            mergeTaskGraph.snapshot(),
-                            reorderTaskGraph.snapshot())
+                            mergeTaskGraph.snapshot()
+//                            reorderTaskGraph.snapshot()
+                    )
                             .withGridScheduler(gridSchedulersMap)
                             .withProfiler(ProfilerMode.CONSOLE)
                             .withDevice(device);
