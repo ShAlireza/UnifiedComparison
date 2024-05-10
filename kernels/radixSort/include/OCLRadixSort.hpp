@@ -751,7 +751,7 @@ class RadixSortBase {
 
         size_t totalLocalScanItems = radix * groups * items / 2;
         size_t localItems = totalLocalScanItems / histosplit;
-        std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
+        // std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
         if (enableProfiling) {
             cl::Event event;
             queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems, nullptr, &event);
@@ -761,22 +761,22 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
-        std::cout << "Histograms after scan" << std::endl;
-        std::vector<unsigned int> histogramInHost(256 * 4 * 128);
-        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        // std::cout << "Histograms after scan" << std::endl;
+        // std::vector<unsigned int> histogramInHost(256 * 4 * 128);
+        // fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        //
+        // for (unsigned int value : histogramInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
-        for (unsigned int value : histogramInHost) {
-          std::cout << value << std::endl;
-        }
-
-        std::cout << "Sums" << std::endl;
-
-        std::vector<unsigned int> sumInHost(256);
-        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
-
-        for (unsigned int value : sumInHost) {
-          std::cout << value << std::endl;
-        }
+        // std::cout << "Sums" << std::endl;
+        //
+        // std::vector<unsigned int> sumInHost(256);
+        // fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+        //
+        // for (unsigned int value : sumInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
         kernelScan.setArg(0, deviceSum);
         kernelScan.setArg(1, deviceTempSum);
@@ -796,20 +796,20 @@ class RadixSortBase {
             queue.finish();
         }
 
-        std::cout << "Histograms after second scan" << std::endl;
-        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        // std::cout << "Histograms after second scan" << std::endl;
+        // fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        //
+        // for (unsigned int value : histogramInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
-        for (unsigned int value : histogramInHost) {
-          std::cout << value << std::endl;
-        }
-
-        std::cout << "Sums after second scan" << std::endl;
-
-        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
-
-        for (unsigned int value : sumInHost) {
-          std::cout << value << std::endl;
-        }
+        // std::cout << "Sums after second scan" << std::endl;
+        //
+        // fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+        //
+        // for (unsigned int value : sumInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
 
         totalLocalScanItems = radix * groups * items / 2;
@@ -823,20 +823,20 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelMerge, 0, totalLocalScanItems, localItems);
             queue.finish();
         }
-        std::cout << "Histograms after merge" << std::endl;
-        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        // std::cout << "Histograms after merge" << std::endl;
+        // fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        //
+        // for (unsigned int value : histogramInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
-        for (unsigned int value : histogramInHost) {
-          std::cout << value << std::endl;
-        }
-
-        std::cout << "Sums after merge" << std::endl;
-
-        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
-
-        for (unsigned int value : sumInHost) {
-          std::cout << value << std::endl;
-        }
+        // std::cout << "Sums after merge" << std::endl;
+        //
+        // fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+        //
+        // for (unsigned int value : sumInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
     }
 
@@ -856,30 +856,30 @@ class RadixSortBase {
             queue.enqueueNDRangeKernel(kernelReorder, 0, groups * items, items);
             queue.finish();
         }
-        std::cout << "Histograms after reorder" << std::endl;
-        std::vector<unsigned int> histogramInHost(256 * 4 * 128);
-        fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        // std::cout << "Histograms after reorder" << std::endl;
+        // std::vector<unsigned int> histogramInHost(256 * 4 * 128);
+        // fromCL(queue, deviceHistograms, histogramInHost.begin(), histogramInHost.end());
+        //
+        // for (unsigned int value : histogramInHost) {
+        //   std::cout << value << std::endl;
+        // }
 
-        for (unsigned int value : histogramInHost) {
-          std::cout << value << std::endl;
-        }
+        // std::cout << "Sums after reorder" << std::endl;
 
-        std::cout << "Sums after reorder" << std::endl;
+        // std::vector<unsigned int> sumInHost(256);
+        // fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
 
-        std::vector<unsigned int> sumInHost(256);
-        fromCL(queue, deviceSum, sumInHost.begin(), sumInHost.end());
+        // for (unsigned int value : sumInHost) {
+          // std::cout << value << std::endl;
+        // }
 
-        for (unsigned int value : sumInHost) {
-          std::cout << value << std::endl;
-        }
+        // std::cout << "Permutation out" << std::endl;
+        // std::vector<unsigned int> permutations(512);
+        // fromCL(queue, permutationOut, permutations.begin(), permutations.end());
 
-        std::cout << "Permutation out" << std::endl;
-        std::vector<unsigned int> permutations(512);
-        fromCL(queue, permutationOut, permutations.begin(), permutations.end());
-
-        for (unsigned int value : permutations) {
-          std::cout << value << std::endl;
-        }
+        // for (unsigned int value : permutations) {
+          // std::cout << value << std::endl;
+        // }
         swap(keysIn, keysOut);
         swap(permutationIn, permutationOut);
     }
@@ -894,7 +894,7 @@ class RadixSortBase {
             _transpose<false>();
         }
 
-        for (int pass = 0; pass < 1; ++pass) {
+        for (int pass = 0; pass < passes; ++pass) {
             _histogram(pass);
             _scan();
             _reorder(pass);
