@@ -751,7 +751,7 @@ class RadixSortBase {
 
         size_t totalLocalScanItems = radix * groups * items / 2;
         size_t localItems = totalLocalScanItems / histosplit;
-        // std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
+        std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
         if (enableProfiling) {
             cl::Event event;
             queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems, nullptr, &event);
