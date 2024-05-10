@@ -627,23 +627,23 @@ class RadixSortBase {
         const size_t rest = baseSize % (groups * items);
         const size_t size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
         const size_t sizeInBytes = sizeof(_DataType) * size;
-        std::cout << "Base size: " << baseSize << std::endl;
-        std::cout << "Data size: " << size << " and bytes: " << sizeInBytes << std::endl;
+        // std::cout << "Base size: " << baseSize << std::endl;
+        // std::cout << "Data size: " << size << " and bytes: " << sizeInBytes << std::endl;
 
         keysIn = cl::Buffer {ctx, CL_MEM_READ_WRITE, sizeInBytes};
         toCL(queue, begin, end, keysIn);
         if (rest != 0) {
             // TODO do not allocate vector? enqMap + std::fill maybe?
             std::vector<_DataType> pad(groups * items - rest, maxInt);
-            std::cout << "Trying to align data!" << std::endl;
-            std::cout << sizeof(_DataType) * size << std::endl;
-            std::cout << sizeof(_DataType) * pad.size() << std::endl;
-            std::cout << pad.data() << std::endl;
+            // std::cout << "Trying to align data!" << std::endl;
+            // std::cout << sizeof(_DataType) * size << std::endl;
+            // std::cout << sizeof(_DataType) * pad.size() << std::endl;
+            // std::cout << pad.data() << std::endl;
             queue.enqueueWriteBuffer(keysIn, CL_TRUE,
                                             sizeof(_DataType) * baseSize,
                                             sizeof(_DataType) * pad.size(),
                                             pad.data());
-            std::cout << "Trying to align data finished!" << std::endl;
+            // std::cout << "Trying to align data finished!" << std::endl;
         }
         keysOut = cl::Buffer {ctx, CL_MEM_READ_WRITE, sizeInBytes};
         queue.finish();
@@ -751,7 +751,7 @@ class RadixSortBase {
 
         size_t totalLocalScanItems = radix * groups * items / 2;
         size_t localItems = totalLocalScanItems / histosplit;
-        std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
+        // std::cout << "Global Size: " << totalLocalScanItems << " Local Size: " << localItems << std::endl;
         if (enableProfiling) {
             cl::Event event;
             queue.enqueueNDRangeKernel(kernelScan, 0, totalLocalScanItems, localItems, nullptr, &event);
