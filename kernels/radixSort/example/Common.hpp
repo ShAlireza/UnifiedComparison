@@ -7,11 +7,11 @@
 #include <algorithm>
 
 // change this to select desired platform and device for all tests
-#define PLATFORM_DEFAULT_ID 1
+#define PLATFORM_DEFAULT_ID 2
 #define DEVICE_DEFAULT_ID 0
 
 // helper function for obtaining CL device
-cl::Device getDevice( int pid = PLATFORM_DEFAULT_ID, int did = DEVICE_DEFAULT_ID, cl_uint type = CL_DEVICE_TYPE_CPU ) {
+cl::Device getDevice( int pid = PLATFORM_DEFAULT_ID, int did = DEVICE_DEFAULT_ID, cl_uint type = CL_DEVICE_TYPE_GPU ) {
     std::vector<cl::Platform> pls;
     cl::Platform::get(&pls);
 
