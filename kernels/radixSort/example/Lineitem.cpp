@@ -11,6 +11,7 @@ int main() {
     unsigned int number;
 
     if (file.is_open()) {
+        std::cout << "File is open!" << std::endl;
         while (file >> number) {
             v.push_back(number);
         }
