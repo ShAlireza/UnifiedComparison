@@ -50,10 +50,10 @@ int main() {
 
     const auto pi = rs.profilingInfo();
     std::cout << "Profiling: " << std::endl;
-//    std::cout << "transpose:\t" << pi.transpose << "ns\n";
-//    std::cout << "histogram:\t" << pi.histogram << "ns\n";
-//    std::cout << "scan:\t\t" << pi.scan << "ns\n";
-//    std::cout << "reorder:\t" << pi.reorder << "ns" << std::endl;
+   std::cout << "transpose:\t" << pi.transpose << "ns\n";
+   std::cout << "histogram:\t" << pi.histogram << "ns\n";
+   std::cout << "scan:\t\t" << pi.scan << "ns\n";
+   std::cout << "reorder:\t" << pi.reorder << "ns" << std::endl;
 
     std::cout << "total kernel execution time: " << pi.total() * 1e-6 << "ms" << std::endl;
 }
