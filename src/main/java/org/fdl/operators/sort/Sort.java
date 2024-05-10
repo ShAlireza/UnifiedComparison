@@ -170,7 +170,6 @@ public class Sort extends Operator {
 
         long totalKernelTime = 0;
 
-        passes = 1;
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
             GridScheduler scanGridScheduler = new GridScheduler();
