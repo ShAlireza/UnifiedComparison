@@ -28,7 +28,7 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
         local_histograms[digit * 4 + item] = newPosition + 1;
 
         // Global memory
-        // keysOut       [newPosition + 6] = key;
+        keysOut       [newPosition + 6] = key;
         permutationOut[newPosition + 6] = permutationIn[i + 6];
     }
 }
