@@ -8,29 +8,30 @@ __kernel void histogram(
      __global int *pass,
      __global int *global_histograms
 ) {
-    __local int histograms[256 * 4];
+    int items = 16;
+    __local int histograms[256 * items];
 
     const uint group  = get_group_id (0);
     const uint item   = get_local_id (0);
     const uint i_g    = get_global_id(0);
 
     for (int i = 0; i < 256; ++i) {
-        histograms[i * 4 + item] = 0; 
+        histograms[i * items + item] = 0;
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
-    const int size = length[0 + 6] / ( 128 * 4 );
+    const int size = length[0 + 6] / ( 128 * items );
     const int start = i_g * size;
 
     for (int i = start; i < start + size; ++i) {
         const int key = keys[i + 6];
         const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[digit * 4 + item]; // (0 -> 255)
+        ++histograms[digit * items + item]; // (0 -> 255)
     }
     barrier(CLK_LOCAL_MEM_FENCE);
 
     for (int i = 0; i < 256; ++i) {
-        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
+        global_histograms[i * 128 * items + items * group + item + 6] = histograms[i * items + item];
     }
 
     return;

@@ -56,7 +56,7 @@ public class Sort extends Operator {
         this.radix = 1 << this.bits;
 
         this.groups = 128;
-        this.items = 4;
+        this.items = 16;
         this.sortResultIndex = 0;
     }
 
