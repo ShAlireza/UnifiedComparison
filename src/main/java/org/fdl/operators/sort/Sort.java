@@ -4,6 +4,7 @@ import org.apache.arrow.flatbuf.Int;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.types.StructType;
+import org.fdl.Config;
 import org.fdl.Utils;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
@@ -210,7 +211,7 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, sizeArray, passArray)
                     .prebuiltTask("histogram-" + pass,
                             "histogram",
-                            "/root/Ported-Spark/kernels/histogram.cl",
+                            Config.getInstance().getKernelsDir() + "/histogram.cl",
                             new Object[]{keysIn, sizeArray, passArray, deviceHistograms},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
@@ -222,14 +223,14 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms)
                     .prebuiltTask("scan-" + pass,
                             "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
+                            Config.getInstance().getKernelsDir() + "/scan.cl",
                             new Object[]{deviceHistograms, deviceSum},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
                             new int[]{(int) scanWorker.getGlobalWork()[0]})
                     .prebuiltTask("scan2-" + pass,
                             "scan",
-                            "/root/Ported-Spark/kernels/scan.cl",
+                            Config.getInstance().getKernelsDir() + "/scan.cl",
                             new Object[]{deviceSum, deviceTempSum},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
@@ -240,7 +241,7 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, deviceHistograms, deviceSum)
                     .prebuiltTask("merge-" + pass,
                             "merge",
-                            "/root/Ported-Spark/kernels/merge.cl",
+                            Config.getInstance().getKernelsDir() + "/merge.cl",
                             new Object[]{deviceSum, deviceHistograms},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                             device,
@@ -251,7 +252,7 @@ public class Sort extends Operator {
                     .transferToDevice(DataTransferMode.FIRST_EXECUTION, keysIn, permutationIn, deviceHistograms, deviceSum, sizeArray, passArray)
                     .prebuiltTask("reorder-" + pass,
                             "reorder",
-                            "/root/Ported-Spark/kernels/reorder.cl",
+                            Config.getInstance().getKernelsDir() + "/reorder.cl",
                             new Object[]{keysIn, permutationIn, sizeArray, deviceHistograms, passArray, keysOut, permutationOut},
                             new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                             device,
