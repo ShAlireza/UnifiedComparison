@@ -2,8 +2,7 @@
 // #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
 {
-    int items = 16;
-    __local int temp[256 * 128 * items / 256];
+    __local int temp[256 * 128 * 16 / 256];
 
     const int gid2  = get_global_id(0) << 1;
     const int group = get_group_id(0);
