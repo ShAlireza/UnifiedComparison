@@ -12,8 +12,6 @@ import scala.collection.immutable.Seq;
 import java.util.List;
 
 public class SortRunner {
-
-//    private StructType schema;
     private final List<UnsafeRow> sortInput;
     private final StructType schema;
 
@@ -50,19 +48,16 @@ public class SortRunner {
         System.out.println("Checking result correctness!");
         for (int i = 0; i < result.size(); i++) {
             resultKeysColumn[i] = result.get(i).getLong(1);
-//            System.out.println(resultKeysColumn[i]);
         }
         System.out.println("First key: " + resultKeysColumn[0]);
         System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
         System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
-        boolean isSorted = Utils.isSorted(resultKeysColumn);
-        if (isSorted)
+
+        if (Utils.isSorted(resultKeysColumn))
             System.out.println("Input successfully sorted!");
         else
             System.out.println("Sort failed!");
 
-
-//        sort.getOutputRow().forEach(System.out::println);
         System.out.println("Sort time: " + sort.getExecutionTime());
     }
 }
