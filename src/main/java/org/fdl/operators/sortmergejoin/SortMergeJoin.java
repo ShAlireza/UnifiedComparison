@@ -42,7 +42,7 @@ public class SortMergeJoin {
     public static void sortMergeJoin(
             KernelContext context, IntArray firstKeys, IntArray secondKeys, FloatArray mergeData, IntArray sumAndCount
     ) {
-        int 
+//        int
     }
 
     public void tornadoSetup() {
