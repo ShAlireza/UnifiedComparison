@@ -24,7 +24,7 @@ __kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_c
         int key = localData[localId * size + i];
 
         int left = 0 + 6;
-        int right = firstTableSize - 1 + 6;
+        int right = firstTableSize[0 + 6] - 1 + 6;
 
         while (left <= right) {
             int mid = left + (right - left) / 2;
