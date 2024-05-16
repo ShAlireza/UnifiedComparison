@@ -110,6 +110,14 @@ public class SortMergeJoin {
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
 
+        for (int i = 0; i < firstKeys.getSize(); i++) {
+            firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
+        }
+
+        for (int i = 0; i < secondKeys.getSize(); i++) {
+            secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
+        }
+
         IntArray sumAndCount = IntArray.fromElements(0, 0);
 
         KernelContext context = new KernelContext();
