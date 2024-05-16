@@ -23,16 +23,17 @@ __kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_c
     for (int i = 0; i < size; i++) {
         int key = localData[localId * size + i];
 
-        int left = 0;
-        int right = firstTableSize - 1;
+        int left = 0 = 6;
+        int right = firstTableSize - 1 + 6;
 
         while (left <= right) {
             int mid = left + (right - left) / 2;
-            int midKey = firstKeys[mid + 6];
+            int midKey = firstKeys[mid];
 
             if (midKey == key) {
                 atomic_add(sumAndCount, key);
-                atomic_add(sumAdnCount + 1, 1);
+                atomic_add(sumAndCount + 1, 1);
+                break;
             }
 
             if (midKey < key) {
