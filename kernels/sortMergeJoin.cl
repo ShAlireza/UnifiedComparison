@@ -31,8 +31,8 @@ __kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_c
             int midKey = firstKeys[mid];
 
             if (midKey == key) {
-                atomic_add(sumAndCount, key);
-                atomic_add(sumAndCount + 1, 1);
+                atomic_add(sumAndCount + 6, key);
+                atomic_add(sumAndCount + 1 + 6, 1);
                 break;
             }
 

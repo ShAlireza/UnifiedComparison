@@ -131,6 +131,14 @@ public class SortMergeJoin {
         int localSize = 1024;
         int globalSize = numGroups * localSize;
 
+        int baseSize = this.secondTable.size();
+        int rest = baseSize % (numGroups * localSize);
+        int size = rest == 0 ? baseSize : (baseSize - rest + (numGroups * localSize));
+
+        for (int i = secondKeys.getSize(); i < size; i++) {
+           secondKeys.set(i, 9999999);
+        }
+
         WorkerGrid workerGrid = new WorkerGrid1D(globalSize);
         workerGrid.setLocalWork(localSize, 1, 1);
 
