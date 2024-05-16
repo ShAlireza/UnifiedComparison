@@ -138,13 +138,14 @@ public class SortMergeJoin {
                 )
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, sumAndCount);
 
-
         executionPlan = new TornadoExecutionPlan(
                 taskGraph.snapshot()
         ).withGridScheduler(gridScheduler).withDevice(device);
 
         executionPlan.withWarmUp();
         executionPlan.execute();
+
+        System.out.println("Sum: " + sumAndCount.get(0) + "    Count: " + sumAndCount.get(1));
     }
 
     public void run() {
