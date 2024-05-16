@@ -51,7 +51,7 @@ public class SortMergeJoin {
         int localId = context.localIdx;
         int globalId = context.globalIdx;
 
-        int[] localData = context.allocateIntLocalArray(localItems);
+        int[] localData = context.allocateIntLocalArray(32 * 1024 / 4);
 
         int size = localItems / localSize;
 
