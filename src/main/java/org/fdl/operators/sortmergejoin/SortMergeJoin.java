@@ -116,13 +116,14 @@ public class SortMergeJoin {
         }
 
         int localGroupDataSize = 32 * 1024 / 4;
-        int numGroups = this.secondTable.size() / localGroupDataSize;
+        int baseSize = this.secondTable.size();
+        int rest = baseSize % localGroupDataSize;
+        int size = rest == 0 ? baseSize : (baseSize - rest + localGroupDataSize);
+
+        int numGroups = size / localGroupDataSize;
         int localSize = 1024;
         int globalSize = numGroups * localSize;
 
-        int baseSize = this.secondTable.size();
-        int rest = baseSize % (numGroups * localSize);
-        int size = rest == 0 ? baseSize : (baseSize - rest + (numGroups * localSize));
 
         IntArray secondKeys = new IntArray(size);
 
