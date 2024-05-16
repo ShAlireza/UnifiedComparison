@@ -108,14 +108,16 @@ public class SortMergeJoin {
             e.printStackTrace();
         }
         KernelContext context = new KernelContext();
-
         IntArray firstKeys = new IntArray(this.firstTable.size());
 
         for (int i = 0; i < this.firstTable.size(); i++) {
             firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
         }
 
-        int localGroupDataSize = 32 * 1024 / 4;
+        int localGroupDataSize = 46 * 1024 / 4;
+        if (this.runCPU) {
+            localGroupDataSize = 30 * 1024 / 4;
+        }
         int baseSize = this.secondTable.size();
         int rest = baseSize % localGroupDataSize;
         int size = rest == 0 ? baseSize : (baseSize - rest + localGroupDataSize);
