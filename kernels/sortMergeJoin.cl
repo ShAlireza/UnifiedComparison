@@ -11,7 +11,7 @@ __kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_c
     int localId = get_local_id(0);
     int globalId = get_global_id(0);
 
-    __local int localData[40 * 1024 / 4];
+    __local int localData[46 * 1024 / 4];
 
     int size = localItems / localSize;
 
