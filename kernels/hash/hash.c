@@ -41,7 +41,11 @@ int main() {
    
    /* Data and buffers */
    struct KeyValue kvs[3] = {{1, 100}, {2, 200}, {3, 300}}; 
-   struct KeyValue hash_table[kHashTableCapacity] = {0}; 
+   struct KeyValue hash_table[kHashTableCapacity];
+   for (int i = 0; i < kHashTableCapacity; i++) {
+    hash_table[i].key = kEmpty;
+    hash_table[i].value = 0;  // Assuming 0 is a valid default value for value fields
+   } 
    cl_mem bufHashTable, bufKVs;
 
    /* Identify a platform */
@@ -132,14 +136,12 @@ int main() {
    clSetKernelArg(delete_kernel, 0, sizeof(cl_mem), &bufHashTable);
    clSetKernelArg(delete_kernel, 1, sizeof(cl_mem), &bufKVs);
    clSetKernelArg(delete_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
-    printf("finished setting the arguments");
    /* Create a CL command queue for the device */
    queue = clCreateCommandQueueWithProperties(context, device, 0, &err);
    if(err < 0) {
       perror("Couldn't create the command queue");
       exit(1);   
    }
-    printf("going to insert");
    /* Enqueue the command queue to the device for each operation */
    size_t global_work_size = 3; // Number of key-value pairs
    err = clEnqueueNDRangeKernel(queue, insert_kernel, 1, NULL, &global_work_size, 
@@ -148,7 +150,6 @@ int main() {
       perror("Couldn't enqueue the insert kernel execution command");
       exit(1);   
    }
-    printf("finished insert ");
    /* Enqueue lookup kernel */
    err = clEnqueueNDRangeKernel(queue, lookup_kernel, 1, NULL, &global_work_size, 
       NULL, 0, NULL, NULL);
@@ -156,7 +157,6 @@ int main() {
       perror("Couldn't enqueue the lookup kernel execution command");
       exit(1);   
    }
-    printf("finished lookup");
    /* Enqueue delete kernel */
    err = clEnqueueNDRangeKernel(queue, delete_kernel, 1, NULL, &global_work_size, 
       NULL, 0, NULL, NULL);
@@ -165,18 +165,53 @@ int main() {
       exit(1);   
    }
     printf("finished delete");
+    fflush(stdout);  
    /* Read the result */
    err = clEnqueueReadBuffer(queue, bufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*3, 
       kvs, 0, NULL, NULL);
+   
+   printf("pls reach this line");
+   
    if(err < 0) {
       perror("Couldn't enqueue the read buffer command");
       exit(1);   
    }
-    printf("finished read");
+    printf("finished read buffer");
+    fflush(stdout);  
    /* Check the output */
    printf("Key-Value pair results:\n");
    for(int i = 0; i < 3; i++) {
       printf("Key: %u, Value: %u\n", kvs[i].key, kvs[i].value);
+      fflush(stdout);  
+   }
+
+
+   clSetKernelArg(lookup_kernel, 0, sizeof(cl_mem), &bufHashTable);
+   clSetKernelArg(lookup_kernel, 1, sizeof(cl_mem), &bufKVs);
+   clSetKernelArg(lookup_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
+
+   err = clEnqueueNDRangeKernel(queue, lookup_kernel, 1, NULL, &global_work_size, 
+      NULL, 0, NULL, NULL);
+   if(err < 0) {
+      perror("Couldn't enqueue the insert kernel execution command");
+      exit(1);   
+   }
+
+   err = clEnqueueReadBuffer(queue, bufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*3, 
+      kvs, 0, NULL, NULL);
+   
+   
+   if(err < 0) {
+      perror("Couldn't enqueue the read buffer command");
+      exit(1);   
+   }
+    printf("finished read buffer");
+    fflush(stdout);  
+   /* Check the output */
+   printf("Key-Value pair results:\n");
+   for(int i = 0; i < 3; i++) {
+      printf("Key: %u, Value: %u\n", kvs[i].key, kvs[i].value);
+      fflush(stdout);  
    }
 
    /* Deallocate resources */
