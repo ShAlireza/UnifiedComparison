@@ -8,6 +8,7 @@ import org.fdl.Utils;
 import org.fdl.operators.sort.Sort;
 import org.fdl.operators.sort.UnsafeExternalRowSorter;
 import uk.ac.manchester.tornado.api.*;
+import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
@@ -118,6 +119,9 @@ public class SortMergeJoin {
             secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
         }
 
+        IntArray firstTableSize = IntArray.fromElements(firstKeys.getSize());
+        IntArray secondTableSize = IntArray.fromElements(secondKeys.getSize());
+
         IntArray sumAndCount = IntArray.fromElements(0, 0);
 
         KernelContext context = new KernelContext();
@@ -134,16 +138,24 @@ public class SortMergeJoin {
         gridScheduler.setWorkerGrid("s0.t0", workerGrid);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstKeys, secondKeys)
-                .task("t0",
-                        SortMergeJoin::sortMergeJoin,
-                        context,
-                        firstKeys,
-                        firstKeys.getSize(),
-                        secondKeys,
-                        secondKeys.getSize(),
-                        sumAndCount
-                )
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstKeys, secondKeys, firstTableSize, secondTableSize)
+//                .task("t0",
+//                        SortMergeJoin::sortMergeJoin,
+//                        context,
+//                        firstKeys,
+//                        firstKeys.getSize(),
+//                        secondKeys,
+//                        secondKeys.getSize(),
+//                        sumAndCount
+//                )
+                .prebuiltTask("t0",
+                        "sortMergeJoin",
+                        Config.getInstance().getKernelsDir() + "sortMergeJoin.cl",
+                        new Object[]{firstKeys, firstTableSize, secondKeys, secondTableSize, sumAndCount},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{(int)workerGrid.getGlobalWork()[0]}
+                        )
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, sumAndCount);
 
         executionPlan = new TornadoExecutionPlan(
