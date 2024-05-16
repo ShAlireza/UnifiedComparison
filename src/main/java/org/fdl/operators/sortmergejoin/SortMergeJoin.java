@@ -150,7 +150,7 @@ public class SortMergeJoin {
 //                )
                 .prebuiltTask("t0",
                         "sortMergeJoin",
-                        Config.getInstance().getKernelsDir() + "sortMergeJoin.cl",
+                        Config.getInstance().getKernelsDir() + "/sortMergeJoin.cl",
                         new Object[]{firstKeys, firstTableSize, secondKeys, secondTableSize, sumAndCount},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
