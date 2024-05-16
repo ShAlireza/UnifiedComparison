@@ -46,7 +46,7 @@ public class Sort extends Operator {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
-        this.sorter = sorter.createSorter();
+//        this.sorter = sorter.createSorter();
         this.runCPU = runCPU;
         this.outputRow = new ArrayList<>();
 
