@@ -187,7 +187,6 @@ public class SortMergeJoin {
     }
 
     public void run() {
-        executionPlan.execute();
         long start = System.nanoTime();
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
