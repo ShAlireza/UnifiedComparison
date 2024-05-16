@@ -24,6 +24,7 @@ import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
+import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.partitioner.Partitioner;
 
 
@@ -261,15 +262,22 @@ public class Main {
         String tableName = args[1];
 
         ArrayList<InternalRow>  lineitemRecords = materializeData(tableName);
-        StructType schema = readSchema(tableName).getProjectedSchema();
-        List<UnsafeRow> unsafeRows = Utils.toUnsafeRows(lineitemRecords, schema);
+        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
+        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
 
-        SortRunner sortRunner = new SortRunner(unsafeRows, schema);
+        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
+        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
 
-        long start = System.nanoTime();
-        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
-        long byteGenTime = System.nanoTime() - start;
-        int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
+//        SortRunner sortRunner = new SortRunner(lineitemUnsafeRows, schema);
+        SortMergeJoinRunner sortMergeJoinRunner = new SortMergeJoinRunner(
+                supplierUnsafeRows, lineitemUnsafeRows, 0, 1
+        );
+
+//        long start = System.nanoTime();
+//        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
+//        long byteGenTime = System.nanoTime() - start;
+//        int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
 
 //        ProjectRunner projectRunner = new ProjectRunner(
@@ -285,10 +293,12 @@ public class Main {
 
         if (runCPU) {
 //            projectRunner.run(RunMode.MULTICORE);
-            sortRunner.run(RunMode.MULTICORE);
+//            sortRunner.run(RunMode.MULTICORE);
+            sortMergeJoinRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
-            sortRunner.run(RunMode.DEVICE);
+//            sortRunner.run(RunMode.DEVICE);
+            sortMergeJoinRunner.run(RunMode.DEVICE);
         }
 
 
