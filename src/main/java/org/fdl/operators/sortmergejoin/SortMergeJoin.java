@@ -29,6 +29,8 @@ public class SortMergeJoin {
     private TornadoExecutionPlan executionPlan;
     private List<InternalRow> firstTableSorted;
     private List<InternalRow> secondTableSorted;
+    private IntArray results;
+    private long setupTime;
 
     public SortMergeJoin(
             List<UnsafeRow> firstTable, List<UnsafeRow> secondTable, int firstKey, int secondKey, boolean runCPU
@@ -40,6 +42,10 @@ public class SortMergeJoin {
         this.secondKey = secondKey;
 
         this.runCPU = runCPU;
+
+        long start = System.nanoTime();
+        this.tornadoSetup();
+        setupTime = System.nanoTime() - start;
     }
 
     public static void sortMergeJoin(
@@ -168,20 +174,24 @@ public class SortMergeJoin {
                         device,
                         new int[]{(int)workerGrid.getGlobalWork()[0]}
                         )
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, sumAndCount);
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, sumAndCount);
 
         executionPlan = new TornadoExecutionPlan(
                 taskGraph.snapshot()
         ).withGridScheduler(gridScheduler).withDevice(device);
 
         executionPlan.withWarmUp();
-        executionPlan.execute();
-
-        System.out.println("Sum: " + sumAndCount.get(0) + "    Count: " + sumAndCount.get(1));
+        results = sumAndCount;
+        System.out.println("First table sort kernel time: " + firstTableSorter.getTotalKernelTime());
+        System.out.println("Second table sort kernel time: " + secondTableSorter.getTotalKernelTime());
     }
 
     public void run() {
-        tornadoSetup();
+        long start = System.nanoTime();
+        executionPlan.execute();
+        executionTime = System.nanoTime() - start;
+
+        System.out.println("Sum: " + results.get(0) + "    Count: " + results.get(1));
     }
 
     public long getExecutionTime() {
