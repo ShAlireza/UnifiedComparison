@@ -1,5 +1,6 @@
 package org.fdl.operators.sortmergejoin;
 
+import org.apache.arrow.flatbuf.Int;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.fdl.Config;
@@ -8,6 +9,7 @@ import org.fdl.operators.sort.Sort;
 import org.fdl.operators.sort.UnsafeExternalRowSorter;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
+import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
 import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
@@ -40,9 +42,47 @@ public class SortMergeJoin {
     }
 
     public static void sortMergeJoin(
-            KernelContext context, IntArray firstKeys, IntArray secondKeys, FloatArray mergeData, IntArray sumAndCount
+            KernelContext context, IntArray firstKeys, int firstTableSize, IntArray secondKeys,
+            int secondTableSize, IntArray sumAndCount
     ) {
-//        int
+        int localItems = 32 * 1024 / 4;
+        int localSize = context.localGroupSizeX;
+
+        int localId = context.localIdx;
+        int globalId = context.globalIdx;
+
+        int[] localData = context.allocateIntLocalArray(localItems);
+
+        int size = localItems / localSize;
+
+        for (int i = 0; i < size; i++) {
+            localData[localId * size + i] = secondKeys.get(globalId * size + i);
+        }
+
+        for (int i = 0; i < size; i++) {
+            int key = localData[localId * size + i];
+
+            int left = 0;
+            int right = firstTableSize - 1;
+
+            while (left <= right) {
+                int mid = left + (right - left) / 2;
+                int midKey = firstKeys.get(mid);
+
+                if (midKey == key) {
+                    TornadoVMIntrinsics.atomic_add(sumAndCount, 0, key);
+                    TornadoVMIntrinsics.atomic_add(sumAndCount, 1, 1);
+                }
+
+                if (midKey < key) {
+                    left = mid + 1;
+                }
+                else {
+                    right = mid - 1;
+                }
+            }
+        }
+
     }
 
     public void tornadoSetup() {
@@ -67,8 +107,41 @@ public class SortMergeJoin {
             e.printStackTrace();
         }
 
+        IntArray firstKeys = new IntArray(this.firstTable.size());
+        IntArray secondKeys = new IntArray(this.secondTable.size());
 
-        executionPlan = new TornadoExecutionPlan().withDevice(device);
+        IntArray sumAndCount = IntArray.fromElements(0, 0);
+
+        KernelContext context = new KernelContext();
+
+        int localGroupDataSize = 32 * 1024 / 4;
+        int numGroups = this.secondTable.size() / localGroupDataSize;
+        int localSize = 1024;
+        int globalSize = numGroups * localSize;
+
+        WorkerGrid workerGrid = new WorkerGrid1D(globalSize);
+        workerGrid.setLocalWork(localSize, 1, 1);
+
+        GridScheduler gridScheduler = new GridScheduler();
+        gridScheduler.setWorkerGrid("s0.t0", workerGrid);
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstKeys, secondKeys)
+                .task("t0",
+                        SortMergeJoin::sortMergeJoin,
+                        context,
+                        firstKeys,
+                        firstKeys.getSize(),
+                        secondKeys,
+                        secondKeys.getSize(),
+                        sumAndCount
+                )
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, sumAndCount);
+
+
+        executionPlan = new TornadoExecutionPlan(
+                taskGraph.snapshot()
+        ).withGridScheduler(gridScheduler).withDevice(device);
 
         executionPlan.withWarmUp();
         executionPlan.execute();
