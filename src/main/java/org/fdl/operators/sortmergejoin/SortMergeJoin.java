@@ -114,9 +114,9 @@ public class SortMergeJoin {
             firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
         }
 
-        int localGroupDataSize = 46 * 1024 / 4;
+        int localGroupDataSize = 40 * 1024 / 4;
         if (this.runCPU) {
-            localGroupDataSize = 30 * 1024 / 4;
+            localGroupDataSize = 24 * 1024 / 4;
         }
         int baseSize = this.secondTable.size();
         int rest = baseSize % localGroupDataSize;
