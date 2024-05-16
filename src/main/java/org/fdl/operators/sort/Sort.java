@@ -41,6 +41,7 @@ public class Sort extends Operator {
     private int radix;
     private int sortResultIndex;
     private IntArray finalPermutation;
+    private long totalKernelTime;
 
     public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
         this.inputs = inputs;
@@ -169,8 +170,8 @@ public class Sort extends Operator {
         WorkerGrid reorderWorker = new WorkerGrid1D(this.groups * this.items);
         reorderWorker.setLocalWork(this.items, 1, 1);
 
-        long totalKernelTime = 0;
 
+        this.totalKernelTime = 0;
         for (int pass = 0; pass < passes; pass++) {
             GridScheduler histogramGridScheduler = new GridScheduler();
             GridScheduler scanGridScheduler = new GridScheduler();
@@ -184,24 +185,15 @@ public class Sort extends Operator {
             reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
 
             TornadoDevice device = null;
+            TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
             try {
                 device = Utils.getDevice(
                         TornadoRuntime.getTornadoRuntime(),
                         TornadoVMBackendType.OPENCL,
-                        TornadoDeviceType.GPU
+                        deviceType
                 );
             } catch (Exception e) {
-            }
-
-            if (this.runCPU) {
-                try {
-                    device = Utils.getDevice(
-                            TornadoRuntime.getTornadoRuntime(),
-                            TornadoVMBackendType.OPENCL,
-                            TornadoDeviceType.CPU
-                    );
-                } catch (Exception e) {
-                }
+                e.printStackTrace();
             }
 
             IntArray sizeArray = IntArray.fromElements(size);
@@ -280,7 +272,7 @@ public class Sort extends Operator {
                 globalExecutionPlan.withWarmUp();
                 TornadoExecutionResult result = globalExecutionPlan.execute();
 
-                totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+                this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
                 executionTime += System.nanoTime() - startTime;
             } catch (TornadoExecutionPlanException e) {
                 e.printStackTrace();
@@ -365,6 +357,10 @@ public class Sort extends Operator {
 
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    public long getTotalKernelTime() {
+        return totalKernelTime;
     }
 
     public List<InternalRow> getMaterializedResult() {
