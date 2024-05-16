@@ -111,7 +111,7 @@ public class SortMergeJoin {
 
         IntArray firstKeys = new IntArray(this.firstTable.size());
 
-        for (int i = 0; i < firstKeys.getSize(); i++) {
+        for (int i = 0; i < this.firstTable.size(); i++) {
             firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
         }
 
@@ -126,11 +126,11 @@ public class SortMergeJoin {
 
         IntArray secondKeys = new IntArray(size);
 
-        for (int i = 0; i < secondKeys.getSize(); i++) {
+        for (int i = 0; i < this.secondTable.size(); i++) {
             secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
         }
 
-        for (int i = secondKeys.getSize(); i < size; i++) {
+        for (int i = secondTable.size(); i < size; i++) {
             secondKeys.set(i, 9999999);
         }
 
