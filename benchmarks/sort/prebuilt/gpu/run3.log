@@ -1,186 +1,45 @@
 Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=long}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
-Partition data/lineitem.tbl Materialization time: 17188456783
-Data Materialization Time: 18969681811
+Partition data/lineitem.tbl Materialization time: 15958192828
+Data Materialization Time: 17675018788
 Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=long}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
 Total number of keys before padding: 6001215
-Total number of keys after padding: 6001664
-__kernel void histogram(
-     __global long *_kernel_context, 
-     __constant uchar *_constant_region, 
-     __local uchar *_local_region, 
-     __global int *_atomics, 
-     __global int *keys,
-     __global int *length,
-     __global int *pass,
-     __global int *global_histograms
-) {
-    __local int histograms[256 * 4];
-
-    const uint group  = get_group_id (0);
-    const uint item   = get_local_id (0);
-    const uint i_g    = get_global_id(0);
-
-    for (int i = 0; i < 256; ++i) {
-        histograms[i * 4 + item] = 0; 
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    const int size = length[0 + 6] / ( 128 * 4 );
-    const int start = i_g * size;
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keys[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[digit * 4 + item]; // (0 -> 255)
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = 0; i < 256; ++i) {
-        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    }
-
-    return;
-}
-
-
+Total number of keys after padding: 6002688
 {
     "s0": {
-        "TOTAL_BYTE_CODE_GENERATION": "15244167",
+        "TOTAL_BYTE_CODE_GENERATION": "11616588",
     }
 }
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
-{
-    __local int temp[512];
-
-    const int gid2  = get_global_id(0) << 1;
-    const int group = get_group_id(0);
-    const int item  = get_local_id(0);
-    const int n     = get_local_size(0) << 1;
-
-    temp[2 * item]     = input[gid2 + 6];
-    temp[2 * item + 1] = input[gid2 + 1 + 6];
-
-    // parallel prefix sum (algorithm of Blelloch 1990)
-    int decale = 1;
-    // up sweep phase
-    for (int d = n >> 1; d > 0; d >>= 1) {
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            temp[bi] += temp[ai];
-        }
-        decale <<= 1;
-    }
-
-    // store the last element in the global sum vector
-    // (maybe used in the next step for constructing the global scan)
-    // clear the last element
-    if (item == 0) {
-        sum[group + 6] = temp[n - 1];
-        temp[n - 1] = 0;
-    }
-
-    // down sweep phase
-    for (int d = 1; d < n; d <<= 1) {
-        decale >>= 1;
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            const int t = temp[ai];
-            temp[ai] = temp[bi];
-            temp[bi] += t;
-        }
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    input[gid2 + 6]     = temp[ item << 1 ];
-    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
-
-    return;
-}
-
 
 {
     "s1": {
-        "TOTAL_BYTE_CODE_GENERATION": "2456153",
+        "TOTAL_BYTE_CODE_GENERATION": "1578750",
     }
-}
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
-{
-    const int s = sum[ get_group_id(0) + 6];
-    const uint gid2 = get_global_id(0) << 1;
-
-    histogram[gid2 + 6]     += s;
-    histogram[gid2 + 1 + 6] += s;
 }
 
 {
     "s2": {
-        "TOTAL_BYTE_CODE_GENERATION": "1570803",
+        "TOTAL_BYTE_CODE_GENERATION": "973745",
     }
 }
-
-__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
-    __global int *keysIn, 
-    __global int *permutationIn,
-    __global int *length,
-    __global int *histograms,
-    __global int *pass,
-    __global int *keysOut,
-    __global int *permutationOut
-) {
-    __local int local_histograms[256 * 4];
-
-    const int item = get_local_id(0);
-    const int group = get_group_id(0);
-
-    const int size = length[0 + 6] / (128 * 4);
-    const int start = get_global_id(0) * size;
-
-    for (int i = 0; i < 256; ++i) {
-        local_histograms[i * 4 + item] = histograms[i * 128 * 4 + 4 * group + item + 6];
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keysIn[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        const int newPosition = local_histograms[digit * 4 + item];
-
-        local_histograms[digit * 4 + item] = newPosition + 1;
-
-        keysOut       [newPosition + 6] = key;
-        permutationOut[newPosition + 6] = permutationIn[i + 6];
-    }
-}
-
 
 {
     "s3": {
-        "TOTAL_BYTE_CODE_GENERATION": "3326509",
+        "TOTAL_BYTE_CODE_GENERATION": "1974791",
     }
 }
 
 {
     "s0": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "8032",
-        "COPY_IN_TIME": "7893920",
-        "TOTAL_KERNEL_TIME": "834048",
-        "TOTAL_TASK_GRAPH_TIME": "43260260",
-        "COPY_OUT_TIME": "41792",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "832896",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "524312",
-        "TOTAL_COPY_IN_SIZE_BYTES": "24531048",
+        "TOTAL_TASK_GRAPH_TIME": "40878808",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7328",
+        "COPY_OUT_TIME": "330880",
+        "TOTAL_KERNEL_TIME": "301024",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1020544",
+        "COPY_IN_TIME": "8305504",
+        "TOTAL_COPY_IN_SIZE_BYTES": "26108008",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
         "s0.histogram-0": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
@@ -188,21 +47,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "834048"
+            "TASK_KERNEL_TIME": "301024"
         }
     }
 }
 
 {
     "s1": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "12576",
-        "COPY_IN_TIME": "48896",
-        "TOTAL_KERNEL_TIME": "31840",
-        "TOTAL_TASK_GRAPH_TIME": "2168752",
-        "COPY_OUT_TIME": "42080",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "236192",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "526408",
+        "TOTAL_TASK_GRAPH_TIME": "3187606",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12128",
+        "COPY_OUT_TIME": "312192",
+        "TOTAL_KERNEL_TIME": "61824",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "385824",
+        "COPY_IN_TIME": "418048",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s1.scan-0": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/scan.cl",
@@ -210,7 +69,7 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "19968"
+            "TASK_KERNEL_TIME": "50592"
         }, 
         "s1.scan2-0": {
             "BACKEND": "OPENCL",
@@ -219,21 +78,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11872"
+            "TASK_KERNEL_TIME": "11232"
         }
     }
 }
 
 {
     "s2": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6464",
-        "COPY_IN_TIME": "46912",
-        "TOTAL_KERNEL_TIME": "12192",
-        "TOTAL_TASK_GRAPH_TIME": "1568664",
-        "COPY_OUT_TIME": "41536",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "236000",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "525360",
+        "TOTAL_TASK_GRAPH_TIME": "2535927",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6080",
+        "COPY_OUT_TIME": "312928",
+        "TOTAL_KERNEL_TIME": "19776",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "399456",
+        "COPY_IN_TIME": "432512",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s2.merge-0": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/merge.cl",
@@ -241,21 +100,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "12192"
+            "TASK_KERNEL_TIME": "19776"
         }
     }
 }
 
 {
     "s3": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6400",
-        "COPY_IN_TIME": "27901600",
-        "TOTAL_KERNEL_TIME": "10262848",
-        "TOTAL_TASK_GRAPH_TIME": "54554360",
-        "COPY_OUT_TIME": "10433888",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1612256",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "48537672",
-        "TOTAL_COPY_IN_SIZE_BYTES": "96551088",
+        "TOTAL_TASK_GRAPH_TIME": "50953268",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6048",
+        "COPY_OUT_TIME": "11549728",
+        "TOTAL_KERNEL_TIME": "4777856",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1720096",
+        "COPY_IN_TIME": "28573088",
+        "TOTAL_COPY_IN_SIZE_BYTES": "98140336",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "50118728",
         "s3.reorder-0": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
@@ -263,186 +122,45 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "10262848"
+            "TASK_KERNEL_TIME": "4777856"
         }
     }
 }
-
-__kernel void histogram(
-     __global long *_kernel_context, 
-     __constant uchar *_constant_region, 
-     __local uchar *_local_region, 
-     __global int *_atomics, 
-     __global int *keys,
-     __global int *length,
-     __global int *pass,
-     __global int *global_histograms
-) {
-    __local int histograms[256 * 4];
-
-    const uint group  = get_group_id (0);
-    const uint item   = get_local_id (0);
-    const uint i_g    = get_global_id(0);
-
-    for (int i = 0; i < 256; ++i) {
-        histograms[i * 4 + item] = 0; 
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    const int size = length[0 + 6] / ( 128 * 4 );
-    const int start = i_g * size;
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keys[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[digit * 4 + item]; // (0 -> 255)
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = 0; i < 256; ++i) {
-        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    }
-
-    return;
-}
-
 
 {
     "s0": {
-        "TOTAL_BYTE_CODE_GENERATION": "1926211",
+        "TOTAL_BYTE_CODE_GENERATION": "1091880",
     }
 }
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
-{
-    __local int temp[512];
-
-    const int gid2  = get_global_id(0) << 1;
-    const int group = get_group_id(0);
-    const int item  = get_local_id(0);
-    const int n     = get_local_size(0) << 1;
-
-    temp[2 * item]     = input[gid2 + 6];
-    temp[2 * item + 1] = input[gid2 + 1 + 6];
-
-    // parallel prefix sum (algorithm of Blelloch 1990)
-    int decale = 1;
-    // up sweep phase
-    for (int d = n >> 1; d > 0; d >>= 1) {
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            temp[bi] += temp[ai];
-        }
-        decale <<= 1;
-    }
-
-    // store the last element in the global sum vector
-    // (maybe used in the next step for constructing the global scan)
-    // clear the last element
-    if (item == 0) {
-        sum[group + 6] = temp[n - 1];
-        temp[n - 1] = 0;
-    }
-
-    // down sweep phase
-    for (int d = 1; d < n; d <<= 1) {
-        decale >>= 1;
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            const int t = temp[ai];
-            temp[ai] = temp[bi];
-            temp[bi] += t;
-        }
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    input[gid2 + 6]     = temp[ item << 1 ];
-    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
-
-    return;
-}
-
 
 {
     "s1": {
-        "TOTAL_BYTE_CODE_GENERATION": "2110143",
+        "TOTAL_BYTE_CODE_GENERATION": "1146256",
     }
-}
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
-{
-    const int s = sum[ get_group_id(0) + 6];
-    const uint gid2 = get_global_id(0) << 1;
-
-    histogram[gid2 + 6]     += s;
-    histogram[gid2 + 1 + 6] += s;
 }
 
 {
     "s2": {
-        "TOTAL_BYTE_CODE_GENERATION": "1418052",
+        "TOTAL_BYTE_CODE_GENERATION": "796059",
     }
 }
-
-__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
-    __global int *keysIn, 
-    __global int *permutationIn,
-    __global int *length,
-    __global int *histograms,
-    __global int *pass,
-    __global int *keysOut,
-    __global int *permutationOut
-) {
-    __local int local_histograms[256 * 4];
-
-    const int item = get_local_id(0);
-    const int group = get_group_id(0);
-
-    const int size = length[0 + 6] / (128 * 4);
-    const int start = get_global_id(0) * size;
-
-    for (int i = 0; i < 256; ++i) {
-        local_histograms[i * 4 + item] = histograms[i * 128 * 4 + 4 * group + item + 6];
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keysIn[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        const int newPosition = local_histograms[digit * 4 + item];
-
-        local_histograms[digit * 4 + item] = newPosition + 1;
-
-        keysOut       [newPosition + 6] = key;
-        permutationOut[newPosition + 6] = permutationIn[i + 6];
-    }
-}
-
 
 {
     "s3": {
-        "TOTAL_BYTE_CODE_GENERATION": "2929682",
+        "TOTAL_BYTE_CODE_GENERATION": "1627398",
     }
 }
 
 {
     "s0": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6464",
-        "COPY_IN_TIME": "7744032",
-        "TOTAL_KERNEL_TIME": "834144",
-        "TOTAL_TASK_GRAPH_TIME": "10986768",
-        "COPY_OUT_TIME": "41600",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "622912",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "524312",
-        "TOTAL_COPY_IN_SIZE_BYTES": "24531048",
+        "TOTAL_TASK_GRAPH_TIME": "11597280",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6176",
+        "COPY_OUT_TIME": "337600",
+        "TOTAL_KERNEL_TIME": "313632",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "777216",
+        "COPY_IN_TIME": "8208128",
+        "TOTAL_COPY_IN_SIZE_BYTES": "26108008",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
         "s0.histogram-1": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
@@ -450,21 +168,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "834144"
+            "TASK_KERNEL_TIME": "313632"
         }
     }
 }
 
 {
     "s1": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "12896",
-        "COPY_IN_TIME": "48928",
-        "TOTAL_KERNEL_TIME": "30368",
-        "TOTAL_TASK_GRAPH_TIME": "1835776",
-        "COPY_OUT_TIME": "42080",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "252608",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "526408",
+        "TOTAL_TASK_GRAPH_TIME": "3001419",
+        "TOTAL_DISPATCH_KERNEL_TIME": "15616",
+        "COPY_OUT_TIME": "330144",
+        "TOTAL_KERNEL_TIME": "61024",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "438368",
+        "COPY_IN_TIME": "414048",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s1.scan-1": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/scan.cl",
@@ -472,7 +190,7 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "18976"
+            "TASK_KERNEL_TIME": "49984"
         }, 
         "s1.scan2-1": {
             "BACKEND": "OPENCL",
@@ -481,21 +199,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11392"
+            "TASK_KERNEL_TIME": "11040"
         }
     }
 }
 
 {
     "s2": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6336",
-        "COPY_IN_TIME": "46880",
-        "TOTAL_KERNEL_TIME": "11808",
-        "TOTAL_TASK_GRAPH_TIME": "1516391",
-        "COPY_OUT_TIME": "41600",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "227424",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "525360",
+        "TOTAL_TASK_GRAPH_TIME": "2334182",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6240",
+        "COPY_OUT_TIME": "305408",
+        "TOTAL_KERNEL_TIME": "19232",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "376224",
+        "COPY_IN_TIME": "412960",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s2.merge-1": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/merge.cl",
@@ -503,21 +221,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11808"
+            "TASK_KERNEL_TIME": "19232"
         }
     }
 }
 
 {
     "s3": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6560",
-        "COPY_IN_TIME": "27255456",
-        "TOTAL_KERNEL_TIME": "9663168",
-        "TOTAL_TASK_GRAPH_TIME": "52196742",
-        "COPY_OUT_TIME": "10270176",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1549696",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "48537672",
-        "TOTAL_COPY_IN_SIZE_BYTES": "96551088",
+        "TOTAL_TASK_GRAPH_TIME": "49512474",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6336",
+        "COPY_OUT_TIME": "11563392",
+        "TOTAL_KERNEL_TIME": "4648416",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1680416",
+        "COPY_IN_TIME": "28076576",
+        "TOTAL_COPY_IN_SIZE_BYTES": "98140336",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "50118728",
         "s3.reorder-1": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
@@ -525,186 +243,45 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "9663168"
+            "TASK_KERNEL_TIME": "4648416"
         }
     }
 }
-
-__kernel void histogram(
-     __global long *_kernel_context, 
-     __constant uchar *_constant_region, 
-     __local uchar *_local_region, 
-     __global int *_atomics, 
-     __global int *keys,
-     __global int *length,
-     __global int *pass,
-     __global int *global_histograms
-) {
-    __local int histograms[256 * 4];
-
-    const uint group  = get_group_id (0);
-    const uint item   = get_local_id (0);
-    const uint i_g    = get_global_id(0);
-
-    for (int i = 0; i < 256; ++i) {
-        histograms[i * 4 + item] = 0; 
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    const int size = length[0 + 6] / ( 128 * 4 );
-    const int start = i_g * size;
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keys[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[digit * 4 + item]; // (0 -> 255)
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = 0; i < 256; ++i) {
-        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    }
-
-    return;
-}
-
 
 {
     "s0": {
-        "TOTAL_BYTE_CODE_GENERATION": "1696813",
+        "TOTAL_BYTE_CODE_GENERATION": "914129",
     }
 }
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
-{
-    __local int temp[512];
-
-    const int gid2  = get_global_id(0) << 1;
-    const int group = get_group_id(0);
-    const int item  = get_local_id(0);
-    const int n     = get_local_size(0) << 1;
-
-    temp[2 * item]     = input[gid2 + 6];
-    temp[2 * item + 1] = input[gid2 + 1 + 6];
-
-    // parallel prefix sum (algorithm of Blelloch 1990)
-    int decale = 1;
-    // up sweep phase
-    for (int d = n >> 1; d > 0; d >>= 1) {
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            temp[bi] += temp[ai];
-        }
-        decale <<= 1;
-    }
-
-    // store the last element in the global sum vector
-    // (maybe used in the next step for constructing the global scan)
-    // clear the last element
-    if (item == 0) {
-        sum[group + 6] = temp[n - 1];
-        temp[n - 1] = 0;
-    }
-
-    // down sweep phase
-    for (int d = 1; d < n; d <<= 1) {
-        decale >>= 1;
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            const int t = temp[ai];
-            temp[ai] = temp[bi];
-            temp[bi] += t;
-        }
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    input[gid2 + 6]     = temp[ item << 1 ];
-    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
-
-    return;
-}
-
 
 {
     "s1": {
-        "TOTAL_BYTE_CODE_GENERATION": "1833210",
+        "TOTAL_BYTE_CODE_GENERATION": "971629",
     }
-}
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
-{
-    const int s = sum[ get_group_id(0) + 6];
-    const uint gid2 = get_global_id(0) << 1;
-
-    histogram[gid2 + 6]     += s;
-    histogram[gid2 + 1 + 6] += s;
 }
 
 {
     "s2": {
-        "TOTAL_BYTE_CODE_GENERATION": "1230213",
+        "TOTAL_BYTE_CODE_GENERATION": "912874",
     }
 }
-
-__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
-    __global int *keysIn, 
-    __global int *permutationIn,
-    __global int *length,
-    __global int *histograms,
-    __global int *pass,
-    __global int *keysOut,
-    __global int *permutationOut
-) {
-    __local int local_histograms[256 * 4];
-
-    const int item = get_local_id(0);
-    const int group = get_group_id(0);
-
-    const int size = length[0 + 6] / (128 * 4);
-    const int start = get_global_id(0) * size;
-
-    for (int i = 0; i < 256; ++i) {
-        local_histograms[i * 4 + item] = histograms[i * 128 * 4 + 4 * group + item + 6];
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keysIn[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        const int newPosition = local_histograms[digit * 4 + item];
-
-        local_histograms[digit * 4 + item] = newPosition + 1;
-
-        keysOut       [newPosition + 6] = key;
-        permutationOut[newPosition + 6] = permutationIn[i + 6];
-    }
-}
-
 
 {
     "s3": {
-        "TOTAL_BYTE_CODE_GENERATION": "2843534",
+        "TOTAL_BYTE_CODE_GENERATION": "1418777",
     }
 }
 
 {
     "s0": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6880",
-        "COPY_IN_TIME": "7767904",
-        "TOTAL_KERNEL_TIME": "830496",
-        "TOTAL_TASK_GRAPH_TIME": "10818987",
-        "COPY_OUT_TIME": "41152",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "619520",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "524312",
-        "TOTAL_COPY_IN_SIZE_BYTES": "24531048",
+        "TOTAL_TASK_GRAPH_TIME": "11279194",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6400",
+        "COPY_OUT_TIME": "337280",
+        "TOTAL_KERNEL_TIME": "319936",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "773216",
+        "COPY_IN_TIME": "8207584",
+        "TOTAL_COPY_IN_SIZE_BYTES": "26108008",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
         "s0.histogram-2": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
@@ -712,21 +289,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "830496"
+            "TASK_KERNEL_TIME": "319936"
         }
     }
 }
 
 {
     "s1": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "12672",
-        "COPY_IN_TIME": "49024",
-        "TOTAL_KERNEL_TIME": "30848",
-        "TOTAL_TASK_GRAPH_TIME": "1894563",
-        "COPY_OUT_TIME": "42208",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "245408",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "526408",
+        "TOTAL_TASK_GRAPH_TIME": "2796424",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12320",
+        "COPY_OUT_TIME": "318752",
+        "TOTAL_KERNEL_TIME": "60448",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "401952",
+        "COPY_IN_TIME": "442880",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s1.scan-2": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/scan.cl",
@@ -734,7 +311,7 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "19584"
+            "TASK_KERNEL_TIME": "49344"
         }, 
         "s1.scan2-2": {
             "BACKEND": "OPENCL",
@@ -743,21 +320,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11264"
+            "TASK_KERNEL_TIME": "11104"
         }
     }
 }
 
 {
     "s2": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6368",
-        "COPY_IN_TIME": "47040",
-        "TOTAL_KERNEL_TIME": "11328",
-        "TOTAL_TASK_GRAPH_TIME": "1369374",
-        "COPY_OUT_TIME": "41472",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "225088",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "525360",
+        "TOTAL_TASK_GRAPH_TIME": "2294254",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6176",
+        "COPY_OUT_TIME": "309632",
+        "TOTAL_KERNEL_TIME": "19520",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "381248",
+        "COPY_IN_TIME": "411520",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s2.merge-2": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/merge.cl",
@@ -765,21 +342,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11328"
+            "TASK_KERNEL_TIME": "19520"
         }
     }
 }
 
 {
     "s3": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6432",
-        "COPY_IN_TIME": "27441216",
-        "TOTAL_KERNEL_TIME": "7872640",
-        "TOTAL_TASK_GRAPH_TIME": "50365795",
-        "COPY_OUT_TIME": "10489952",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1578112",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "48537672",
-        "TOTAL_COPY_IN_SIZE_BYTES": "96551088",
+        "TOTAL_TASK_GRAPH_TIME": "47834876",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6400",
+        "COPY_OUT_TIME": "11572704",
+        "TOTAL_KERNEL_TIME": "3120768",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1747648",
+        "COPY_IN_TIME": "28190944",
+        "TOTAL_COPY_IN_SIZE_BYTES": "98140336",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "50118728",
         "s3.reorder-2": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
@@ -787,186 +364,45 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "7872640"
+            "TASK_KERNEL_TIME": "3120768"
         }
     }
 }
-
-__kernel void histogram(
-     __global long *_kernel_context, 
-     __constant uchar *_constant_region, 
-     __local uchar *_local_region, 
-     __global int *_atomics, 
-     __global int *keys,
-     __global int *length,
-     __global int *pass,
-     __global int *global_histograms
-) {
-    __local int histograms[256 * 4];
-
-    const uint group  = get_group_id (0);
-    const uint item   = get_local_id (0);
-    const uint i_g    = get_global_id(0);
-
-    for (int i = 0; i < 256; ++i) {
-        histograms[i * 4 + item] = 0; 
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    const int size = length[0 + 6] / ( 128 * 4 );
-    const int start = i_g * size;
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keys[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        ++histograms[digit * 4 + item]; // (0 -> 255)
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = 0; i < 256; ++i) {
-        global_histograms[i * 128 * 4 + 4 * group + item + 6] = histograms[i * 4 + item];
-    }
-
-    return;
-}
-
 
 {
     "s0": {
-        "TOTAL_BYTE_CODE_GENERATION": "1714313",
+        "TOTAL_BYTE_CODE_GENERATION": "914526",
     }
 }
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
-{
-    __local int temp[512];
-
-    const int gid2  = get_global_id(0) << 1;
-    const int group = get_group_id(0);
-    const int item  = get_local_id(0);
-    const int n     = get_local_size(0) << 1;
-
-    temp[2 * item]     = input[gid2 + 6];
-    temp[2 * item + 1] = input[gid2 + 1 + 6];
-
-    // parallel prefix sum (algorithm of Blelloch 1990)
-    int decale = 1;
-    // up sweep phase
-    for (int d = n >> 1; d > 0; d >>= 1) {
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            temp[bi] += temp[ai];
-        }
-        decale <<= 1;
-    }
-
-    // store the last element in the global sum vector
-    // (maybe used in the next step for constructing the global scan)
-    // clear the last element
-    if (item == 0) {
-        sum[group + 6] = temp[n - 1];
-        temp[n - 1] = 0;
-    }
-
-    // down sweep phase
-    for (int d = 1; d < n; d <<= 1) {
-        decale >>= 1;
-        barrier(CLK_LOCAL_MEM_FENCE);
-        if (item < d) {
-            const int ai = decale * ((item << 1) + 1) - 1;
-            const int bi = decale * ((item << 1) + 2) - 1;
-            const int t = temp[ai];
-            temp[ai] = temp[bi];
-            temp[bi] += t;
-        }
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    input[gid2 + 6]     = temp[ item << 1 ];
-    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
-
-    return;
-}
-
 
 {
     "s1": {
-        "TOTAL_BYTE_CODE_GENERATION": "1780763",
+        "TOTAL_BYTE_CODE_GENERATION": "910637",
     }
-}
-
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
-{
-    const int s = sum[ get_group_id(0) + 6];
-    const uint gid2 = get_global_id(0) << 1;
-
-    histogram[gid2 + 6]     += s;
-    histogram[gid2 + 1 + 6] += s;
 }
 
 {
     "s2": {
-        "TOTAL_BYTE_CODE_GENERATION": "1177466",
+        "TOTAL_BYTE_CODE_GENERATION": "618598",
     }
 }
-
-__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
-    __global int *keysIn, 
-    __global int *permutationIn,
-    __global int *length,
-    __global int *histograms,
-    __global int *pass,
-    __global int *keysOut,
-    __global int *permutationOut
-) {
-    __local int local_histograms[256 * 4];
-
-    const int item = get_local_id(0);
-    const int group = get_group_id(0);
-
-    const int size = length[0 + 6] / (128 * 4);
-    const int start = get_global_id(0) * size;
-
-    for (int i = 0; i < 256; ++i) {
-        local_histograms[i * 4 + item] = histograms[i * 128 * 4 + 4 * group + item + 6];
-    }
-    barrier(CLK_LOCAL_MEM_FENCE);
-
-    for (int i = start; i < start + size; ++i) {
-        const int key = keysIn[i + 6];
-        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
-        const int newPosition = local_histograms[digit * 4 + item];
-
-        local_histograms[digit * 4 + item] = newPosition + 1;
-
-        keysOut       [newPosition + 6] = key;
-        permutationOut[newPosition + 6] = permutationIn[i + 6];
-    }
-}
-
 
 {
     "s3": {
-        "TOTAL_BYTE_CODE_GENERATION": "2740522",
+        "TOTAL_BYTE_CODE_GENERATION": "1306449",
     }
 }
 
 {
     "s0": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6624",
-        "COPY_IN_TIME": "7752128",
-        "TOTAL_KERNEL_TIME": "828160",
-        "TOTAL_TASK_GRAPH_TIME": "11006215",
-        "COPY_OUT_TIME": "41632",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "621152",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "524312",
-        "TOTAL_COPY_IN_SIZE_BYTES": "24531048",
+        "TOTAL_TASK_GRAPH_TIME": "13633290",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7200",
+        "COPY_OUT_TIME": "339040",
+        "TOTAL_KERNEL_TIME": "310944",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "754976",
+        "COPY_IN_TIME": "8166592",
+        "TOTAL_COPY_IN_SIZE_BYTES": "26108008",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
         "s0.histogram-3": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
@@ -974,21 +410,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "828160"
+            "TASK_KERNEL_TIME": "310944"
         }
     }
 }
 
 {
     "s1": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "12800",
-        "COPY_IN_TIME": "49024",
-        "TOTAL_KERNEL_TIME": "32032",
-        "TOTAL_TASK_GRAPH_TIME": "1770744",
-        "COPY_OUT_TIME": "42080",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "245664",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "526408",
+        "TOTAL_TASK_GRAPH_TIME": "2788400",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12544",
+        "COPY_OUT_TIME": "313088",
+        "TOTAL_KERNEL_TIME": "61920",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "403264",
+        "COPY_IN_TIME": "413824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s1.scan-3": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/scan.cl",
@@ -996,7 +432,7 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "19680"
+            "TASK_KERNEL_TIME": "50560"
         }, 
         "s1.scan2-3": {
             "BACKEND": "OPENCL",
@@ -1005,21 +441,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "12352"
+            "TASK_KERNEL_TIME": "11360"
         }
     }
 }
 
 {
     "s2": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6720",
-        "COPY_IN_TIME": "47136",
-        "TOTAL_KERNEL_TIME": "11488",
-        "TOTAL_TASK_GRAPH_TIME": "1267618",
-        "COPY_OUT_TIME": "41472",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "227296",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "525360",
-        "TOTAL_COPY_IN_SIZE_BYTES": "525360",
+        "TOTAL_TASK_GRAPH_TIME": "2428311",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7904",
+        "COPY_OUT_TIME": "310496",
+        "TOTAL_KERNEL_TIME": "19616",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "383392",
+        "COPY_IN_TIME": "429216",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
         "s2.merge-3": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/merge.cl",
@@ -1027,21 +463,21 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "11488"
+            "TASK_KERNEL_TIME": "19616"
         }
     }
 }
 
 {
     "s3": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "6496",
-        "COPY_IN_TIME": "27383680",
-        "TOTAL_KERNEL_TIME": "7927680",
-        "TOTAL_TASK_GRAPH_TIME": "53329079",
-        "COPY_OUT_TIME": "13105600",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1542944",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "48537672",
-        "TOTAL_COPY_IN_SIZE_BYTES": "96551088",
+        "TOTAL_TASK_GRAPH_TIME": "47915235",
+        "TOTAL_DISPATCH_KERNEL_TIME": "6368",
+        "COPY_OUT_TIME": "11554240",
+        "TOTAL_KERNEL_TIME": "3117440",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1785632",
+        "COPY_IN_TIME": "28210976",
+        "TOTAL_COPY_IN_SIZE_BYTES": "98140336",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "50118728",
         "s3.reorder-3": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
@@ -1049,15 +485,15 @@ __kernel void reorder(__global long *_kernel_context, __constant uchar *_constan
             "DEVICE": "Tesla P100-PCIE-12GB",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "7927680"
+            "TASK_KERNEL_TIME": "3117440"
         }
     }
 }
 
-Total Kernel Time: 39225088
+Total Kernel Time: 17233376
 Checking result correctness!
 First key: 1
 Middle key: 5001
 Last key: 10000
 Input successfully sorted!
-Sort time: 434208524
+Sort time: 403993653
