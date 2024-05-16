@@ -107,24 +107,13 @@ public class SortMergeJoin {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        KernelContext context = new KernelContext();
 
         IntArray firstKeys = new IntArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(this.secondTable.size());
 
         for (int i = 0; i < firstKeys.getSize(); i++) {
             firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
         }
-
-        for (int i = 0; i < secondKeys.getSize(); i++) {
-            secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
-        }
-
-        IntArray firstTableSize = IntArray.fromElements(firstKeys.getSize());
-        IntArray secondTableSize = IntArray.fromElements(secondKeys.getSize());
-
-        IntArray sumAndCount = IntArray.fromElements(0, 0);
-
-        KernelContext context = new KernelContext();
 
         int localGroupDataSize = 32 * 1024 / 4;
         int numGroups = this.secondTable.size() / localGroupDataSize;
@@ -135,9 +124,21 @@ public class SortMergeJoin {
         int rest = baseSize % (numGroups * localSize);
         int size = rest == 0 ? baseSize : (baseSize - rest + (numGroups * localSize));
 
-        for (int i = secondKeys.getSize(); i < size; i++) {
-           secondKeys.set(i, 9999999);
+        IntArray secondKeys = new IntArray(size);
+
+        for (int i = 0; i < secondKeys.getSize(); i++) {
+            secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
         }
+
+        for (int i = secondKeys.getSize(); i < size; i++) {
+            secondKeys.set(i, 9999999);
+        }
+
+        IntArray firstTableSize = IntArray.fromElements(firstKeys.getSize());
+        IntArray secondTableSize = IntArray.fromElements(secondKeys.getSize());
+
+        IntArray sumAndCount = IntArray.fromElements(0, 0);
+
 
         WorkerGrid workerGrid = new WorkerGrid1D(globalSize);
         workerGrid.setLocalWork(localSize, 1, 1);
