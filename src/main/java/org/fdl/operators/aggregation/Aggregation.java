@@ -101,6 +101,9 @@ public class Aggregation {
             e.printStackTrace();
             System.exit(1);
         }
+        System.out.println("---- Device Info ----");
+        System.out.println("Device Name: " + device.getDeviceName());
+        System.out.println("Device Type: " + device.getDeviceType());
 
         return device;
     }
