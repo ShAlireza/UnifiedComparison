@@ -11,6 +11,7 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.operators.RunMode;
+import org.fdl.operators.aggregation.AggregationRunner;
 import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
@@ -262,16 +263,21 @@ public class Main {
         String tableName = args[1];
 
         ArrayList<InternalRow>  lineitemRecords = materializeData(tableName);
-        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
-        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
+//        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
+//        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
 
-        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
-        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
+//        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+//        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
+//        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
 
 //        SortRunner sortRunner = new SortRunner(lineitemUnsafeRows, schema);
-        SortMergeJoinRunner sortMergeJoinRunner = new SortMergeJoinRunner(
-                supplierUnsafeRows, lineitemUnsafeRows, 0, 1
+//        SortMergeJoinRunner sortMergeJoinRunner = new SortMergeJoinRunner(
+//                supplierUnsafeRows, lineitemUnsafeRows, 0, 1
+//        );
+
+        AggregationRunner aggregationRunner = new AggregationRunner(
+                lineitemRecords,
+                0
         );
 
 //        long start = System.nanoTime();
@@ -294,11 +300,13 @@ public class Main {
         if (runCPU) {
 //            projectRunner.run(RunMode.MULTICORE);
 //            sortRunner.run(RunMode.MULTICORE);
-            sortMergeJoinRunner.run(RunMode.MULTICORE);
+//            sortMergeJoinRunner.run(RunMode.MULTICORE);
+            aggregationRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
-            sortMergeJoinRunner.run(RunMode.DEVICE);
+//            sortMergeJoinRunner.run(RunMode.DEVICE);
+            aggregationRunner.run(RunMode.DEVICE);
         }
 
 
