@@ -69,6 +69,21 @@ public class Aggregation {
         executionTime = System.nanoTime() - start;
 
         System.out.println("Result: " + result.get(0));
+
+        this.validate(result.get(0));
+    }
+
+    private void validate(long generatedResult) {
+        long tempResult = 0;
+        for (int i = 0; i < this.listInput.size(); i++) {
+           tempResult += this.listInput.get(i).getInt(0);
+        }
+
+        if (tempResult == generatedResult) {
+            System.out.println(generatedResult + " == " + tempResult);
+        } else {
+            System.out.println(generatedResult + " != " + tempResult);
+        }
     }
 
     private TornadoDevice getDevice() {
