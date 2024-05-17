@@ -2,6 +2,7 @@ package org.fdl.operators.aggregation;
 
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.Utils;
+import scala.Long;
 import uk.ac.manchester.tornado.api.TaskGraph;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
@@ -12,6 +13,7 @@ import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
 import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
+import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.List;
 
@@ -22,6 +24,7 @@ public class Aggregation {
     private final boolean runCPU;
     private long executionTime;
     private TornadoExecutionPlan executionPlan;
+    private LongArray result;
 
     public Aggregation(List<InternalRow> listInput, int key, boolean runCPU) {
         this.listInput = listInput;
@@ -31,7 +34,7 @@ public class Aggregation {
         this.tornadoSetup();
     }
 
-    public static void sum(IntArray input, @Reduce IntArray result) {
+    public static void sum(IntArray input, @Reduce LongArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(0, result.get(0) + input.get(i));
         }
@@ -39,7 +42,7 @@ public class Aggregation {
 
     private void tornadoSetup() {
         IntArray input = new IntArray(this.listInput.size());
-        IntArray result = new IntArray(1);
+        LongArray result = new LongArray(1);
 
         TornadoDevice device = getDevice();
 
@@ -57,12 +60,15 @@ public class Aggregation {
         ).withDevice(device);
 
         executionPlan.withWarmUp();
+        this.result = result;
     }
 
     public void run() {
         long start = System.nanoTime();
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
+
+        System.out.println("Result: " + result.get(0));
     }
 
     private TornadoDevice getDevice() {
