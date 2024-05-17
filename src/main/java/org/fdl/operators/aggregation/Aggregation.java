@@ -1,0 +1,88 @@
+package org.fdl.operators.aggregation;
+
+import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.Utils;
+import uk.ac.manchester.tornado.api.TaskGraph;
+import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.annotations.Parallel;
+import uk.ac.manchester.tornado.api.annotations.Reduce;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
+import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
+import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
+import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
+
+import java.util.List;
+
+public class Aggregation {
+
+    private final List<InternalRow> listInput;
+    private final int key;
+    private final boolean runCPU;
+    private long executionTime;
+    private TornadoExecutionPlan executionPlan;
+
+    public Aggregation(List<InternalRow> listInput, int key, boolean runCPU) {
+        this.listInput = listInput;
+        this.key = key;
+        this.runCPU = runCPU;
+
+        this.tornadoSetup();
+    }
+
+    public static void sum(IntArray input, @Reduce IntArray result) {
+        for (@Parallel int i = 0; i < input.getSize(); i++) {
+            result.set(0, result.get(0) + input.get(i));
+        }
+    }
+
+    private void tornadoSetup() {
+        IntArray input = new IntArray(this.listInput.size());
+        IntArray result = new IntArray(1);
+
+        TornadoDevice device = getDevice();
+
+        for (int i = 0; i < this.listInput.size(); i++) {
+            input.set(i, this.listInput.get(i).getInt(0));
+        }
+
+        TaskGraph taskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
+                .task("t0", Aggregation::sum, input, result)
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
+
+        executionPlan = new TornadoExecutionPlan(
+                taskGraph.snapshot()
+        ).withDevice(device);
+
+        executionPlan.withWarmUp();
+    }
+
+    public void run() {
+        long start = System.nanoTime();
+        executionPlan.execute();
+        executionTime = System.nanoTime() - start;
+    }
+
+    private TornadoDevice getDevice() {
+        TornadoDevice device = null;
+        TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
+        try {
+            device = Utils.getDevice(
+                    TornadoRuntime.getTornadoRuntime(),
+                    TornadoVMBackendType.OPENCL,
+                    deviceType
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.exit(1);
+        }
+
+        return device;
+    }
+
+    public long getExecutionTime() {
+        return executionTime;
+    }
+}

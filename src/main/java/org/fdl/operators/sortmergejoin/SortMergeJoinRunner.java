@@ -1,13 +1,7 @@
 package org.fdl.operators.sortmergejoin;
 
-import org.apache.spark.sql.catalyst.InternalRow;
-import org.apache.spark.sql.catalyst.expressions.SortOrder;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
-import org.apache.spark.sql.types.StructType;
-import org.fdl.Utils;
 import org.fdl.operators.RunMode;
-import org.fdl.operators.sort.SortExec;
-import scala.collection.immutable.Seq;
 
 import java.util.List;
 
