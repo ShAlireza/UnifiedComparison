@@ -89,6 +89,8 @@ public class Aggregation {
     private TornadoDevice getDevice() {
         TornadoDevice device = null;
         TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
+        System.out.println("runCPU: " + this.runCPU);
+        System.out.println(deviceType);
         try {
             device = Utils.getDevice(
                     TornadoRuntime.getTornadoRuntime(),
