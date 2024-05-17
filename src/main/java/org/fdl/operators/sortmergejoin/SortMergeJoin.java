@@ -16,7 +16,6 @@ import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
-import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.*;
 
@@ -30,7 +29,7 @@ public class SortMergeJoin {
     private TornadoExecutionPlan executionPlan;
     private List<InternalRow> firstTableSorted;
     private List<InternalRow> secondTableSorted;
-    private LongArray results;
+    private IntArray results;
     private long setupTime;
 
     public SortMergeJoin(
@@ -147,7 +146,7 @@ public class SortMergeJoin {
         IntArray firstTableSize = IntArray.fromElements(firstKeys.getSize());
         IntArray secondTableSize = IntArray.fromElements(secondKeys.getSize());
 
-        LongArray sumAndCount = LongArray.fromElements(0, 0);
+        IntArray sumAndCount = IntArray.fromElements(0, 0);
 
 
         WorkerGrid workerGrid = new WorkerGrid1D(globalSize);
