@@ -163,6 +163,11 @@ public class Utils {
         int remainder = baseSize % divisor;
         int size = remainder == 0 ? baseSize : (baseSize + remainder);
 
+        System.out.println("In padding util function");
+        System.out.println("base size: " + baseSize);
+        System.out.println("remainder: " + remainder);
+        System.out.println("divisor: " + divisor);
+        System.out.println("size: " + size);
         LongArray inputWithPadding = new LongArray(size);
 
         for (int i = 0; i < baseSize; i++) {
