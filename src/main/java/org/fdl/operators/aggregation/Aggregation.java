@@ -55,6 +55,7 @@ public class Aggregation {
         input = Utils.padding(input, maxThreadsX * 2, 0);
 
         System.out.println("New padded size: " + input.getSize());
+        System.out.println("Max threads: " + maxThreadsX);
         System.out.println("Number of workgroups: " + input.getSize() / maxThreadsX);
         LongArray result = new LongArray(input.getSize() / maxThreadsX);
 
