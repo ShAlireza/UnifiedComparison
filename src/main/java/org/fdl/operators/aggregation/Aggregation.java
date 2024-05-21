@@ -52,7 +52,7 @@ public class Aggregation {
         }
 
 //        int localGroupSizeX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
-        int localGroupSizeX = 4096;
+        int localGroupSizeX = 2048;
         input = Utils.padding(input, localGroupSizeX , 0);
 
         System.out.println("New padded size: " + input.getSize());
