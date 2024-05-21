@@ -161,7 +161,7 @@ public class Utils {
     public static LongArray padding(LongArray input, int divisor, long value) {
         int baseSize = input.getSize();
         int remainder = baseSize % divisor;
-        int size = remainder == 0 ? baseSize : (baseSize + remainder);
+        int size = remainder == 0 ? baseSize : (baseSize + divisor - remainder);
 
         System.out.println("In padding util function");
         System.out.println("base size: " + baseSize);
