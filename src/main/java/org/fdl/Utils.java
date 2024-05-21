@@ -161,7 +161,7 @@ public class Utils {
     public static LongArray padding(LongArray input, int divisor, long value) {
         int baseSize = input.getSize();
         int remainder = baseSize % divisor;
-        int size = remainder == 0 ? baseSize : (baseSize + divisor);
+        int size = remainder == 0 ? baseSize : (baseSize + remainder);
 
         LongArray inputWithPadding = new LongArray(size);
 
