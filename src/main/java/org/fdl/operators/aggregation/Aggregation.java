@@ -1,12 +1,14 @@
 package org.fdl.operators.aggregation;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.Config;
 import org.fdl.Utils;
 import scala.Long;
 import uk.ac.manchester.tornado.api.TaskGraph;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
+import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
@@ -53,7 +55,14 @@ public class Aggregation {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-                .task("t0", Aggregation::sum, input, result)
+//                .task("t0", Aggregation::sum, input, result)
+                .prebuiltTask("t0",
+                        "sum",
+                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
+                        new Object[]{input, result},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{input.getSize()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
 
