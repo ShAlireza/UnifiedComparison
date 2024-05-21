@@ -98,12 +98,12 @@ public class Aggregation {
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
 
-        System.out.println("Result: " + result.get(0));
         long total = 0;
         for (int i = 0; i < result.getSize(); i++) {
             total += result.get(i);
         }
 
+        System.out.println("Result: " + total);
         this.validate(total);
     }
 
