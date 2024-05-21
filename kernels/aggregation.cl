@@ -13,7 +13,7 @@ __kernel void reductionSum(__global long *_kernel_context, __constant uchar *_co
   uint local_id = get_local_id(0);
   uint group_size = get_local_size(0);
 
-  __local long local_sums[8192 * 2];
+  __local long local_sums[4096];
 
   local_sums[local_id] = inputs[get_global_id(0)];
 
