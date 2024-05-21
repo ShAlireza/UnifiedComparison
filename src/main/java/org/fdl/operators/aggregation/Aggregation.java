@@ -55,14 +55,14 @@ public class Aggregation {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-//                .task("t0", Aggregation::sum, input, result)
-                .prebuiltTask("t0",
-                        "sum",
-                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
-                        new Object[]{input, result},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                        device,
-                        new int[]{input.getSize()})
+                .task("t0", Aggregation::sum, input, result)
+//                .prebuiltTask("t0",
+//                        "sum",
+//                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
+//                        new Object[]{input, result},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{input.getSize()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
 
