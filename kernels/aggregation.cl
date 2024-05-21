@@ -15,7 +15,7 @@ __kernel void reductionSum(__global long *_kernel_context, __constant uchar *_co
 
   __local long local_sums[2048];
 
-  local_sums[local_id] = inputs[get_global_id(0)];
+  local_sums[local_id] = inputs[get_global_id(0) + 3];
 
   for (uint stride = group_size/2; stride>0; stride /=2) {
       barrier(CLK_LOCAL_MEM_FENCE);
@@ -23,6 +23,8 @@ __kernel void reductionSum(__global long *_kernel_context, __constant uchar *_co
         local_sums[local_id] += local_sums[local_id + stride];
   }
 
+  barrier(CLK_GLOBAL_MEM_FENCE);
+
   if (local_id == 0)
-    results[get_group_id(0)] = local_sums[0];
+    results[get_group_id(0) + 3] = local_sums[0];
 }
