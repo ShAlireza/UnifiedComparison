@@ -13,6 +13,8 @@ import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
 import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
+import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.io.Serializable;
 import java.lang.reflect.Array;
@@ -154,5 +156,23 @@ public class Utils {
             }
         }
         return true;
+    }
+
+    public static LongArray padding(LongArray input, int divisor, long value) {
+        int baseSize = input.getSize();
+        int remainder = baseSize % divisor;
+        int size = remainder == 0 ? baseSize : (baseSize + divisor);
+
+        LongArray inputWithPadding = new LongArray(size);
+
+        for (int i = 0; i < baseSize; i++) {
+            inputWithPadding.set(i, input.get(i));
+        }
+
+        for (int i = baseSize; i < size; i++) {
+            inputWithPadding.set(i, value);
+        }
+
+        return inputWithPadding;
     }
 }
