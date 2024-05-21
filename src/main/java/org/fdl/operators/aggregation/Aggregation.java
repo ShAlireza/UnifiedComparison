@@ -4,8 +4,7 @@ import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.Config;
 import org.fdl.Utils;
 import scala.Long;
-import uk.ac.manchester.tornado.api.TaskGraph;
-import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 import uk.ac.manchester.tornado.api.common.Access;
@@ -45,7 +44,6 @@ public class Aggregation {
 
     private void tornadoSetup() {
         LongArray input = new LongArray(this.listInput.size());
-        LongArray result = new LongArray(1);
 
         TornadoDevice device = getDevice();
 
@@ -53,23 +51,36 @@ public class Aggregation {
             input.set(i, this.listInput.get(i).getInt(0));
         }
 
+        int maxThreadsX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
+        input = Utils.padding(input, maxThreadsX * 2, 0);
+
+        System.out.println("New padded size: " + input.getSize());
+        System.out.println("Number of workgroups: " + input.getSize() / maxThreadsX);
+        LongArray result = new LongArray(input.getSize() / maxThreadsX);
+
+        WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
+        workerGrid.setLocalWork(device.getDeviceMaxWorkgroupDimensions()[0], 1, 1);
+
+        GridScheduler gridScheduler = new GridScheduler();
+        gridScheduler.setWorkerGrid("s0.t0", workerGrid);
+
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-                .task("t0", Aggregation::sum, input, result)
-//                .prebuiltTask("t0",
-//                        "sum",
-//                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
-//                        new Object[]{input, result},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{input.getSize()})
+//                .task("t0", Aggregation::sum, input, result)
+                .prebuiltTask("t0",
+                        "reductionSum",
+                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
+                        new Object[]{input, result},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{input.getSize()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         taskGraph.snapshot()
-                ).withDevice(device)
+                ).withDevice(device).withGridScheduler(gridScheduler)
         ) {
             this.executionPlan = tempExecutionPlan;
         } catch (TornadoExecutionPlanException e) {
@@ -86,8 +97,12 @@ public class Aggregation {
         executionTime = System.nanoTime() - start;
 
         System.out.println("Result: " + result.get(0));
+        long total = 0;
+        for (int i = 0; i < result.getSize(); i++) {
+            total += result.get(i);
+        }
 
-        this.validate(result.get(0));
+        this.validate(total);
     }
 
     private void validate(long generatedResult) {
