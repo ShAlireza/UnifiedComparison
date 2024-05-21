@@ -52,7 +52,7 @@ public class Aggregation {
         }
 
         int maxThreadsX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
-        input = Utils.padding(input, maxThreadsX * 2, 0);
+        input = Utils.padding(input, maxThreadsX , 0);
 
         System.out.println("New padded size: " + input.getSize());
         System.out.println("Max threads: " + maxThreadsX);
@@ -60,7 +60,7 @@ public class Aggregation {
         LongArray result = new LongArray(input.getSize() / maxThreadsX);
 
         WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
-        workerGrid.setLocalWork(device.getDeviceMaxWorkgroupDimensions()[0], 1, 1);
+        workerGrid.setLocalWork(maxThreadsX, 1, 1);
 
         GridScheduler gridScheduler = new GridScheduler();
         gridScheduler.setWorkerGrid("s0.t0", workerGrid);
