@@ -11,6 +11,7 @@ import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
 import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
+import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
@@ -55,11 +56,18 @@ public class Aggregation {
                 .task("t0", Aggregation::sum, input, result)
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
-        executionPlan = new TornadoExecutionPlan(
-                taskGraph.snapshot()
-        ).withDevice(device);
 
-        executionPlan.withWarmUp();
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        taskGraph.snapshot()
+                ).withDevice(device)
+        ) {
+            this.executionPlan = tempExecutionPlan;
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        this.executionPlan.withWarmUp();
         this.result = result;
     }
 
