@@ -1,5 +1,6 @@
 #define kHashTableCapacity 8000000  // Example size, should be defined according to actual usage
-#define kEmpty 0xffffffff
+// #define kEmpty 0xffffffff
+#define kEmpty 0
 
 typedef struct {
     int key;
@@ -25,7 +26,7 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
         uint slot = hash(key);
 
         while (1) {
-            int prev = atomic_cmpxchg(&hashtable[slot].key, kEmpty, key);
+            int prev = atomic_cmpxchg(&hashtable[slot + 6].key, kEmpty, key);
             if (prev == kEmpty || prev == key) {
                 hashtable[slot].value = value;
                 return;
