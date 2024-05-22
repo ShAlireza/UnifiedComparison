@@ -19,6 +19,7 @@ import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.groupby.GroupBy;
 import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
+import org.fdl.operators.hashmap.HashmapRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
@@ -280,6 +281,13 @@ public class Main {
                 0
         );
 
+        HashmapRunner hashmapRunner = new HashmapRunner(
+                lineitemRecords,
+                readSchema(tableName).getProjectedSchema(),
+                1000000,
+                1
+        );
+
 //        long start = System.nanoTime();
 //        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
 //        long byteGenTime = System.nanoTime() - start;
@@ -301,12 +309,14 @@ public class Main {
 //            projectRunner.run(RunMode.MULTICORE);
 //            sortRunner.run(RunMode.MULTICORE);
 //            sortMergeJoinRunner.run(RunMode.MULTICORE);
-            aggregationRunner.run(RunMode.MULTICORE);
+//            aggregationRunner.run(RunMode.MULTICORE);
+            hashmapRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
 //            sortMergeJoinRunner.run(RunMode.DEVICE);
-            aggregationRunner.run(RunMode.DEVICE);
+//            aggregationRunner.run(RunMode.DEVICE);
+            hashmapRunner.run(RunMode.DEVICE);
         }
 
 
