@@ -54,6 +54,8 @@ public class Hashmap {
 
         ByteArray byteTableKeyValues = ByteArray.fromArray(byteTable);
         ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
+        hashTable.init((byte)(1 << 8 - 1));
+
         IntArray numberOfKVs = IntArray.fromElements(this.listInput.size());
 
         TornadoDevice device = getDevice();
