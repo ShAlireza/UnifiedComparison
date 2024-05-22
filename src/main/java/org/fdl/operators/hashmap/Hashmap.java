@@ -1,11 +1,10 @@
 package org.fdl.operators.hashmap;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.types.StructType;
 import org.fdl.Config;
 import org.fdl.Utils;
 
-import javassist.bytecode.ByteArray;
-import scala.Long;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
@@ -16,15 +15,17 @@ import uk.ac.manchester.tornado.api.enums.TornadoDeviceType;
 import uk.ac.manchester.tornado.api.enums.TornadoVMBackendType;
 import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
+import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Hashmap {
 
     private final List<InternalRow> listInput;
-    private final List<byte[]> listInputBytes;
+    private final StructType schema;
     private final int key;
     private final int capacity;
 
@@ -35,9 +36,9 @@ public class Hashmap {
     private ByteArray hashTable;
     
 
-    public Hashmap(List<InternalRow> listInput, List<byte[]> listInputBytes, int capacity, int key, boolean runCPU) {
+    public Hashmap(List<InternalRow> listInput, StructType schema, int capacity, int key, boolean runCPU) {
         this.listInput = listInput;
-        this.listInputBytes = listInputBytes;
+        this.schema = schema;
         this.capacity = capacity;
         this.key = key;
         this.runCPU = runCPU;
@@ -47,45 +48,32 @@ public class Hashmap {
 
 
     private void tornadoSetup() {
-        LongArray input = new LongArray(this.listInput.size());
+        byte[] byteTable = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.listInput, schema, 1)
+        );
+
+        ByteArray byteTableKeyValues = ByteArray.fromArray(byteTable);
+        ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
+        IntArray numberOfKVs = IntArray.fromElements(this.listInput.size());
 
         TornadoDevice device = getDevice();
 
-        for (int i = 0; i < this.listInput.size(); i++) {
-            input.set(i, this.listInput.get(i).getInt(0));
-        }
-
-        int localGroupSizeX = 2048;
-        input = Utils.padding(input, localGroupSizeX , 0);
-
-        System.out.println("New padded size: " + input.getSize());
-        System.out.println("Max threads: " + localGroupSizeX);
-        System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
-        LongArray result = new LongArray(input.getSize() / localGroupSizeX);
-
-        WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
-        workerGrid.setLocalWork(localGroupSizeX, 1, 1);
-
-        GridScheduler gridScheduler = new GridScheduler();
-        gridScheduler.setWorkerGrid("s0.t0", workerGrid);
-
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-//                .task("t0", Aggregation::sum, input, result)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs)
                 .prebuiltTask("t0",
-                        "reductionSum",
-                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
-                        new Object[]{input, result},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        "gpu_hashtable_insert",
+                        Config.getInstance().getKernelsDir() + "/hash.cl",
+                        new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{input.getSize()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
+                        new int[]{this.listInput.size()})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
 
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         taskGraph.snapshot()
-                ).withDevice(device).withGridScheduler(gridScheduler)
+                ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;
         } catch (TornadoExecutionPlanException e) {
@@ -93,7 +81,7 @@ public class Hashmap {
         }
 
         this.executionPlan.withWarmUp();
-        this.result = result;
+        this.hashTable = hashTable;
     }
 
     public void run() {
@@ -101,13 +89,9 @@ public class Hashmap {
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
 
-        long total = 0;
-        for (int i = 0; i < result.getSize(); i++) {
-            total += result.get(i);
+        for (int i = 0; i < 8; i++) {
+            System.out.println(this.hashTable.get(i));
         }
-
-        System.out.println("Result: " + total);
-        this.validate(total);
     }
 
     private void validate(long generatedResult) {

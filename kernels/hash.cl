@@ -3,7 +3,7 @@
 #define kEmpty 0xffffffff
 
 typedef struct {
-    long key;
+    int key;
     int value;
 } KeyValue;
 
@@ -21,7 +21,7 @@ uint hash(uint k) {
 __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global const KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
-        long key = kvs[threadid].key;
+        int key = kvs[threadid].key;
         int value = kvs[threadid].value;
         uint slot = hash(key);
 
