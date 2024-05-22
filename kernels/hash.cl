@@ -1,5 +1,4 @@
-// Define constants equivalent to those used in CUDA code
-#define kHashTableCapacity 1024  // Example size, should be defined according to actual usage
+#define kHashTableCapacity 1000000  // Example size, should be defined according to actual usage
 #define kEmpty 0xffffffff
 
 typedef struct {
@@ -18,7 +17,7 @@ uint hash(uint k) {
 }
 
 // Create a hash table. For linear probing, this is just an array of KeyValues
-__kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global const KeyValue* kvs, __global int *numkvs) {
+__kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int key = kvs[threadid].key;
@@ -38,7 +37,7 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
 }
 
 // Lookup keys in the hashtable, and return the values
-__kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global const KeyValue* kvs, __global int *numkvs) {
+__kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int key = kvs[threadid].key;
@@ -58,7 +57,7 @@ __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uc
     }
 }
 
-__kernel void gpu_hashtable_delete(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global const KeyValue* kvs, __global int *numkvs) {
+__kernel void gpu_hashtable_delete(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int key = kvs[threadid].key;
