@@ -1,30 +1,36 @@
-package org.fdl.operators.aggregation;
+package org.fdl.operators.hashmap;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.types.StructType;
 import org.fdl.operators.RunMode;
 
 import java.util.List;
 
-public class AggregationRunner {
+public class HashmapRunner {
     private final List<InternalRow> listInput;
+    private final StructType schema;
     private final int key;
+    private final int capacity;
 
-    public AggregationRunner(List<InternalRow> listInput, int key) {
+    public HashmapRunner(List<InternalRow> listInput, StructType schema, int capacity, int key) {
         this.listInput = listInput;
+        this.schema = schema;
+        this.capacity = capacity;
         this.key = key;
     }
 
     public void run(RunMode runMode) {
         boolean runCPU = runMode == RunMode.MULTICORE;
 
-        Aggregation aggregation = new Aggregation(
+        Hashmap hashmap = new Hashmap(
                 listInput,
+                schema,
+                capacity,
                 key,
                 runCPU
         );
 
-        aggregation.run();
-
-        System.out.println("Aggregation time: " + aggregation.getExecutionTime());
+        hashmap.run();
+        System.out.println("Hashmap time: " + hashmap.getExecutionTime());
     }
 }

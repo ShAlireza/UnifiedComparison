@@ -49,7 +49,7 @@ public class Hashmap {
 
     private void tornadoSetup() {
         byte[] byteTable = Utils.mergeByteArrays(
-                Utils.rowsToByteArray(this.listInput, schema, 1)
+                Utils.rowsToByteArray(this.listInput, schema, this.key)
         );
 
         ByteArray byteTableKeyValues = ByteArray.fromArray(byteTable);
