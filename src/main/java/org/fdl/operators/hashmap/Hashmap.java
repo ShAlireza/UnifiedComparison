@@ -56,6 +56,20 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
         hashTable.init((byte)0);
 
+        System.out.println("First two rows from byte table:");
+        for (int i = 0; i < 8 * 2; i++) {
+            if (i % 8 == 0) {
+                System.out.println("Row begins");
+            }
+            System.out.println(byteTable[i]);
+        }
+        System.out.println("Last two rows from byte table:");
+        for (int i = 0; i < 8 * 2; i++) {
+            if (i % 8 == 0) {
+                System.out.println("Row begins");
+            }
+            System.out.println(byteTable[byteTable.length - 8 * 2 + i]);
+        }
 
         IntArray numberOfKVs = IntArray.fromElements(this.listInput.size());
 
