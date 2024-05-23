@@ -118,7 +118,9 @@ public class Hashmap {
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8 * 1000; i++) {
+            if (i % 8 == 0)
+                System.out.println("KV number: " + i / 8);
             System.out.println(this.hashTable.get(i));
         }
 
