@@ -1,4 +1,4 @@
-package org.fdl.operators.hashjoin;
+package org.fdl.operators.sparkhashjoin;
 
 import org.apache.spark.SparkConf;
 import org.apache.spark.memory.TaskMemoryManager;
@@ -10,14 +10,9 @@ import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.joins.LongHashedRelation;
 import org.apache.spark.sql.execution.joins.LongToUnsafeRowMap;
-import org.apache.spark.sql.types.DataType;
 import org.apache.spark.sql.types.DataTypes;
-import org.apache.spark.sql.types.LongType;
-import org.apache.spark.unsafe.types.UTF8String;
 import scala.collection.JavaConverters;
-import scala.collection.Seq;
 
-import javax.xml.crypto.Data;
 import java.util.ArrayList;
 import java.util.List;
 

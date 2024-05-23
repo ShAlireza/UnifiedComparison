@@ -1,13 +1,7 @@
 package org.fdl;
 
-import jdk.jshell.execution.Util;
-import org.apache.spark.SparkConf;
 import org.apache.spark.paths.SparkPath;
-import org.apache.spark.serializer.JavaSerializer;
-import org.apache.spark.serializer.SerializerInstance;
 import org.apache.spark.sql.catalyst.InternalRow;
-import org.apache.spark.sql.catalyst.expressions.UnsafeProjection;
-import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.fdl.operators.RunMode;
@@ -16,17 +10,11 @@ import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
-import org.fdl.operators.groupby.GroupBy;
-import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.hashmap.HashmapRunner;
-import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
-import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
-import org.fdl.operators.sort.SortRunner;
-import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.partitioner.Partitioner;
 
 
@@ -263,12 +251,12 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow>  lineitemRecords = materializeData(tableName);
-//        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
+        ArrayList<InternalRow>  lineitemRecords = materializeData("lineitem");
+        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
 //        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
 
-//        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-//        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
+        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
 //        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
 
 //        SortRunner sortRunner = new SortRunner(lineitemUnsafeRows, schema);
@@ -276,18 +264,27 @@ public class Main {
 //                supplierUnsafeRows, lineitemUnsafeRows, 0, 1
 //        );
 
-        AggregationRunner aggregationRunner = new AggregationRunner(
-                lineitemRecords,
-                0
-        );
+//        AggregationRunner aggregationRunner = new AggregationRunner(
+//                lineitemRecords,
+//                0
+//        );
 
-        HashmapRunner hashmapRunner = new HashmapRunner(
-                lineitemRecords,
-                readSchema(tableName).getProjectedSchema(),
-                1000,
-                0
-        );
+//        HashmapRunner hashmapRunner = new HashmapRunner(
+//                lineitemRecords,
+//                readSchema(tableName).getProjectedSchema(),
+//                1000,
+//                0
+//        );
 
+        HashJoinRunner hashJoinRunner = new HashJoinRunner(
+                supplierRecords,
+                lineitemRecords,
+                supplierSchema,
+                lineitemSchema,
+                0,
+                1,
+                100000
+        );
 //        long start = System.nanoTime();
 //        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
 //        long byteGenTime = System.nanoTime() - start;
@@ -310,13 +307,15 @@ public class Main {
 //            sortRunner.run(RunMode.MULTICORE);
 //            sortMergeJoinRunner.run(RunMode.MULTICORE);
 //            aggregationRunner.run(RunMode.MULTICORE);
-            hashmapRunner.run(RunMode.MULTICORE);
+//            hashmapRunner.run(RunMode.MULTICORE);
+            hashJoinRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
 //            sortMergeJoinRunner.run(RunMode.DEVICE);
 //            aggregationRunner.run(RunMode.DEVICE);
-            hashmapRunner.run(RunMode.DEVICE);
+//            hashmapRunner.run(RunMode.DEVICE);
+            hashJoinRunner.run(RunMode.DEVICE);
         }
 
 
