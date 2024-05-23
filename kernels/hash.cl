@@ -34,6 +34,7 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
             }
             if (prev == key) {
                 atomic_inc(&hashtable[slot + 3].value);
+                return;
             }
 
             slot = (slot + 1) & (kHashTableCapacity-1);
