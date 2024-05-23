@@ -80,7 +80,7 @@ public class Hashmap {
         TornadoDevice device = getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, querySize)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, querySize, hashTable)
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
