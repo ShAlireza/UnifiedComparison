@@ -284,8 +284,8 @@ public class Main {
         HashmapRunner hashmapRunner = new HashmapRunner(
                 lineitemRecords,
                 readSchema(tableName).getProjectedSchema(),
-                8000000,
-                1
+                10,
+                0
         );
 
 //        long start = System.nanoTime();
