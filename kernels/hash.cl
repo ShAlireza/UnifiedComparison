@@ -21,15 +21,19 @@ uint hash(uint k) {
 __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid].key;
-        int value = kvs[threadid].value;
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
         uint slot = hash(key);
 
         while (1) {
-            int prev = atomic_cmpxchg(&hashtable[slot + 6].key, kEmpty, key);
+            int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
             if (prev == kEmpty || prev == key) {
-                hashtable[slot].value = value;
+                // hashtable[slot + 3].value = value;
+                hashtable[slot + 3].value = 1;
                 return;
+            }
+            if (prev == key) {
+                atomic_inc(&hashtable[slot + 3].value);
             }
 
             slot = (slot + 1) & (kHashTableCapacity-1);
@@ -41,16 +45,16 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
 __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid].key;
+        int key = kvs[threadid + 3].key;
         uint slot = hash(key);
 
         while (1) {
-            if (hashtable[slot].key == key) {
-                kvs[threadid].value = hashtable[slot].value;
+            if (hashtable[slot + 3].key == key) {
+                kvs[threadid + 3].value = hashtable[slot + 3].value;
                 return;
             }
-            if (hashtable[slot].key == kEmpty) {
-                kvs[threadid].value = kEmpty;
+            if (hashtable[slot + 3].key == kEmpty) {
+                kvs[threadid + 3].value = kEmpty;
                 return;
             }
             slot = (slot + 1) & (kHashTableCapacity - 1);

@@ -34,6 +34,7 @@ public class Hashmap {
     private TornadoExecutionPlan executionPlan;
 
     private ByteArray hashTable;
+    private ByteArray queryResults;
     
 
     public Hashmap(List<InternalRow> listInput, StructType schema, int capacity, int key, boolean runCPU) {
@@ -56,6 +57,8 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
         hashTable.init((byte)255);
 
+        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 30, 26});
+
         System.out.println("First two rows from byte table:");
         for (int i = 0; i < 8 * 2; i++) {
             if (i % 8 == 0) {
@@ -72,11 +75,12 @@ public class Hashmap {
         }
 
         IntArray numberOfKVs = IntArray.fromElements(this.listInput.size());
+        IntArray querySize = IntArray.fromElements(1);
 
         TornadoDevice device = getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, querySize)
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
@@ -84,7 +88,14 @@ public class Hashmap {
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.listInput.size()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
+                .prebuiltTask("t1",
+                        "gpu_hashtable_lookup",
+                        Config.getInstance().getKernelsDir() + "/hash.cl",
+                        new Object[]{hashTable, queryResults, numberOfKVs, querySize},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{1})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable, queryResults);
 
 
         try (
@@ -99,6 +110,7 @@ public class Hashmap {
 
         this.executionPlan.withWarmUp();
         this.hashTable = hashTable;
+        this.queryResults = queryResults;
     }
 
     public void run() {
@@ -108,6 +120,11 @@ public class Hashmap {
 
         for (int i = 0; i < 8; i++) {
             System.out.println(this.hashTable.get(i));
+        }
+
+        System.out.println("Query results: ");
+        for (int i = 0; i < 8; i++) {
+            System.out.println(this.queryResults.get(i));
         }
     }
 
