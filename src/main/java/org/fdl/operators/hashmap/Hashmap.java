@@ -83,14 +83,14 @@ public class Hashmap {
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, queryResults, numberOfKVs, querySize, hashTable)
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert",
-                        Config.getInstance().getKernelsDir() + "/hash.cl",
+                        Config.getInstance().getKernelsDir() + "/hashInsert.cl",
                         new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.listInput.size()})
                 .prebuiltTask("t1",
                         "gpu_hashtable_lookup",
-                        Config.getInstance().getKernelsDir() + "/hash.cl",
+                        Config.getInstance().getKernelsDir() + "/hashLookup.cl",
                         new Object[]{hashTable, queryResults, querySize},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
