@@ -52,33 +52,41 @@ public class Aggregation {
         }
 
 //        int localGroupSizeX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
-        int localGroupSizeX = 2048;
-//        input = Utils.padding(input, localGroupSizeX , 0);
-
-//        System.out.println("New padded size: " + input.getSize());
-//        System.out.println("Max threads: " + localGroupSizeX);
-//        System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
-//        LongArray result = new LongArray(input.getSize() / localGroupSizeX);
-        LongArray result = new LongArray(1);
-
-        WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
-        workerGrid.setLocalWork(localGroupSizeX, 1, 1);
 
         GridScheduler gridScheduler = new GridScheduler();
-        gridScheduler.setWorkerGrid("s0.t0", workerGrid);
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-                .task("t0", Aggregation::sum, input, result)
-//                .prebuiltTask("t0",
-//                        "reductionSum",
-//                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
-//                        new Object[]{input, result},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{input.getSize()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, input);
 
+        if (this.runCPU) {
+            int localGroupSizeX = 2048;
+            input = Utils.padding(input, localGroupSizeX, 0);
+
+            System.out.println("New padded size: " + input.getSize());
+            System.out.println("Max threads: " + localGroupSizeX);
+            System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
+            LongArray result = new LongArray(input.getSize() / localGroupSizeX);
+
+            WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
+            workerGrid.setLocalWork(localGroupSizeX, 1, 1);
+
+            gridScheduler.setWorkerGrid("s0.t0", workerGrid);
+
+            taskGraph = taskGraph
+                    .prebuiltTask("t0",
+                            "reductionSum",
+                            Config.getInstance().getKernelsDir() + "/aggregation.cl",
+                            new Object[]{input, result},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{input.getSize()});
+
+        } else {
+            taskGraph = taskGraph
+                .task("t0", Aggregation::sum, input, result);
+
+        }
+        taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
