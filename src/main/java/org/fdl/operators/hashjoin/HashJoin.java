@@ -103,7 +103,7 @@ public class HashJoin {
                         new Object[]{hashTable, secondTableByteKeyValues, mergeSize, queryResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{1})
+                        new int[]{this.secondTable.size()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
         try (
