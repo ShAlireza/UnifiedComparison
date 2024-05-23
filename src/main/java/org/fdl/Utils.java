@@ -60,6 +60,9 @@ public class Utils {
         bytes.add(fieldBytes);
 
         for (int i = 0; i < row.numFields(); i++) {
+            if (i == fieldToBringFirst) {
+                continue;
+            }
             dataType = schema.fields()[i].dataType();
             fieldBytes = Utils.fieldToByteArray(row, i, dataType);
             bytes.add(fieldBytes);
