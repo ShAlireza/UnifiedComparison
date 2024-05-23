@@ -38,7 +38,7 @@ public class Aggregation {
 
     public static void sum(IntArray input, @Reduce LongArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i));
+            result.set(0, result.get(0) + (long)input.get(i));
         }
     }
 
