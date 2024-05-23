@@ -36,14 +36,14 @@ public class Aggregation {
         this.tornadoSetup();
     }
 
-    public static void sum(LongArray input, @Reduce LongArray result) {
+    public static void sum(IntArray input, @Reduce LongArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
             result.set(0, result.get(0) + input.get(i));
         }
     }
 
     private void tornadoSetup() {
-        LongArray input = new LongArray(this.listInput.size());
+        IntArray input = new IntArray(this.listInput.size());
 
         TornadoDevice device = getDevice();
 
@@ -53,12 +53,13 @@ public class Aggregation {
 
 //        int localGroupSizeX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
         int localGroupSizeX = 2048;
-        input = Utils.padding(input, localGroupSizeX , 0);
+//        input = Utils.padding(input, localGroupSizeX , 0);
 
-        System.out.println("New padded size: " + input.getSize());
-        System.out.println("Max threads: " + localGroupSizeX);
-        System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
-        LongArray result = new LongArray(input.getSize() / localGroupSizeX);
+//        System.out.println("New padded size: " + input.getSize());
+//        System.out.println("Max threads: " + localGroupSizeX);
+//        System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
+//        LongArray result = new LongArray(input.getSize() / localGroupSizeX);
+        LongArray result = new LongArray(1);
 
         WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
         workerGrid.setLocalWork(localGroupSizeX, 1, 1);
@@ -68,14 +69,14 @@ public class Aggregation {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, input)
-//                .task("t0", Aggregation::sum, input, result)
-                .prebuiltTask("t0",
-                        "reductionSum",
-                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
-                        new Object[]{input, result},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
-                        device,
-                        new int[]{input.getSize()})
+                .task("t0", Aggregation::sum, input, result)
+//                .prebuiltTask("t0",
+//                        "reductionSum",
+//                        Config.getInstance().getKernelsDir() + "/aggregation.cl",
+//                        new Object[]{input, result},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{input.getSize()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, result);
 
 

@@ -309,14 +309,14 @@ public class Main {
 //            projectRunner.run(RunMode.MULTICORE);
 //            sortRunner.run(RunMode.MULTICORE);
 //            sortMergeJoinRunner.run(RunMode.MULTICORE);
-//            aggregationRunner.run(RunMode.MULTICORE);
-            hashmapRunner.run(RunMode.MULTICORE);
+            aggregationRunner.run(RunMode.MULTICORE);
+//            hashmapRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
 //            sortMergeJoinRunner.run(RunMode.DEVICE);
-//            aggregationRunner.run(RunMode.DEVICE);
-            hashmapRunner.run(RunMode.DEVICE);
+            aggregationRunner.run(RunMode.DEVICE);
+//            hashmapRunner.run(RunMode.DEVICE);
         }
 
 
