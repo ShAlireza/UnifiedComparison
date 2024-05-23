@@ -57,7 +57,7 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
         hashTable.init((byte)255);
 
-        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, 0, 0, 0, 0});
+        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -2, -2, -2, -2});
 
         System.out.println("First two rows from byte table:");
         for (int i = 0; i < 8 * 2; i++) {
@@ -79,8 +79,8 @@ public class Hashmap {
 
         TornadoDevice device = getDevice();
 
-        TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, queryResults, numberOfKVs, querySize, hashTable)
+        TaskGraph insertTaskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, hashTable)
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert",
                         Config.getInstance().getKernelsDir() + "/hashInsert.cl",
@@ -88,6 +88,10 @@ public class Hashmap {
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.listInput.size()})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
+
+        TaskGraph lookupTaskGraph = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, queryResults, querySize, hashTable)
                 .prebuiltTask("t1",
                         "gpu_hashtable_lookup",
                         Config.getInstance().getKernelsDir() + "/hashLookup.cl",
@@ -95,12 +99,12 @@ public class Hashmap {
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{1})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable, queryResults);
-
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        taskGraph.snapshot()
+                        insertTaskGraph.snapshot(),
+                        lookupTaskGraph.snapshot()
                 ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;
