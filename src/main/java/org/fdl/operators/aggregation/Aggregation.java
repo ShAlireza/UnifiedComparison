@@ -36,14 +36,14 @@ public class Aggregation {
         this.tornadoSetup();
     }
 
-    public static void sum(IntArray input, @Reduce LongArray result) {
+    public static void sum(LongArray input, @Reduce LongArray result) {
         for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + (long)input.get(i));
+            result.set(0, result.get(0) + input.get(i));
         }
     }
 
     private void tornadoSetup() {
-        IntArray input = new IntArray(this.listInput.size());
+        LongArray input = new LongArray(this.listInput.size());
 
         TornadoDevice device = getDevice();
 
