@@ -1,4 +1,4 @@
-#define kHashTableCapacity 10  // Example size, should be defined according to actual usage
+#define kHashTableCapacity 1000  // Example size, should be defined according to actual usage
 #define kEmpty 0xffffffff
 // #define kEmpty 0
 

@@ -284,7 +284,7 @@ public class Main {
         HashmapRunner hashmapRunner = new HashmapRunner(
                 lineitemRecords,
                 readSchema(tableName).getProjectedSchema(),
-                10,
+                1000,
                 0
         );
 
