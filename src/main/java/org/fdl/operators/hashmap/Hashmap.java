@@ -121,7 +121,8 @@ public class Hashmap {
         for (int i = 0; i < 8 * 1000; i++) {
             if (i % 8 == 0)
                 System.out.println("KV number: " + i / 8);
-            System.out.println(this.hashTable.get(i));
+            if (this.hashTable.get(i) != -1)
+                System.out.println(this.hashTable.get(i));
         }
 
         System.out.println("Query results: ");
