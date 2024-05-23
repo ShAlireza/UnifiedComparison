@@ -58,6 +58,7 @@ public class Aggregation {
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, input);
 
+        LongArray result;
         if (this.runCPU) {
             int localGroupSizeX = 2048;
             input = Utils.padding(input, localGroupSizeX, 0);
@@ -65,7 +66,7 @@ public class Aggregation {
             System.out.println("New padded size: " + input.getSize());
             System.out.println("Max threads: " + localGroupSizeX);
             System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
-            LongArray result = new LongArray(input.getSize() / localGroupSizeX);
+            result = new LongArray(input.getSize() / localGroupSizeX);
 
             WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
             workerGrid.setLocalWork(localGroupSizeX, 1, 1);
@@ -82,6 +83,8 @@ public class Aggregation {
                             new int[]{input.getSize()});
 
         } else {
+            result = new LongArray(1);
+
             taskGraph = taskGraph
                 .task("t0", Aggregation::sum, input, result);
 
