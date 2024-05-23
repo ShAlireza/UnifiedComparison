@@ -1,6 +1,6 @@
 #define kHashTableCapacity 8000000  // Example size, should be defined according to actual usage
-// #define kEmpty 0xffffffff
-#define kEmpty 0
+#define kEmpty 0xffffffff
+// #define kEmpty 0
 
 typedef struct {
     int key;
