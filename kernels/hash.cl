@@ -29,7 +29,7 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
             int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
             if (prev == kEmpty) {
                 // hashtable[slot + 3].value = value;
-                atomic_add(&hashtable[slog + 3].value, 2);
+                atomic_add(&hashtable[slot + 3].value, 2);
                 return;
             }
             if (prev == key) {
