@@ -60,7 +60,7 @@ public class Aggregation {
 
         LongArray result;
         if (this.runCPU) {
-            int localGroupSizeX = 2048;
+            int localGroupSizeX = 256;
             input = Utils.padding(input, localGroupSizeX, 0);
 
             System.out.println("New padded size: " + input.getSize());
