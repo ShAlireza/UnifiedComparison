@@ -98,7 +98,7 @@ public class Hashmap {
                         new Object[]{hashTable, queryResults, querySize},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{1})
+                        new int[]{queryResults.getSize() / (4 * 2)})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
         try (
