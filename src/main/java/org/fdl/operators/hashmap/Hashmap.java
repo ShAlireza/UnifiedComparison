@@ -119,13 +119,14 @@ public class Hashmap {
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
 
-        for (int i = 0; i < this.capacity * 4; i++) {
-            if (this.hashTable.get(i) != -1) {
-                if (i % 8 == 0)
-                    System.out.println("KV number: " + i / 8);
-                System.out.println(this.hashTable.get(i));
-            }
-        }
+        System.out.println("Hashtable Size in Bytes: " + this.hashTable.getSize());
+//        for (int i = 0; i < this.hashTable.getSize(); i++) {
+//            if (this.hashTable.get(i) != -1) {
+//                if (i % 8 == 0)
+//                    System.out.println("KV number: " + i / 8);
+//                System.out.println(this.hashTable.get(i));
+//            }
+//        }
 
         System.out.println("Query results: ");
         for (int i = 0; i < 8; i++) {
