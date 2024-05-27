@@ -57,7 +57,7 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(n * 2 * 4);
         hashTable.init((byte)255);
 
-        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 7, -1, -1, -1, -1});
+        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 7, -1, -1, -1, -1, 0, 0, 0, 2, -1, -1, -1, -1});
 
         System.out.println("First two rows from byte table:");
         for (int i = 0; i < 8 * 2; i++) {
@@ -132,7 +132,7 @@ public class Hashmap {
 //        }
 
         System.out.println("Query results: ");
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8 * 2; i++) {
             System.out.println(this.queryResults.get(i));
         }
     }
