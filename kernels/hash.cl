@@ -1,5 +1,10 @@
 #define kHashTableCapacity 100000  // Example size, should be defined according to actual usage
+#define n 131072
+#define mask 2 * n - 2
+#define size n * 2
 #define kEmpty 0xffffffff
+#define SIZE_MASK 0xfffffff
+
 // #define kEmpty 0
 
 typedef struct {
@@ -17,6 +22,28 @@ uint hash(uint k) {
     return k & (kHashTableCapacity-1);
 }
 
+
+int first_slot(long key) {
+    long h = key * (long)2654435769;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos) {
+    return (pos + 2) & mask;
+}
+
+
+ulong to_offset(ulong address) {
+    return (address >> 28)
+}
+
+
+int to_size(ulong address) {
+    return (int)(address & SIZE_MASK)
+}
+
+
 // Create a hash table. For linear probing, this is just an array of KeyValues
 __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
@@ -29,18 +56,39 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
             int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
             if (prev == kEmpty || prev == key) {
                 hashtable[slot + 3].value = value;
-                // atomic_add(&hashtable[slot + 3].value, 2);
                 return;
             }
-            // if (prev == key) {
-            //     atomic_inc(&hashtable[slot + 3].value);
-            //     return;
-            // }
 
             slot = (slot + 1) & (kHashTableCapacity-1);
         }
     }
 }
+
+__kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        while (1) {
+          int pos = first_slot((long)key);
+          while (hashtable[pos + 3].key != key && hashtable[pos + 1 + 3].value != kEmpty) {
+            pos = next_slot(pos);
+          }
+          
+          int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
+          if (prev == kEmpty || prev == key) {
+            hashtable[slot + 3].value = value;
+            return;
+          }
+        }
+        
+    }
+}
+
+
 
 // Lookup keys in the hashtable, and return the values
 __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
@@ -63,6 +111,29 @@ __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uc
     }
 }
 
+
+__kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+    int threadid = get_global_id(0);
+
+    if (threadid < numkvs[0 + 6]) {
+        int key = kvs[threadid + 3].key;
+        int pos = first_slot((long) key);
+
+        while(hashtable[pos + 3].value != 0) {
+          if (hashtable[pos + 3].key == key) {
+            kvs[threadid + 3].value = hashtable[pos + 3].value;
+            return;
+          }
+          pos = next_slot(pos);
+        }
+
+    }
+
+
+    return;
+}
+
+
 // HashJoin
 __kernel void gpu_hashtable_join(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *result) {
     int threadid = get_global_id(0);
@@ -72,12 +143,10 @@ __kernel void gpu_hashtable_join(__global long *_kernel_context, __constant ucha
 
         while (1) {
             if (hashtable[slot + 3].key == key) {
-                // kvs[threadid + 3].value = hashtable[slot + 3].value;
                 atomic_inc(result + 6);
                 return;
             }
             if (hashtable[slot + 3].key == kEmpty) {
-                // kvs[threadid + 3].value = kEmpty;
                 return;
             }
             slot = (slot + 1) & (kHashTableCapacity - 1);

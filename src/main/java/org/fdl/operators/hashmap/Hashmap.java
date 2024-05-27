@@ -79,7 +79,7 @@ public class Hashmap {
         TaskGraph insertTaskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, hashTable)
                 .prebuiltTask("t0",
-                        "gpu_hashtable_insert",
+                        "gpu_hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
@@ -90,7 +90,7 @@ public class Hashmap {
         TaskGraph lookupTaskGraph = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, queryResults, querySize, hashTable)
                 .prebuiltTask("t1",
-                        "gpu_hashtable_lookup",
+                        "gpu_hashtable_lookup_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, queryResults, querySize},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
