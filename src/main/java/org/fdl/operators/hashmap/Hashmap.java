@@ -112,6 +112,7 @@ public class Hashmap {
         this.executionPlan.withWarmUp();
         this.hashTable = hashTable;
         this.queryResults = queryResults;
+        System.out.println("Hashtable Size in Bytes: " + hashTable.getSize());
     }
 
     public void run() {
@@ -119,7 +120,7 @@ public class Hashmap {
         executionPlan.execute();
         executionTime = System.nanoTime() - start;
 
-        System.out.println("Hashtable Size in Bytes: " + this.hashTable.getSize());
+//        System.out.println("Hashtable Size in Bytes: " + this.hashTable.getSize());
 //        for (int i = 0; i < this.hashTable.getSize(); i++) {
 //            if (this.hashTable.get(i) != -1) {
 //                if (i % 8 == 0)
