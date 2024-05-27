@@ -57,7 +57,7 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(n * 2 * 4);
         hashTable.init((byte)255);
 
-        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 7, -1, -1, -1, -1, 0, 0, 0, 2, -1, -1, -1, -1});
+        ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -1, -1, -1, -1, 0, 0, 0, 7, -1, -1, -1, -1});
 
         System.out.println("First two rows from byte table:");
         for (int i = 0; i < 8 * 2; i++) {
@@ -123,13 +123,13 @@ public class Hashmap {
         executionTime = System.nanoTime() - start;
 
         System.out.println("Hashtable Size in Bytes: " + this.hashTable.getSize());
-//        for (int i = 0; i < this.hashTable.getSize(); i++) {
-//            if (this.hashTable.get(i) != -1) {
-//                if (i % 8 == 0)
-//                    System.out.println("KV number: " + i / 8);
-//                System.out.println(this.hashTable.get(i));
-//            }
-//        }
+        for (int i = 0; i < this.hashTable.getSize(); i++) {
+            if (this.hashTable.get(i) != -1) {
+                if (i % 8 == 0)
+                    System.out.println("KV number: " + i / 8);
+                System.out.println(this.hashTable.get(i));
+            }
+        }
 
         System.out.println("Query results: ");
         for (int i = 0; i < 8 * 2; i++) {
