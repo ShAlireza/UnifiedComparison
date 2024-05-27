@@ -35,12 +35,12 @@ int next_slot(int pos) {
 
 
 ulong to_offset(ulong address) {
-    return (address >> 28)
+    return (address >> 28);
 }
 
 
 int to_size(ulong address) {
-    return (int)(address & SIZE_MASK)
+    return (int)(address & SIZE_MASK);
 }
 
 
@@ -78,9 +78,9 @@ __kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __const
             pos = next_slot(pos);
           }
           
-          int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
+          int prev = atomic_cmpxchg(&hashtable[pos + 3].key, kEmpty, key);
           if (prev == kEmpty || prev == key) {
-            hashtable[slot + 3].value = value;
+            hashtable[pos + 3].value = value;
             return;
           }
         }
