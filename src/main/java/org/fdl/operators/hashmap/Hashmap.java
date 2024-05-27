@@ -51,7 +51,10 @@ public class Hashmap {
         );
 
         ByteArray byteTableKeyValues = ByteArray.fromArray(byteTable);
-        ByteArray hashTable = new ByteArray(this.capacity * 4 * 2);
+        int n = 1;
+        while (n < this.capacity) n *= 2;
+
+        ByteArray hashTable = new ByteArray(n * 2 * 4);
         hashTable.init((byte)255);
 
         ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 7, -1, -1, -1, -1});
