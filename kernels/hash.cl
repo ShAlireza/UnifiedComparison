@@ -114,13 +114,14 @@ __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uc
 }
 
 
-__kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+__kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *debugInfo) {
     int threadid = get_global_id(0);
 
     if (threadid < numkvs[0 + 6]) {
         int key = kvs[threadid + 3].key;
         int pos = first_slot((long) key);
 
+        debugInfo[threadid  + 6] = pos;
         while(1) {
             // if (hashtable[pos / 2 + 3].value == kEmpty)
             //   break;
