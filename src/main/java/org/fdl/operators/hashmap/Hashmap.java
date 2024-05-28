@@ -32,8 +32,6 @@ public class Hashmap {
 
     private ByteArray hashTable;
     private ByteArray queryResults;
-    private IntArray positions;
-    private IntArray queryDebug;
 
     public Hashmap(List<InternalRow> listInput, StructType schema, int capacity, int key, boolean runCPU) {
         this.listInput = listInput;
@@ -56,11 +54,9 @@ public class Hashmap {
         while (n < this.capacity) n *= 2;
 
         ByteArray hashTable = new ByteArray(n * 2 * 4);
-        IntArray positions = new IntArray(this.listInput.size());
         hashTable.init((byte)0xff);
 
         ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -1, -1, -1, -1, 0, 0, 0, 7, -1, -1, -1, -1});
-        IntArray queryDebug = new IntArray(queryResults.getSize() / 8);
 
         System.out.println("First two rows from byte table:");
         for (int i = 0; i < 8 * 2; i++) {
@@ -87,22 +83,22 @@ public class Hashmap {
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, byteTableKeyValues, numberOfKVs, positions},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.listInput.size()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable, positions);
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
 
         TaskGraph lookupTaskGraph = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, queryResults, querySize, hashTable)
                 .prebuiltTask("t1",
                         "gpu_hashtable_lookup_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, queryResults, querySize, queryDebug},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{hashTable, queryResults, querySize},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{queryResults.getSize() / (4 * 2)})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults, queryDebug);
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
@@ -118,8 +114,6 @@ public class Hashmap {
         this.executionPlan.withWarmUp();
         this.hashTable = hashTable;
         this.queryResults = queryResults;
-        this.positions = positions;
-        this.queryDebug = queryDebug;
     }
 
     public void run() {
@@ -134,16 +128,6 @@ public class Hashmap {
                     System.out.println("KV number: " + i / 8);
                 System.out.println(this.hashTable.get(i));
             }
-        }
-
-        System.out.println("First positions: ");
-        for (int i = 0; i < this.positions.getSize(); i++) {
-            System.out.println(positions.get(i));
-        }
-
-        System.out.println("Query debug: ");
-        for (int i = 0; i < this.queryDebug.getSize(); i++) {
-            System.out.println(queryDebug.get(i));
         }
 
         System.out.println("Query results: ");
