@@ -32,6 +32,7 @@ public class Hashmap {
 
     private ByteArray hashTable;
     private ByteArray queryResults;
+    private IntArray positions;
     
 
     public Hashmap(List<InternalRow> listInput, StructType schema, int capacity, int key, boolean runCPU) {
@@ -55,6 +56,7 @@ public class Hashmap {
         while (n < this.capacity) n *= 2;
 
         ByteArray hashTable = new ByteArray(n * 2 * 4);
+        IntArray positions = new IntArray(this.listInput.size());
         hashTable.init((byte)255);
 
         ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -1, -1, -1, -1, 0, 0, 0, 7, -1, -1, -1, -1});
@@ -84,11 +86,11 @@ public class Hashmap {
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{hashTable, byteTableKeyValues, numberOfKVs, positions},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.listInput.size()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable, positions);
 
         TaskGraph lookupTaskGraph = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, queryResults, querySize, hashTable)
@@ -115,6 +117,7 @@ public class Hashmap {
         this.executionPlan.withWarmUp();
         this.hashTable = hashTable;
         this.queryResults = queryResults;
+        this.positions = positions;
     }
 
     public void run() {
@@ -129,6 +132,11 @@ public class Hashmap {
                     System.out.println("KV number: " + i / 8);
                 System.out.println(this.hashTable.get(i));
             }
+        }
+
+        System.out.println("First positions: ");
+        for (int i = 0; i < this.positions.getSize(); i++) {
+            System.out.println(positions.get(i));
         }
 
         System.out.println("Query results: ");

@@ -24,7 +24,7 @@ uint hash(uint k) {
 
 
 int first_slot(long key) {
-    long h = key * (long)2654435769;
+    long h = key * 0x9E3779B9;
     return ((int) (h ^ (h >> 32))) & mask;
 }
 
@@ -64,17 +64,19 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
     }
 }
 
-__kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+__kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *positions) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
-
 
         int key = kvs[threadid + 3].key;
         int value = kvs[threadid + 3].value;
 
         int pos = first_slot((long)key);
+        positions[pos + 6] = pos;
+
         while (1) {
           int prev = atomic_cmpxchg(&hashtable[pos + 3].key, kEmpty, key);
+
           if (prev == kEmpty || prev == key) {
             hashtable[pos + 3].value = value;
             return;
