@@ -1,6 +1,6 @@
 #define kHashTableCapacity 100000  // Example size, should be defined according to actual usage
 #define n 131072
-#define mask 2 * n - 2
+#define mask 2 * n  - 2
 #define size n * 2
 #define kEmpty 0xffffffff
 #define SIZE_MASK 0xfffffff
