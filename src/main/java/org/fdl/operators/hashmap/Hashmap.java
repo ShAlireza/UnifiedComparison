@@ -57,7 +57,7 @@ public class Hashmap {
 
         ByteArray hashTable = new ByteArray(n * 2 * 4);
         IntArray positions = new IntArray(this.listInput.size());
-        hashTable.init((byte)255);
+        hashTable.init((byte)0xff);
 
         ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -1, -1, -1, -1, 0, 0, 0, 7, -1, -1, -1, -1});
 
