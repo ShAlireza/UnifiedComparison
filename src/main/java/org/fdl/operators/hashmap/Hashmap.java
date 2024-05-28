@@ -78,7 +78,7 @@ public class Hashmap {
         }
 
         IntArray numberOfKVs = IntArray.fromElements(this.listInput.size());
-        IntArray querySize = IntArray.fromElements(1);
+        IntArray querySize = IntArray.fromElements(2);
 
         TornadoDevice device = getDevice();
 
