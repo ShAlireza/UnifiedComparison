@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
+#include <time.h>
 
 #ifdef MAC
 #include <OpenCL/cl.h>
@@ -14,7 +15,7 @@
 #include <CL/cl.h>
 #endif
 
-#define kHashTableCapacity 1024
+#define kHashTableCapacity 131072
 #define kEmpty 0xffffffff
 
 struct KeyValue {
@@ -22,11 +23,61 @@ struct KeyValue {
     uint32_t value;
 };
 
+void run_experiment(cl_context context, cl_command_queue queue, cl_kernel kernel, cl_int err) {
+   time_t start_time = time(NULL);
+   time_t current_time = start_time;
+   int count = 0;
+   while (difftime(current_time, start_time) < 10.0) {
+      struct KeyValue hash_table[kHashTableCapacity];
+      for (int i = 0; i < kHashTableCapacity; i++) {
+         hash_table[i].key = kEmpty;
+         hash_table[i].value = 0;  // Assuming 0 is a valid default value for value fields
+      } 
+      struct KeyValue kvs[512];
+      for (int i = 0; i < 512; i++) {
+         kvs[i].key = i;
+         kvs[i].value = i;
+      } 
+      cl_mem bufHashTable, bufKVs;
+      uint32_t num_kv_pairs = 512; 
+      /* Create CL buffers to hold input and output data */
+      bufHashTable = clCreateBuffer(context, CL_MEM_READ_WRITE | 
+         CL_MEM_COPY_HOST_PTR, sizeof(struct KeyValue)*kHashTableCapacity, hash_table, &err);
+      bufKVs = clCreateBuffer(context, CL_MEM_READ_WRITE | 
+         CL_MEM_COPY_HOST_PTR, sizeof(struct KeyValue)*num_kv_pairs, kvs, NULL);
+      /* Set kernel arguments for each kernel */
+      
+      clSetKernelArg(kernel, 0, sizeof(cl_mem), &bufHashTable);
+      clSetKernelArg(kernel, 1, sizeof(cl_mem), &bufKVs);
+      clSetKernelArg(kernel, 2, sizeof(uint32_t), &num_kv_pairs);
+
+      
+      /* Enqueue the command queue to the device for each operation */
+      size_t global_work_size = 512; // Number of key-value pairs
+      err = clEnqueueNDRangeKernel(queue, kernel, 1, NULL, &global_work_size, 
+      NULL, 0, NULL, NULL);
+      if(err < 0) {
+         perror("Couldn't enqueue the insert kernel execution command");
+         exit(1);   
+      }
+      clFinish(queue);
+      clReleaseMemObject(bufHashTable);
+      clReleaseMemObject(bufKVs);
+      current_time = time(NULL);
+      count++;
+   }
+    printf("throughput: %d operations in %.6f seconds\n", 512 * count, (double)(current_time - start_time));
+
+   
+   
+}
+
 int main() {
 
-    
+   /* Seed the random number generator */
+   srand(time(NULL));
    /* Host/device data structures */
-   cl_platform_id platform[2];
+   cl_platform_id platform[3];
    cl_device_id device;
    cl_context context;
    cl_command_queue queue;
@@ -38,23 +89,15 @@ int main() {
    char *program_buffer, *program_log;
    size_t program_size, log_size;
    cl_kernel insert_kernel, lookup_kernel, delete_kernel; 
-   
-   /* Data and buffers */
-   struct KeyValue kvs[4] = {{1, 100}, {2, 200}, {3, 300}, {1024, 4440}}; 
-   struct KeyValue hash_table[kHashTableCapacity];
-   for (int i = 0; i < kHashTableCapacity; i++) {
-    hash_table[i].key = kEmpty;
-    hash_table[i].value = 0;  // Assuming 0 is a valid default value for value fields
-   } 
-   cl_mem bufHashTable, bufKVs;
 
    /* Identify a platform */
-   err = clGetPlatformIDs(2, platform, NULL);
+   err = clGetPlatformIDs(3, platform, NULL);
    if(err < 0) {
       perror("Couldn't find any platforms");
       exit(1);
    }
-
+   
+   /* Data and buffers */
    /* Access a device */
    err = clGetDeviceIDs(platform[1], CL_DEVICE_TYPE_CPU, 1, &device, NULL);
    if(err < 0) {
@@ -115,131 +158,40 @@ int main() {
       perror("Couldn't create the kernel");
       exit(1);   
    }
-   uint32_t num_kv_pairs = 4; 
 
-   /* Create CL buffers to hold input and output data */
-   bufHashTable = clCreateBuffer(context, CL_MEM_READ_WRITE | 
-      CL_MEM_COPY_HOST_PTR, sizeof(struct KeyValue)*kHashTableCapacity, hash_table, &err);
-   bufKVs = clCreateBuffer(context, CL_MEM_READ_WRITE | 
-      CL_MEM_COPY_HOST_PTR, sizeof(struct KeyValue)*num_kv_pairs, kvs, NULL);
-
-   /* Set kernel arguments for each kernel */
-   
-   clSetKernelArg(insert_kernel, 0, sizeof(cl_mem), &bufHashTable);
-   clSetKernelArg(insert_kernel, 1, sizeof(cl_mem), &bufKVs);
-   clSetKernelArg(insert_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
-
-   clSetKernelArg(lookup_kernel, 0, sizeof(cl_mem), &bufHashTable);
-   clSetKernelArg(lookup_kernel, 1, sizeof(cl_mem), &bufKVs);
-   clSetKernelArg(lookup_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
-
-   clSetKernelArg(delete_kernel, 0, sizeof(cl_mem), &bufHashTable);
-   clSetKernelArg(delete_kernel, 1, sizeof(cl_mem), &bufKVs);
-   clSetKernelArg(delete_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
    /* Create a CL command queue for the device */
    queue = clCreateCommandQueueWithProperties(context, device, 0, &err);
    if(err < 0) {
       perror("Couldn't create the command queue");
       exit(1);   
    }
-   /* Enqueue the command queue to the device for each operation */
-   size_t global_work_size = 4; // Number of key-value pairs
-   err = clEnqueueNDRangeKernel(queue, insert_kernel, 1, NULL, &global_work_size, 
-      NULL, 0, NULL, NULL);
-   if(err < 0) {
-      perror("Couldn't enqueue the insert kernel execution command");
-      exit(1);   
-   }
-   /* Enqueue lookup kernel */
-   err = clEnqueueNDRangeKernel(queue, lookup_kernel, 1, NULL, &global_work_size, 
-      NULL, 0, NULL, NULL);
-   if(err < 0) {
-      perror("Couldn't enqueue the lookup kernel execution command");
-      exit(1);   
-   }
-   /* Enqueue delete kernel */
-   err = clEnqueueNDRangeKernel(queue, delete_kernel, 1, NULL, &global_work_size, 
-      NULL, 0, NULL, NULL);
-   if(err < 0) {
-      perror("Couldn't enqueue the delete kernel execution command");
-      exit(1);   
-   }
-   /* Read the result */
-   err = clEnqueueReadBuffer(queue, bufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*num_kv_pairs, 
-      kvs, 0, NULL, NULL);
+   printf("insert: ");
+   run_experiment(context, queue, insert_kernel, err);
+   printf("lookup: ");
+   run_experiment(context, queue, lookup_kernel, err);
+   printf("delete: ");
+   run_experiment(context, queue, delete_kernel, err);
+
+   
+
+   
+
    
    
-   if(err < 0) {
-      perror("Couldn't enqueue the read buffer command");
-      exit(1);   
-   }
-   /* Check the output */
-   printf("Key-Value pair results:\n");
-   for(int i = 0; i < num_kv_pairs; i++) {
-      printf("Key: %u, Value: %u\n", kvs[i].key, kvs[i].value);
-      fflush(stdout);  
-   }
-
-   // check values after deletion
-   clSetKernelArg(lookup_kernel, 0, sizeof(cl_mem), &bufHashTable);
-   clSetKernelArg(lookup_kernel, 1, sizeof(cl_mem), &bufKVs);
-   clSetKernelArg(lookup_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
-
-   err = clEnqueueNDRangeKernel(queue, lookup_kernel, 1, NULL, &global_work_size, 
-      NULL, 0, NULL, NULL);
-   if(err < 0) {
-      perror("Couldn't enqueue the insert kernel execution command");
-      exit(1);   
-   }
-
-   err = clEnqueueReadBuffer(queue, bufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*num_kv_pairs, 
-      kvs, 0, NULL, NULL);
    
    
-   if(err < 0) {
-      perror("Couldn't enqueue the read buffer command");
-      exit(1);   
-   }
-   /* Check the output */
-   printf("Key-Value pair results:\n");
-   for(int i = 0; i < num_kv_pairs; i++) {
-      printf("Key: %u, Value: %u\n", kvs[i].key, kvs[i].value);
-      fflush(stdout);  
-   }
-
-   struct KeyValue newKvs[4] = {{1, 22}, {2, 33}, {3, 44}, {1024, 444}}; 
-   cl_mem newBufKVs = clCreateBuffer(context, CL_MEM_READ_WRITE | 
-   CL_MEM_COPY_HOST_PTR, sizeof(struct KeyValue)*num_kv_pairs, newKvs, NULL);
-   // insert again
-   clSetKernelArg(insert_kernel, 0, sizeof(cl_mem), &bufHashTable);
-   clSetKernelArg(insert_kernel, 1, sizeof(cl_mem), &newBufKVs);
-   clSetKernelArg(insert_kernel, 2, sizeof(uint32_t), &num_kv_pairs);
-
-   err = clEnqueueNDRangeKernel(queue, insert_kernel, 1, NULL, &global_work_size, 
-      NULL, 0, NULL, NULL);
-   if(err < 0) {
-      perror("Couldn't enqueue the insert kernel execution command");
-      exit(1);   
-   }
-
-   err = clEnqueueReadBuffer(queue, newBufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*num_kv_pairs, 
-      newKvs, 0, NULL, NULL);
+   // /* Read the result */
+   // err = clEnqueueReadBuffer(queue, bufKVs, CL_TRUE, 0, sizeof(struct KeyValue)*num_kv_pairs, 
+   //    kvs, 0, NULL, NULL);
    
    
-   if(err < 0) {
-      perror("Couldn't enqueue the read buffer command");
-      exit(1);   
-   }
-   /* Check the output */
-   printf("Key-Value pair results:\n");
-   for(int i = 0; i < num_kv_pairs; i++) {
-      printf("Key: %u, Value: %u\n", newKvs[i].key, newKvs[i].value);
-      fflush(stdout);  
-   }
+   // if(err < 0) {
+   //    perror("Couldn't enqueue the read buffer command");
+   //    exit(1);   
+   // }
 
    /* Deallocate resources */
-   clReleaseMemObject(bufHashTable);
-   clReleaseMemObject(bufKVs);
+   
    clReleaseKernel(insert_kernel);
    clReleaseKernel(lookup_kernel);
    clReleaseKernel(delete_kernel);

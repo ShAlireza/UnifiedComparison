@@ -1,5 +1,5 @@
 // Define constants equivalent to those used in CUDA code
-#define kHashTableCapacity 1024  // Example size, should be defined according to actual usage
+#define kHashTableCapacity 131072  // Example size, should be defined according to actual usage
 #define kEmpty 0xffffffff
 
 typedef struct {
