@@ -72,7 +72,7 @@ __kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __const
         int value = kvs[threadid + 3].value;
 
         int pos = first_slot((long)key);
-        positions[pos + 6] = pos;
+        positions[threadid + 6] = pos;
 
         while (1) {
           int prev = atomic_cmpxchg(&hashtable[pos + 3].key, kEmpty, key);
