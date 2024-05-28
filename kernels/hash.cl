@@ -173,14 +173,14 @@ __kernel void gpu_hashtable_join_spark(__global long *_kernel_context, __constan
         int pos = first_slot((long) key);
 
         while (1) {
-            if (hashtable[slot + 3].key == key) {
+            if (hashtable[pos / 2 + 3].key == key) {
                 atomic_inc(result + 6);
                 return;
             }
-            if (hashtable[slot + 3].key == kEmpty) {
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
                 return;
             }
-            slot = (slot + 1) & (kHashTableCapacity - 1);
+            pos = next_slot(pos);
         }
     }
 }

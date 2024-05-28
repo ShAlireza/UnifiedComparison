@@ -87,7 +87,7 @@ public class HashJoin {
         TaskGraph insertTaskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, numberOfKVs, hashTable)
                 .prebuiltTask("t0",
-                        "gpu_hashtable_insert",
+                        "gpu_hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, firstTableByteKeyValues, numberOfKVs},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
@@ -98,7 +98,7 @@ public class HashJoin {
         TaskGraph joinTaskGraph = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondTableByteKeyValues, mergeSize, hashTable)
                 .prebuiltTask("t1",
-                        "gpu_hashtable_join",
+                        "gpu_hashtable_join_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, secondTableByteKeyValues, mergeSize, queryResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
