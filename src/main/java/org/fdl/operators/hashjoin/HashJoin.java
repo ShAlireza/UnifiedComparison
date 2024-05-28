@@ -72,9 +72,12 @@ public class HashJoin {
 
         ByteArray firstTableByteKeyValues = ByteArray.fromArray(firstTableBytes);
         ByteArray secondTableByteKeyValues = ByteArray.fromArray(secondTableBytes);
+        int n = 1;
+        while (n < this.hashmapCapacity) n *= 2;
 
-        ByteArray hashTable = new ByteArray(this.hashmapCapacity * 4 * 2);
-        hashTable.init((byte) 255);
+
+        ByteArray hashTable = new ByteArray(n * 4 * 2);
+        hashTable.init((byte) 0xff);
 
 
         IntArray numberOfKVs = IntArray.fromElements(this.firstTable.size());

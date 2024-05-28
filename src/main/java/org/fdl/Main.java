@@ -307,15 +307,15 @@ public class Main {
 //            sortRunner.run(RunMode.MULTICORE);
 //            sortMergeJoinRunner.run(RunMode.MULTICORE);
 //            aggregationRunner.run(RunMode.MULTICORE);
-            hashmapRunner.run(RunMode.MULTICORE);
-//            hashJoinRunner.run(RunMode.MULTICORE);
+//            hashmapRunner.run(RunMode.MULTICORE);
+            hashJoinRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
 //            sortMergeJoinRunner.run(RunMode.DEVICE);
 //            aggregationRunner.run(RunMode.DEVICE);
-            hashmapRunner.run(RunMode.DEVICE);
-//            hashJoinRunner.run(RunMode.DEVICE);
+//            hashmapRunner.run(RunMode.DEVICE);
+            hashJoinRunner.run(RunMode.DEVICE);
         }
 
 
