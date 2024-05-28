@@ -58,6 +58,10 @@ public class Hashmap {
         ByteArray hashTable = new ByteArray(n * 2 * 4);
         IntArray positions = new IntArray(this.listInput.size());
         hashTable.init((byte)0xff);
+        for (int i = 0; i < hashTable.getSize(); i++) {
+            if (hashTable.get(i) != -1)
+                System.out.println("Byte number " + i + " is not -1, its: " + hashTable.get(i));
+        }
 
         ByteArray queryResults = ByteArray.fromArray(new byte[] {0, 0, 0, 2, -1, -1, -1, -1, 0, 0, 0, 7, -1, -1, -1, -1});
 
