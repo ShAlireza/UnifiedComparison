@@ -118,17 +118,20 @@ __kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __const
         int pos = first_slot((long) key);
 
         while(1) {
+            if (hashtable[pos + 3].value == kEmpty)
+              break;
             if (hashtable[pos + 3].key == key) {
                 kvs[threadid + 3].value = hashtable[pos + 3].value;
                 return;
             }
-            if (hashtable[pos + 3].key == kEmpty) {
-                kvs[threadid + 3].value = kEmpty;
-                return;
-            }
+            // if (hashtable[pos + 3].key == kEmpty) {
+            //     kvs[threadid + 3].value = kEmpty;
+            //     return;
+            // }
 
             pos = next_slot(pos);
         }
+        kvs[threadid + 3].value = kEmpty;
 
     }
 
