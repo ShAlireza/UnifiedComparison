@@ -51,10 +51,10 @@ public class Hashmap {
                 Utils.rowsToByteArray(this.listInput, schema, this.key)
         );
 
-        byteTable[0] = 1;
-        byteTable[3] = 0;
-        byteTable[4] = 1;
-        byteTable[7] = 0;
+//        byteTable[0] = 1;
+//        byteTable[3] = 0;
+//        byteTable[4] = 1;
+//        byteTable[7] = 0;
         ByteArray byteTableKeyValues = ByteArray.fromArray(byteTable);
         int n = 1;
         while (n < this.capacity) n *= 2;
