@@ -74,11 +74,13 @@ __kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __const
         int pos = first_slot((long)key);
         positions[threadid + 6] = pos;
 
+        
         while (1) {
-          int prev = atomic_cmpxchg(&hashtable[pos + 3].key, kEmpty, key);
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+          
 
           if (prev == kEmpty || prev == key) {
-            hashtable[pos + 3].value = value;
+            hashtable[pos / 2 + 3].value = value;
             return;
           }
 
@@ -120,10 +122,10 @@ __kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __const
         int pos = first_slot((long) key);
 
         while(1) {
-            if (hashtable[pos + 3].value == kEmpty)
+            if (hashtable[pos / 2 + 3].value == kEmpty)
               break;
-            if (hashtable[pos + 3].key == key) {
-                kvs[threadid + 3].value = hashtable[pos + 3].value;
+            if (hashtable[pos / 2 + 3].key == key) {
+                kvs[threadid + 3].value = hashtable[pos / 2 + 3].value;
                 return;
             }
             // if (hashtable[pos + 3].key == kEmpty) {
