@@ -1,13 +1,13 @@
 Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
-Partition data/lineitem.tbl Materialization time: 16190139712
-Data Materialization Time: 19593827998
-Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Partition data/lineitem.tbl Materialization time: 14857533706
+Data Materialization Time: 18275054931
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
 Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
-Partition data/supplier.tbl Materialization time: 703265
-Data Materialization Time: 30646848
+Partition data/supplier.tbl Materialization time: 772755
+Data Materialization Time: 30829383
 Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
 Output Column Types: [{name=out, type=long}]
 runCPU: true
@@ -16,7 +16,13 @@ CPU
 Device Name: opencl-1-0
 Device Type: CPU
 #define kHashTableCapacity 100000  // Example size, should be defined according to actual usage
+#define n 131072
+// #define n 8388608 / 4
+#define mask 2 * n  - 2
+#define size n * 2
 #define kEmpty 0xffffffff
+#define SIZE_MASK 0xfffffff
+
 // #define kEmpty 0
 
 typedef struct {
@@ -34,6 +40,28 @@ uint hash(uint k) {
     return k & (kHashTableCapacity-1);
 }
 
+
+int first_slot(long key) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos) {
+    return (pos + 2) & mask;
+}
+
+
+ulong to_offset(ulong address) {
+    return (address >> 28);
+}
+
+
+int to_size(ulong address) {
+    return (int)(address & SIZE_MASK);
+}
+
+
 // Create a hash table. For linear probing, this is just an array of KeyValues
 __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
@@ -46,18 +74,39 @@ __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uc
             int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
             if (prev == kEmpty || prev == key) {
                 hashtable[slot + 3].value = value;
-                // atomic_add(&hashtable[slot + 3].value, 2);
                 return;
             }
-            // if (prev == key) {
-            //     atomic_inc(&hashtable[slot + 3].value);
-            //     return;
-            // }
 
             slot = (slot + 1) & (kHashTableCapacity-1);
         }
     }
 }
+
+__kernel void gpu_hashtable_insert_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key);
+        
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+          
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos);
+        }
+        
+    }
+}
+
+
 
 // Lookup keys in the hashtable, and return the values
 __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
@@ -80,6 +129,37 @@ __kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uc
     }
 }
 
+
+__kernel void gpu_hashtable_lookup_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
+    int threadid = get_global_id(0);
+
+    if (threadid < numkvs[0 + 6]) {
+        int key = kvs[threadid + 3].key;
+        int pos = first_slot((long) key);
+
+        while(1) {
+            // if (hashtable[pos / 2 + 3].value == kEmpty)
+            //   break;
+            if (hashtable[pos / 2 + 3].key == key) {
+                kvs[threadid + 3].value = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                kvs[threadid + 3].value = kEmpty;
+                return;
+            }
+
+            pos = next_slot(pos);
+        }
+        kvs[threadid + 3].value = kEmpty;
+
+    }
+
+
+    return;
+}
+
+
 // HashJoin
 __kernel void gpu_hashtable_join(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *result) {
     int threadid = get_global_id(0);
@@ -89,15 +169,81 @@ __kernel void gpu_hashtable_join(__global long *_kernel_context, __constant ucha
 
         while (1) {
             if (hashtable[slot + 3].key == key) {
-                // kvs[threadid + 3].value = hashtable[slot + 3].value;
                 atomic_inc(result + 6);
                 return;
             }
             if (hashtable[slot + 3].key == kEmpty) {
-                // kvs[threadid + 3].value = kEmpty;
                 return;
             }
             slot = (slot + 1) & (kHashTableCapacity - 1);
+        }
+    }
+}
+
+
+// HashJoin
+__kernel void gpu_hashtable_join_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *result) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int key = kvs[threadid + 3].key;
+        uint slot = hash(key);
+
+        int pos = first_slot((long) key);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                atomic_inc(result + 6);
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos);
+        }
+    }
+}
+
+__kernel void gpu_hash_unified_join_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* firstTable, __global KeyValue *secondTable, __global int *firstTableSize, __global int *secondTableSize, __global int *result) {
+    int threadid = get_global_id(0);
+    if (threadid < firstTableSize[0 + 6]) {
+
+        int key = firstTable[threadid + 3].key;
+        int value = firstTable[threadid + 3].value;
+
+        int pos = first_slot((long)key);
+        
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+          
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos);
+        }
+        
+    }
+
+    barrier(CLK_GLOBAL_MEM_FENCE);
+
+    if (threadid < secondTableSize[0 + 6]) {
+        int key = secondTable[threadid + 3].key;
+        uint slot = hash(key);
+
+        int pos = first_slot((long) key);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                atomic_inc(result + 6);
+                atomic_add(result + 1 + 6, key);
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos);
         }
     }
 }
@@ -124,185 +270,32 @@ __kernel void gpu_hashtable_delete(__global long *_kernel_context, __constant uc
 
 {
     "s0": {
-        "TOTAL_BYTE_CODE_GENERATION": "11629723",
+        "TOTAL_BYTE_CODE_GENERATION": "12966758",
     }
 }
-
-#define kHashTableCapacity 100000  // Example size, should be defined according to actual usage
-#define kEmpty 0xffffffff
-// #define kEmpty 0
-
-typedef struct {
-    int key;
-    int value;
-} KeyValue;
-
-// 32 bit Murmur3 hash 
-uint hash(uint k) {
-    k ^= k >> 16;
-    k *= 0x85ebca6b;
-    k ^= k >> 13;
-    k *= 0xc2b2ae35;
-    k ^= k >> 16;
-    return k & (kHashTableCapacity-1);
-}
-
-// Create a hash table. For linear probing, this is just an array of KeyValues
-__kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid + 3].key;
-        int value = kvs[threadid + 3].value;
-        uint slot = hash(key);
-
-        while (1) {
-            int prev = atomic_cmpxchg(&hashtable[slot + 3].key, kEmpty, key);
-            if (prev == kEmpty || prev == key) {
-                hashtable[slot + 3].value = value;
-                // atomic_add(&hashtable[slot + 3].value, 2);
-                return;
-            }
-            // if (prev == key) {
-            //     atomic_inc(&hashtable[slot + 3].value);
-            //     return;
-            // }
-
-            slot = (slot + 1) & (kHashTableCapacity-1);
-        }
-    }
-}
-
-// Lookup keys in the hashtable, and return the values
-__kernel void gpu_hashtable_lookup(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid + 3].key;
-        uint slot = hash(key);
-
-        while (1) {
-            if (hashtable[slot + 3].key == key) {
-                kvs[threadid + 3].value = hashtable[slot + 3].value;
-                return;
-            }
-            if (hashtable[slot + 3].key == kEmpty) {
-                kvs[threadid + 3].value = kEmpty;
-                return;
-            }
-            slot = (slot + 1) & (kHashTableCapacity - 1);
-        }
-    }
-}
-
-// HashJoin
-__kernel void gpu_hashtable_join(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *result) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid + 3].key;
-        uint slot = hash(key);
-
-        while (1) {
-            if (hashtable[slot + 3].key == key) {
-                // kvs[threadid + 3].value = hashtable[slot + 3].value;
-                atomic_inc(result + 6);
-                return;
-            }
-            if (hashtable[slot + 3].key == kEmpty) {
-                // kvs[threadid + 3].value = kEmpty;
-                return;
-            }
-            slot = (slot + 1) & (kHashTableCapacity - 1);
-        }
-    }
-}
-
-__kernel void gpu_hashtable_delete(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int key = kvs[threadid].key;
-        uint slot = hash(key);
-
-        while (1) {
-            if (hashtable[slot].key == key) {
-                hashtable[slot].value = kEmpty;
-                return;
-            }
-            if (hashtable[slot].key == kEmpty) {
-                return;
-            }
-            slot = (slot + 1) & (kHashTableCapacity - 1);
-        }
-    }
-}
-
-
-{
-    "s1": {
-        "TOTAL_BYTE_CODE_GENERATION": "2168036",
-    }
-}
-
-Task info: s0.t0
-	Backend           : OPENCL
-	Device            : Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz CL_DEVICE_TYPE_CPU (available)
-	Dims              : 1
-	Global work offset: [0]
-	Global work size  : [10]
-	Local  work size  : [10, 1, 1]
-	Number of workgroups  : [1]
 
 {
     "s0": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "98707",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "480198",
-        "COPY_IN_TIME": "734858",
-        "TOTAL_TASK_GRAPH_TIME": "50048817",
-        "TOTAL_KERNEL_TIME": "33406",
-        "COPY_OUT_TIME": "483409",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "800024",
-        "TOTAL_COPY_IN_SIZE_BYTES": "800156",
+        "TOTAL_KERNEL_TIME": "2535357",
+        "TOTAL_TASK_GRAPH_TIME": "56246154",
+        "TOTAL_DISPATCH_KERNEL_TIME": "83211",
+        "COPY_IN_TIME": "9891008",
+        "COPY_OUT_TIME": "1510",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "478591",
+        "TOTAL_COPY_IN_SIZE_BYTES": "49058536",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
         "s0.t0": {
             "BACKEND": "OPENCL",
             "METHOD": "/root/Ported-Spark/kernels/hash.cl",
-            "DEVICE_ID": "0:0",
+            "DEVICE_ID": "0:1",
             "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
             "TOTAL_COPY_IN_SIZE_BYTES": "24",
             "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "33406"
-        }
-    }
-}
-
-Task info: s1.t1
-	Backend           : OPENCL
-	Device            : Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz CL_DEVICE_TYPE_CPU (available)
-	Dims              : 1
-	Global work offset: [0]
-	Global work size  : [6001215]
-	Local  work size  : [6105, 1, 1]
-	Number of workgroups  : [983]
-
-{
-    "s1": {
-        "TOTAL_DISPATCH_KERNEL_TIME": "55960",
-        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "361031",
-        "COPY_IN_TIME": "9819018",
-        "TOTAL_TASK_GRAPH_TIME": "17372782",
-        "TOTAL_KERNEL_TIME": "2193349",
-        "COPY_OUT_TIME": "5198",
-        "TOTAL_COPY_OUT_SIZE_BYTES": "28",
-        "TOTAL_COPY_IN_SIZE_BYTES": "48809824",
-        "s1.t1": {
-            "BACKEND": "OPENCL",
-            "METHOD": "/root/Ported-Spark/kernels/hash.cl",
-            "DEVICE_ID": "0:0",
-            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
-            "TOTAL_COPY_IN_SIZE_BYTES": "24",
-            "POWER_USAGE_mW": "n/a",
-            "TASK_KERNEL_TIME": "2193349"
+            "TASK_KERNEL_TIME": "2535357"
         }
     }
 }
 
 Query results: 
-5846
-HashJoin time: 74178244
+5845 -167772160
+HashJoin time: 59649926
