@@ -83,7 +83,7 @@ public class HashJoin {
         IntArray firstTableSize = IntArray.fromElements(this.firstTable.size());
         IntArray secondTableSize = IntArray.fromElements(this.secondTable.size());
 
-        IntArray queryResults = IntArray.fromElements(0);
+        IntArray queryResults = IntArray.fromElements(0, 0);
 
         TornadoDevice device = getDevice();
 
@@ -144,7 +144,7 @@ public class HashJoin {
         executionTime = System.nanoTime() - start;
 
         System.out.println("Query results: ");
-        System.out.println(this.queryResults.get(0));
+        System.out.println(this.queryResults.get(0) + " " + this.queryResults.get(1));
     }
 
     private TornadoDevice getDevice() {
