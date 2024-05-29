@@ -24,7 +24,6 @@ public class ScanRunner {
     private ArrayList<Path> partitionFiles;
     private StructType dataSchema;
     private StructType requiredSchema;
-    private CSVFileFormat[] csvFileFormats;
     private List<InternalRow> rows;
     private byte[] tableInBytes;
     private int rowSize;
@@ -44,33 +43,19 @@ public class ScanRunner {
         this.requiredSchema = requiredSchema;
     }
 
-    public ScanRunner(CSVFileFormat[] csvFileFormats, List<InternalRow> rows, byte[] tableInBytes, int rowSize) {
-        this.csvFileFormats = csvFileFormats;
+    public ScanRunner(List<InternalRow> rows) {
         this.rows = rows;
-        this.tableInBytes = tableInBytes;
-        this.rowSize = rowSize;
     }
 
-    public void run(RunMode runMode) {
-        switch (runMode) {
-            case MULTICORE -> runScan(true);
-            case DEVICE -> runScan(false);
-            default -> System.out.println("Default!");
-        }
-    }
-
-    public void runScan(boolean runCPU) {
-        Scan scanner = new Scan(rows, tableInBytes, rowSize, runCPU);
+    public void run(boolean runCPU) {
+        Scan scanner = new Scan(rows, runCPU);
         long start = System.nanoTime();
-        scanner.runTornado();
+        scanner.run();
         long scanTime = System.nanoTime() - start;
 
-
         System.out.println("Total Scan time: " + scanTime);
-        if (!runCPU) {
-            System.out.println("Total TornadoVM Data Generation time: " + scanner.getTornadoDataGenerationTime());
-            System.out.println("Total TornadoVM execution time: " + scanner.getExecutionTime());
-        }
+        System.out.println("Total TornadoVM Data Generation time: " + scanner.getTornadoDataGenerationTime());
+        System.out.println("Total TornadoVM execution time: " + scanner.getExecutionTime());
     }
 
 

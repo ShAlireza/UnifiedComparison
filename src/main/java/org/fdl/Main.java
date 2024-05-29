@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+
 //
 public class Main {
 
@@ -74,7 +75,6 @@ public class Main {
         FilterExpression<Float> filterExpression = new GreaterFilter<>(
                 0, filterValue, DataTypes.DoubleType
         );
-
 
 
         Filter<Float> filter = new Filter<>(
@@ -138,6 +138,7 @@ public class Main {
     public static Schema readSchema(String tableName) {
         return new Schema("configs/" + tableName + "Config.yaml");
     }
+
     public static ArrayList<InternalRow> materializeData(String tableName) {
         Schema lineitemSchema = readSchema(tableName);
         StructType outputSchema = lineitemSchema.getOutputSchema();
@@ -246,12 +247,20 @@ public class Main {
         scanFilterRunner.run();
     }
 
+    public static void runScanOperator(List<InternalRow> rows, boolean runCPU) {
+        ScanRunner scanRunner = new ScanRunner(
+                rows
+        );
+
+        scanRunner.run(runCPU);
+    }
+
 
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
-        ArrayList<InternalRow>  lineitemRecords = materializeData("lineitem");
+        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
         StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
 //        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
 
@@ -308,15 +317,17 @@ public class Main {
 //            sortMergeJoinRunner.run(RunMode.MULTICORE);
 //            aggregationRunner.run(RunMode.MULTICORE);
 //            hashmapRunner.run(RunMode.MULTICORE);
-            hashJoinRunner.run(RunMode.MULTICORE);
+//            hashJoinRunner.run(RunMode.MULTICORE);
         } else {
 //            projectRunner.run(RunMode.DEVICE);
 //            sortRunner.run(RunMode.DEVICE);
 //            sortMergeJoinRunner.run(RunMode.DEVICE);
 //            aggregationRunner.run(RunMode.DEVICE);
 //            hashmapRunner.run(RunMode.DEVICE);
-            hashJoinRunner.run(RunMode.DEVICE);
+//            hashJoinRunner.run(RunMode.DEVICE);
         }
+
+        runScanOperator(lineitemRecords, runCPU);
 
 
     }
