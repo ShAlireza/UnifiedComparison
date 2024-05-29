@@ -208,7 +208,7 @@ __kernel void gpu_hash_unified_join_spark(__global long *_kernel_context, __cons
         
     }
 
-    barrier(CLK_GLOBAL_MEM);
+    barrier(CLK_GLOBAL_MEM_FENCE);
 
     if (threadid < secondTableSize[0 + 6]) {
         int key = secondTable[threadid + 3].key;
