@@ -80,39 +80,53 @@ public class HashJoin {
         hashTable.init((byte) 0xff);
 
 
-        IntArray numberOfKVs = IntArray.fromElements(this.firstTable.size());
-        IntArray mergeSize = IntArray.fromElements(this.secondTable.size());
+        IntArray firstTableSize = IntArray.fromElements(this.firstTable.size());
+        IntArray secondTableSize = IntArray.fromElements(this.secondTable.size());
 
         IntArray queryResults = IntArray.fromElements(0);
 
         TornadoDevice device = getDevice();
 
         TaskGraph insertTaskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, numberOfKVs, hashTable)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize, hashTable)
                 .prebuiltTask("t0",
                         "gpu_hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, firstTableByteKeyValues, numberOfKVs},
+                        new Object[]{hashTable, firstTableByteKeyValues, firstTableSize},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.firstTable.size()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, hashTable);
 
         TaskGraph joinTaskGraph = new TaskGraph("s1")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondTableByteKeyValues, mergeSize, hashTable)
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondTableByteKeyValues, secondTableSize, hashTable)
                 .prebuiltTask("t1",
                         "gpu_hashtable_join_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, secondTableByteKeyValues, mergeSize, queryResults},
+                        new Object[]{hashTable, secondTableByteKeyValues, secondTableSize, queryResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.secondTable.size()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
+        TaskGraph unifiedTaskGraph = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize,
+                        secondTableByteKeyValues, secondTableSize, hashTable)
+                .prebuiltTask("t0",
+                        "gpu_hash_unified_join_spark",
+                        Config.getInstance().getKernelsDir() + "/hash.cl",
+                        new Object[]{hashTable, firstTableByteKeyValues, secondTableByteKeyValues, firstTableSize, secondTableSize, queryResults},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{this.secondTable.size()})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
+
+
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        insertTaskGraph.snapshot(),
-                        joinTaskGraph.snapshot()
+//                        insertTaskGraph.snapshot(),
+//                        joinTaskGraph.snapshot()
+                        unifiedTaskGraph.snapshot()
                 ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;

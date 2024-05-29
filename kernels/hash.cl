@@ -185,6 +185,50 @@ __kernel void gpu_hashtable_join_spark(__global long *_kernel_context, __constan
     }
 }
 
+__kernel void gpu_hash_unified_join_spark(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* firstTable, __global KeyValue *secondTable, __global int *firstTableSize, __global int *secondTableSize, __global int *result) {
+    int threadid = get_global_id(0);
+    if (threadid < firstTableSize[0 + 6]) {
+
+        int key = firstTable[threadid + 3].key;
+        int value = firstTable[threadid + 3].value;
+
+        int pos = first_slot((long)key);
+        
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+          
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos);
+        }
+        
+    }
+
+    barrier(CLK_GLOBAL_MEM);
+
+    if (threadid < secondTableSize[0 + 6]) {
+        int key = secondTable[threadid + 3].key;
+        uint slot = hash(key);
+
+        int pos = first_slot((long) key);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                atomic_inc(result + 6);
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos);
+        }
+    }
+}
+
 __kernel void gpu_hashtable_delete(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
