@@ -31,13 +31,10 @@ public class Scan extends Operator {
     }
 
     public static void scan(KernelContext context, IntArray orderKeys) {
-        int key;
-
         int global_id = context.globalIdx;
-        key = orderKeys.get(global_id);
         int[] localValues = context.allocateIntLocalArray(10);
 
-        localValues[0] = key;
+        localValues[0] = orderKeys.get(global_id);
     }
 
     public void tornadoSetup() {
