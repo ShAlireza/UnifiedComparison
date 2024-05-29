@@ -1,11 +1,10 @@
 package org.fdl.operators.scan;
 
+import com.clearspring.analytics.stream.membership.BloomCalculations;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
-import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
-import uk.ac.manchester.tornado.api.TaskGraph;
-import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
+import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
@@ -31,11 +30,14 @@ public class Scan extends Operator {
         this.tornadoSetup();
     }
 
-    public static void scan(IntArray orderKeys) {
+    public static void scan(KernelContext context, IntArray orderKeys) {
         int key;
-        for (@Parallel int i = 0; i < orderKeys.getSize(); i++) {
-            key = orderKeys.get(i);
-        }
+
+        int global_id = context.globalIdx;
+        key = orderKeys.get(global_id);
+        int[] localValues = context.allocateIntLocalArray(10);
+
+        localValues[0] = key;
     }
 
     public void tornadoSetup() {
@@ -50,9 +52,11 @@ public class Scan extends Operator {
             device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
         }
 
+        KernelContext context = new KernelContext();
+
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, orderKeys)
-                .task("t0", Scan::scan, orderKeys);
+                .task("t0", Scan::scan, context, orderKeys);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
