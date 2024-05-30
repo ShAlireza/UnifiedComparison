@@ -38,6 +38,7 @@ public class Filter extends Operator {
     }
 
     public Filter(float[] input, int key,  boolean runCPU) {
+        this.listInput = null;
         this.listInpuColumn = generateRandomData(input.length * 4);
         this.key = key;
         this.runCPU = runCPU;
