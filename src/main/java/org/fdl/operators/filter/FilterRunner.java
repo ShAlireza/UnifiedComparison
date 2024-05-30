@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
-public class FilterRunner<T extends Comparable<T>> {
+public class FilterRunner {
     final private List<InternalRow> rows;
 
     public FilterRunner(List<InternalRow> rows) {

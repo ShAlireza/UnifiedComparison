@@ -334,8 +334,8 @@ public class Main {
 //            hashJoinRunner.run(RunMode.DEVICE);
         }
 
-        runScanOperator(lineitemRecords, runCPU);
-//        runFilterOperator(lineitemRecords, runCPU);
+//        runScanOperator(lineitemRecords, runCPU);
+        runFilterOperator(lineitemRecords, runCPU);
 
     }
 }
