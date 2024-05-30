@@ -33,6 +33,8 @@ public class FilterRunner {
 
         System.out.println("Filter execution time: " + filter.getExecutionTime());
         System.out.println("Filter total execution time: " + (end - start));
+
+        filter.validate();
     }
 
 //    public Filter<T>[] run() {

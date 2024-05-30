@@ -61,14 +61,16 @@ public class Filter extends Operator {
         return new FilterIterator();
     }
 
-    public void rawFilter() {
-
+    public int rawFilter() {
+        int count = 0;
         for (InternalRow row : this.listInput) {
             float value = row.getFloat(0);
             if (value > 104700) {
-                this.resultCount++;
+                count++;
             }
         }
+
+        return count;
     }
 
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
@@ -130,6 +132,22 @@ public class Filter extends Operator {
 //        } catch (NoSuchElementException e) {
 //        }
 //        this.executionTime = (System.nanoTime() - x);
+    }
+
+    public void validate() {
+        int tornadoCount = 0;
+        for (int i = 0; i < this.tornadoFilterResults.getSize(); i++) {
+            if (this.tornadoFilterResults.get(i) == 1) {
+               tornadoCount++;
+            }
+        }
+
+        int realCount = rawFilter();
+
+        if (tornadoCount == realCount)
+            System.out.println(tornadoCount + " == " + realCount);
+        else
+            System.out.println(tornadoCount + " != " + realCount);
     }
 
     public ByteArray getTornadoFilterResults() {
