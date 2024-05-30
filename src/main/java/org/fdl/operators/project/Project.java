@@ -68,6 +68,13 @@ public class Project extends Operator {
                         0
                 )
         );
+
+        System.out.println("first two rows");
+        for (int i = 0; i < 8 * 2; i++) {
+            if (i % 8 == 0)
+                System.out.println("Row starts");
+            System.out.println(tableBytes[i]);
+        }
         ByteArray table = ByteArray.fromArray(tableBytes);
         ByteArray output = new ByteArray(projectSize * listInput.size());
 
