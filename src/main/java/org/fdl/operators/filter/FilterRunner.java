@@ -5,53 +5,67 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 public class FilterRunner<T extends Comparable<T>> {
-    final private FilterExpression<T> filterExpression;
-    final private CSVFileFormat[] csvFileFormats;
+    final private List<InternalRow> rows;
 
-    public FilterRunner(CSVFileFormat[] csvFileFormats, FilterExpression<T> filterExpression) {
-        this.filterExpression = filterExpression;
-        this.csvFileFormats = csvFileFormats;
+    public FilterRunner(List<InternalRow> rows) {
+        this.rows = rows;
     }
 
-    public Filter<T>[] run() {
-        Filter<T>[] filters = new Filter[this.csvFileFormats.length];
-        Thread[] threads = new Thread[this.csvFileFormats.length];
+    public void run(boolean runCPU) {
 
-        for (int i = 0; i < this.csvFileFormats.length; i++) {
-            filters[i] = new Filter<>(
-                    csvFileFormats[i].getMaterializedData(),
-//                    csvFileFormats[i].getColumn(),
-                    filterExpression,
-                    true
-            );
-            threads[i] = new Thread(filters[i]);
-            threads[i].setPriority(Thread.MAX_PRIORITY);
-        }
+        long start = System.nanoTime();
+        Filter filter = new Filter(
+                this.rows,
+                runCPU
+        );
 
-        long mtFilterStart = System.nanoTime();
-        for (Thread thread : threads) {
-            thread.start();
-        }
+        filter.run();
+        long end = System.nanoTime();
 
-        for (Thread thread : threads) {
-            try {
-                thread.join();
-            } catch (InterruptedException e) {
-                System.out.println(e.getMessage());
-            }
-        }
-        long mtFilterTime = System.nanoTime() - mtFilterStart;
-        System.out.println("Filter Total Time MultiThread: " + mtFilterTime);
-        for (Filter f : filters) {
-            f.printExecutionTime();
-        }
-
-        return filters;
+        System.out.println("Filter execution time: " + filter.getExecutionTime());
+        System.out.println("Filter total execution time: " + (end - start));
     }
+
+//    public Filter<T>[] run() {
+//        Filter<T>[] filters = new Filter[this.csvFileFormats.length];
+//        Thread[] threads = new Thread[this.csvFileFormats.length];
+//
+//        for (int i = 0; i < this.csvFileFormats.length; i++) {
+//            filters[i] = new Filter<>(
+//                    csvFileFormats[i].getMaterializedData(),
+////                    csvFileFormats[i].getColumn(),
+//                    filterExpression,
+//                    true
+//            );
+//            threads[i] = new Thread(filters[i]);
+//            threads[i].setPriority(Thread.MAX_PRIORITY);
+//        }
+//
+//        long mtFilterStart = System.nanoTime();
+//        for (Thread thread : threads) {
+//            thread.start();
+//        }
+//
+//        for (Thread thread : threads) {
+//            try {
+//                thread.join();
+//            } catch (InterruptedException e) {
+//                System.out.println(e.getMessage());
+//            }
+//        }
+//        long mtFilterTime = System.nanoTime() - mtFilterStart;
+//        System.out.println("Filter Total Time MultiThread: " + mtFilterTime);
+//        for (Filter f : filters) {
+//            f.printExecutionTime();
+//        }
+//
+//        return filters;
+//    }
 
 }

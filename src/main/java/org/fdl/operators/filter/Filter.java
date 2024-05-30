@@ -8,7 +8,9 @@ import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
+import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.DoubleArray;
 import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
@@ -16,14 +18,13 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.*;
 
-public class Filter<T extends Comparable<T>> extends Operator {
+public class Filter extends Operator {
     protected ByteArray tornadoFilterResults = null;
     protected int filterResultsIndex = 0;
     protected List<InternalRow> listInput;
 
     private float[] listInpuColumn;
 
-    final private FilterExpression<T> filterExpression;
 
     private boolean runCPU = false;
 
@@ -32,24 +33,18 @@ public class Filter<T extends Comparable<T>> extends Operator {
     private long executionTime = 0;
 
     private long tornadoDataGenerationTime = 0;
+    private TornadoExecutionPlan executionPlan;
 
-    public Filter(List<InternalRow> input, FilterExpression<T> filterExpression, boolean runCPU) {
-        this.filterExpression = filterExpression;
+    public Filter(List<InternalRow> input, boolean runCPU) {
         this.listInput = input;
         this.runCPU = runCPU;
-        if (!this.runCPU) {
-            this.populateResults();
-        }
+        this.tornadoSetup();
     }
 
-    public Filter(float[] input, FilterExpression<T> filterExpression, boolean runCPU) {
-        this.filterExpression = filterExpression;
+    public Filter(float[] input,  boolean runCPU) {
         this.listInpuColumn = generateRandomData(input.length * 4);
-//        System.out.println(this.listInpuColumn.length);
         this.runCPU = runCPU;
-        if (!this.runCPU) {
-            this.populateResults();
-        }
+        this.tornadoSetup();
     }
 
     public float[] generateRandomData(int size) {
@@ -61,6 +56,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         return data;
     }
+
     @Override
     public @NotNull Iterator<InternalRow> iterator() {
         this.filterResultsIndex = 0;
@@ -73,10 +69,8 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
     public void rawFilter() {
 
-//        for (float value : this.listInpuColumn) {
         for (InternalRow row : this.listInput) {
             float value = row.getFloat(0);
-//            if (evaluate(value)) {
             if (value > 104700) {
                 this.resultCount++;
             }
@@ -93,35 +87,7 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
     }
 
-    public static void tornadoFilterKernel(KernelContext context, FloatArray values, ByteArray bitmap) {
-        int idx = context.globalIdx;
-
-        if (idx < values.getSize()) {
-            if (values.get(idx) > 104700) {
-                bitmap.set(idx, (byte)1);
-            } else {
-                bitmap.set(idx, (byte)0);
-            }
-        }
-    }
-
-    @Override
-    public void run() {
-        java.util.Iterator<InternalRow> filterResults = this.iterator();
-
-        long x = System.nanoTime();
-        try {
-            while (filterResults.hasNext()) {
-                filterResults.next();
-                this.resultCount += 1;
-            }
-        } catch (NoSuchElementException e) {
-        }
-//        this.rawFilter();
-        this.executionTime = (System.nanoTime() - x);
-    }
-
-    public void populateResults() {
+    public void tornadoSetup() {
         FloatArray values = new FloatArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
@@ -131,6 +97,11 @@ public class Filter<T extends Comparable<T>> extends Operator {
         }
         long end = System.nanoTime();
 
+        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
+        if (this.runCPU) {
+            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
+        }
+
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)
                 .task("t0", Filter::tornadoFilter, values, bitmap)
@@ -139,16 +110,32 @@ public class Filter<T extends Comparable<T>> extends Operator {
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         TornadoExecutionPlan executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
 
+        executionPlan.withDevice(device);
         executionPlan.withWarmUp();
         executionPlan.execute();
 
-        long s = System.nanoTime();
-        executionPlan.execute();
-        long e = System.nanoTime();
+        this.executionPlan = executionPlan;
 
         this.tornadoFilterResults = bitmap;
         this.tornadoDataGenerationTime = (end - start);
-        this.executionTime = (e - s);
+    }
+
+    @Override
+    public void run() {
+        long start = System.nanoTime();
+        executionPlan.execute();
+        this.executionTime = (System.nanoTime() - start);
+//        java.util.Iterator<InternalRow> filterResults = this.iterator();
+
+//        long x = System.nanoTime();
+//        try {
+//            while (filterResults.hasNext()) {
+//                filterResults.next();
+//                this.resultCount += 1;
+//            }
+//        } catch (NoSuchElementException e) {
+//        }
+//        this.executionTime = (System.nanoTime() - x);
     }
 
     public ByteArray getTornadoFilterResults() {
@@ -184,20 +171,11 @@ public class Filter<T extends Comparable<T>> extends Operator {
 
         @Override
         public InternalRow next() throws NoSuchElementException {
-            if (runCPU) {
-                while (filterResultsIndex < listInput.size()) {
-                    if (filterExpression.evaluate(listInput.get(filterResultsIndex))) {
-                        return listInput.get(filterResultsIndex++);
-                    }
-                    filterResultsIndex++;
+            while (filterResultsIndex < listInput.size()) {
+                if (tornadoFilterResults.get(filterResultsIndex) == (byte) 1) {
+                    return listInput.get(filterResultsIndex++);
                 }
-            } else {
-                while (filterResultsIndex < listInput.size()) {
-                    if (tornadoFilterResults.get(filterResultsIndex) == (byte) 1) {
-                        return listInput.get(filterResultsIndex++);
-                    }
-                    filterResultsIndex++;
-                }
+                filterResultsIndex++;
             }
             throw new NoSuchElementException("from filter operator");
         }

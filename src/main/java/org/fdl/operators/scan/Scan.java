@@ -1,6 +1,7 @@
 package org.fdl.operators.scan;
 
 import com.clearspring.analytics.stream.membership.BloomCalculations;
+import org.apache.spark.deploy.worker.Worker;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
@@ -51,6 +52,10 @@ public class Scan extends Operator {
 
         KernelContext context = new KernelContext();
 
+        WorkerGrid workerGrid = new WorkerGrid1D(listInput.size());
+        GridScheduler gridScheduler = new GridScheduler();
+        gridScheduler.setWorkerGrid("s0.t0", workerGrid);
+
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, orderKeys)
                 .task("t0", Scan::scan, context, orderKeys);
@@ -58,7 +63,7 @@ public class Scan extends Operator {
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
 
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
-        executionPlan.withDevice(device);
+        executionPlan.withDevice(device).withGridScheduler(gridScheduler);
         executionPlan.withWarmUp();
     }
 

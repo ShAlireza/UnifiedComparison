@@ -70,70 +70,70 @@ public class Main {
         }
     }
 
-    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
-        Float filterValue = 104700.0f;
-        FilterExpression<Float> filterExpression = new GreaterFilter<>(
-                0, filterValue, DataTypes.DoubleType
-        );
+//    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
+//        Float filterValue = 104700.0f;
+//        FilterExpression<Float> filterExpression = new GreaterFilter<>(
+//                0, filterValue, DataTypes.DoubleType
+//        );
+//
+//
+//        Filter<Float> filter = new Filter<>(
+//                records,
+//                filterExpression,
+//                runCPU
+//        );
+//        java.util.Iterator<InternalRow> filterResults = filter.iterator();
+//
+//        long startTornado = System.nanoTime();
+//        int counter = 0;
+//        long x = System.nanoTime();
+//        try {
+//            if (useRaw) {
+////                System.out.println("Raw filtering");
+//                filter.rawFilter();
+//                counter = filter.getResultCount();
+//            } else {
+//                while (filterResults.hasNext()) {
+//                    filterResults.next();
+//                    counter += 1;
+//                }
+//            }
+//        } catch (NoSuchElementException e) {
+//            System.out.println();
+//        }
+//
+//        long y = System.nanoTime();
+//        long endTornado = System.nanoTime();
+//        if (!runCPU) {
+//            filter.printTornadoDataGenerationTime();
+//        }
+//        filter.printExecutionTime();
+//        System.out.println("Filter result extraction time: " + (y - x));
+//        System.out.println("Filter Total Time: " + (endTornado - startTornado));
+//        System.out.println("Filter Result: ");
+//        System.out.println(counter);
+//    }
 
+//    public static void runFilterMT(CSVFileFormat[] csvFileFormats) {
+//        Float filterValue = 104700.0f;
+//        FilterExpression<Float> filterExpression = new GreaterFilter<>(
+//                0, filterValue, DataTypes.DoubleType
+//        );
 
-        Filter<Float> filter = new Filter<>(
-                records,
-                filterExpression,
-                runCPU
-        );
-        java.util.Iterator<InternalRow> filterResults = filter.iterator();
+//        FilterRunner<Float> filterRunner = new FilterRunner<>(
+//                csvFileFormats,
+//                filterExpression
+//        );
+//        Filter<Float>[] filters = filterRunner.run();
 
-        long startTornado = System.nanoTime();
-        int counter = 0;
-        long x = System.nanoTime();
-        try {
-            if (useRaw) {
-//                System.out.println("Raw filtering");
-                filter.rawFilter();
-                counter = filter.getResultCount();
-            } else {
-                while (filterResults.hasNext()) {
-                    filterResults.next();
-                    counter += 1;
-                }
-            }
-        } catch (NoSuchElementException e) {
-            System.out.println();
-        }
+//        int mtCount = 0;
+//        for (Filter<Float> f : filters) {
+//            mtCount += f.getResultCount();
+//        }
 
-        long y = System.nanoTime();
-        long endTornado = System.nanoTime();
-        if (!runCPU) {
-            filter.printTornadoDataGenerationTime();
-        }
-        filter.printExecutionTime();
-        System.out.println("Filter result extraction time: " + (y - x));
-        System.out.println("Filter Total Time: " + (endTornado - startTornado));
-        System.out.println("Filter Result: ");
-        System.out.println(counter);
-    }
-
-    public static void runFilterMT(CSVFileFormat[] csvFileFormats) {
-        Float filterValue = 104700.0f;
-        FilterExpression<Float> filterExpression = new GreaterFilter<>(
-                0, filterValue, DataTypes.DoubleType
-        );
-
-        FilterRunner<Float> filterRunner = new FilterRunner<>(
-                csvFileFormats,
-                filterExpression
-        );
-        Filter<Float>[] filters = filterRunner.run();
-
-        int mtCount = 0;
-        for (Filter<Float> f : filters) {
-            mtCount += f.getResultCount();
-        }
-
-        System.out.println("Result MultiThread: ");
-        System.out.println(mtCount);
-    }
+//        System.out.println("Result MultiThread: ");
+//        System.out.println(mtCount);
+//    }
 
     public static Schema readSchema(String tableName) {
         return new Schema("configs/" + tableName + "Config.yaml");
@@ -255,6 +255,13 @@ public class Main {
         scanRunner.run(runCPU);
     }
 
+    public static void runFilterOperator(List<InternalRow> rows, boolean runCPU) {
+        FilterRunner filterRunner = new FilterRunner(
+                rows
+        );
+
+        filterRunner.run(runCPU);
+    }
 
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
@@ -328,7 +335,7 @@ public class Main {
         }
 
         runScanOperator(lineitemRecords, runCPU);
-
+//        runFilterOperator(lineitemRecords, runCPU);
 
     }
 }
