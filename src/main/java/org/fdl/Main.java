@@ -257,7 +257,8 @@ public class Main {
 
     public static void runFilterOperator(List<InternalRow> rows, boolean runCPU) {
         FilterRunner filterRunner = new FilterRunner(
-                rows
+                rows,
+                1
         );
 
         filterRunner.run(runCPU);

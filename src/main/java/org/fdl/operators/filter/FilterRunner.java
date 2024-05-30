@@ -12,9 +12,11 @@ import java.util.concurrent.Future;
 
 public class FilterRunner {
     final private List<InternalRow> rows;
+    final private int key;
 
-    public FilterRunner(List<InternalRow> rows) {
+    public FilterRunner(List<InternalRow> rows, int key) {
         this.rows = rows;
+        this.key = key;
     }
 
     public void run(boolean runCPU) {
@@ -22,6 +24,7 @@ public class FilterRunner {
         long start = System.nanoTime();
         Filter filter = new Filter(
                 this.rows,
+                this.key,
                 runCPU
         );
 

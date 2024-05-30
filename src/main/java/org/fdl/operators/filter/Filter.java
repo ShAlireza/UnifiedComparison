@@ -19,30 +19,27 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import java.util.*;
 
 public class Filter extends Operator {
-    protected ByteArray tornadoFilterResults = null;
-    protected int filterResultsIndex = 0;
-    protected List<InternalRow> listInput;
-
+    private ByteArray tornadoFilterResults = null;
+    private int filterResultsIndex = 0;
+    final private List<InternalRow> listInput;
+    final private  int key;
     private float[] listInpuColumn;
-
-
     private boolean runCPU = false;
-
     private int resultCount = 0;
-
     private long executionTime = 0;
-
     private long tornadoDataGenerationTime = 0;
     private TornadoExecutionPlan executionPlan;
 
-    public Filter(List<InternalRow> input, boolean runCPU) {
+    public Filter(List<InternalRow> input, int key, boolean runCPU) {
         this.listInput = input;
+        this.key = key;
         this.runCPU = runCPU;
         this.tornadoSetup();
     }
 
-    public Filter(float[] input,  boolean runCPU) {
+    public Filter(float[] input, int key,  boolean runCPU) {
         this.listInpuColumn = generateRandomData(input.length * 4);
+        this.key = key;
         this.runCPU = runCPU;
         this.tornadoSetup();
     }
@@ -61,10 +58,6 @@ public class Filter extends Operator {
     public @NotNull Iterator<InternalRow> iterator() {
         this.filterResultsIndex = 0;
         return new FilterIterator();
-    }
-
-    public boolean evaluate(Float value) {
-        return value > 104700;
     }
 
     public void rawFilter() {
@@ -93,7 +86,7 @@ public class Filter extends Operator {
 
         long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
-            values.set(i, listInput.get(i).getFloat(0));
+            values.set(i, listInput.get(i).getFloat(this.key));
         }
         long end = System.nanoTime();
 
