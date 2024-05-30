@@ -108,7 +108,6 @@ public class Filter extends Operator {
 
         executionPlan.withDevice(device);
         executionPlan.withWarmUp();
-        executionPlan.execute();
 
         this.executionPlan = executionPlan;
 
