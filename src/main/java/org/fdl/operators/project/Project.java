@@ -1,6 +1,9 @@
 package org.fdl.operators.project;
 
+import jdk.jshell.execution.Util;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.types.StructType;
+import org.fdl.Utils;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.ImmutableTaskGraph;
@@ -19,27 +22,28 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 public class Project extends Operator {
-    private List<InternalRow> listInput;
+    final private List<InternalRow> listInput;
+    final private StructType schema;
     private int projectResultIndex;
-    final private byte[] tableBytes;
     final private int rowSize;
     final private int projectStartIndex;
     final private int projectSize;
-    private boolean runCPU = false;
+    private boolean runCPU;
     private long executionTime;
     private long tornadoDataGenerationTime;
     private TornadoExecutionPlan executionPlan;
+    private ByteArray output;
 
     public Project(
             List<InternalRow> listInput,
-            byte[] tableBytes,
+            StructType schema,
             int rowSize,
             int projectStartIndex,
             int projectSize,
             boolean runCPU) {
         this.listInput = listInput;
+        this.schema = schema;
         this.runCPU = runCPU;
-        this.tableBytes = tableBytes;
         this.rowSize = rowSize;
         this.projectStartIndex = projectStartIndex;
         this.projectSize = projectSize;
@@ -56,7 +60,15 @@ public class Project extends Operator {
     }
 
     public void tornadoSetup() {
-        ByteArray table = ByteArray.fromArray(this.tableBytes);
+
+        byte[] tableBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(
+                        this.listInput,
+                        this.schema,
+                        0
+                )
+        );
+        ByteArray table = ByteArray.fromArray(tableBytes);
         ByteArray output = new ByteArray(projectSize * listInput.size());
 
         TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
@@ -76,34 +88,30 @@ public class Project extends Operator {
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
         executionPlan.withDevice(device);
         executionPlan.withWarmUp();
-        executionPlan.execute();
 
-        System.out.println("First 10 projected rows: ");
-
-        byte[] bytes = new byte[projectSize];
-
-        for (int i = 0; i < 10; i++) {
-            for (int j = 0; j < projectSize; j++) {
-                bytes[j] = output.get(i * projectSize + j);
-            }
-            ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
-            long num = wrapped.getLong(); // 1
-            System.out.println(num);
-        }
-
-
+        this.output = output;
     }
 
-    public void runTornado() {
+    @Override
+    public void run() {
         long start = System.nanoTime();
         executionPlan.execute();
         this.executionTime = System.nanoTime() - start;
     }
 
-    @Override
-    public void run() {
-        this.runTornado();
-    }
+   public void validate() {
+       System.out.println("First 10 projected rows: ");
+       byte[] bytes = new byte[projectSize];
+
+       for (int i = 0; i < 10; i++) {
+           for (int j = 0; j < projectSize; j++) {
+               bytes[j] = output.get(i * projectSize + j);
+           }
+           ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
+           long num = wrapped.getLong(); // 1
+           System.out.println(num);
+       }
+   }
 
     @Override
     public @NotNull Iterator<InternalRow> iterator() {

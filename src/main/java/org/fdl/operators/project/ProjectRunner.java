@@ -1,13 +1,14 @@
 package org.fdl.operators.project;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.types.StructType;
 import org.fdl.operators.RunMode;
 
 import java.util.List;
 
 public class ProjectRunner {
     private final List<InternalRow> listInput;
-    private final byte[] tableInBytes;
+    private final StructType schema;
     private final int rowSize;
 
     private final int projectStartIndex;
@@ -15,30 +16,22 @@ public class ProjectRunner {
 
     public ProjectRunner(
             List<InternalRow> listInput,
-            byte[] tableInBytes,
+            StructType schema,
             int rowSize,
             int projectStartIndex,
             int projectSize
     ) {
         this.listInput = listInput;
-        this.tableInBytes = tableInBytes;
+        this.schema = schema;
         this.rowSize = rowSize;
         this.projectStartIndex = projectStartIndex;
         this.projectSize = projectSize;
     }
 
-    public void run(RunMode runMode) {
-        switch (runMode) {
-            case MULTICORE -> runProject(true);
-            case DEVICE -> runProject(false);
-            default -> System.out.println("Default!");
-        }
-    }
-
-    public void runProject(boolean runCPU) {
+    public void run(boolean runCPU) {
         Project projector = new Project(
                 listInput,
-                tableInBytes,
+                schema,
                 rowSize,
                 projectStartIndex,
                 projectSize,

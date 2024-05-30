@@ -12,6 +12,7 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.hashmap.HashmapRunner;
+import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
@@ -264,6 +265,19 @@ public class Main {
         filterRunner.run(runCPU);
     }
 
+    public static void runProjectOperator(List<InternalRow> rows, StructType schema, int projectStartIndex,
+                                          int projectSize, boolean runCPU) {
+        ProjectRunner projectRunner = new ProjectRunner(
+                rows,
+                schema,
+                Utils.getRowSize(rows.get(0), schema),
+                projectStartIndex,
+                projectSize
+        );
+
+        projectRunner.run(runCPU);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -286,22 +300,22 @@ public class Main {
 //                0
 //        );
 
-        HashmapRunner hashmapRunner = new HashmapRunner(
-                supplierRecords,
-                supplierSchema,
-                100000,
-                0
-        );
+//        HashmapRunner hashmapRunner = new HashmapRunner(
+//                supplierRecords,
+//                supplierSchema,
+//                100000,
+//                0
+//        );
 
-        HashJoinRunner hashJoinRunner = new HashJoinRunner(
-                supplierRecords,
-                lineitemRecords,
-                supplierSchema,
-                lineitemSchema,
-                0,
-                1,
-                100000
-        );
+//        HashJoinRunner hashJoinRunner = new HashJoinRunner(
+//                supplierRecords,
+//                lineitemRecords,
+//                supplierSchema,
+//                lineitemSchema,
+//                0,
+//                1,
+//                100000
+//        );
 //        long start = System.nanoTime();
 //        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
 //        long byteGenTime = System.nanoTime() - start;
@@ -336,7 +350,7 @@ public class Main {
         }
 
 //        runScanOperator(lineitemRecords, runCPU);
-        runFilterOperator(lineitemRecords, runCPU);
-
+//        runFilterOperator(lineitemRecords, runCPU);
+        runProjectOperator(lineitemRecords, lineitemSchema, 4, 8, runCPU);
     }
 }
