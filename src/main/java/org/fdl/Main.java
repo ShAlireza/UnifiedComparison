@@ -351,6 +351,6 @@ public class Main {
 
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
-        runProjectOperator(lineitemRecords, lineitemSchema, 4, 8, runCPU);
+        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
     }
 }

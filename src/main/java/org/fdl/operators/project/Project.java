@@ -115,7 +115,7 @@ public class Project extends Operator {
                bytes[j] = output.get(i * projectSize + j);
            }
            ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
-           long num = wrapped.getLong(); // 1
+           long num = wrapped.getInt(); // 1
            System.out.println(num);
        }
    }
