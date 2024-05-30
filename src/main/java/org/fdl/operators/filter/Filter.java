@@ -64,7 +64,7 @@ public class Filter extends Operator {
     public int rawFilter() {
         int count = 0;
         for (InternalRow row : this.listInput) {
-            float value = row.getFloat(0);
+            float value = row.getFloat(this.key);
             if (value > 104700) {
                 count++;
             }
