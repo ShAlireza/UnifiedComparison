@@ -42,9 +42,10 @@ public class ProjectRunner {
         projector.run();
         long projectTime = System.nanoTime() - start;
 
-
         System.out.println("Total Project time: " + projectTime);
         System.out.println("Total TornadoVM Data Generation time: " + projector.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + projector.getExecutionTime());
+
+        projector.validate();
     }
 }
