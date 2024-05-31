@@ -9,14 +9,20 @@ import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 
 public abstract class Operator implements Iterable<InternalRow>, Runnable {
     protected boolean runCPU;
-    public void run() {
-    }
+//    public String metrics; // TODO: create a new class for holding all metrics.
+//    public String results; // TODO: create a new class  for holding output results;
+    abstract public void run();
+
+//    abstract public void validate(); // TODO: implement validate function for all operators
 
     protected TornadoDevice getDevice() {
         TornadoDevice device = null;
+
         TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
-        System.out.println("runCPU: " + this.runCPU);
-        System.out.println(deviceType);
+
+//        System.out.println("runCPU: " + this.runCPU);
+//        System.out.println(deviceType);
+
         try {
             device = Utils.getDevice(
                     TornadoRuntime.getTornadoRuntime(),
@@ -27,9 +33,9 @@ public abstract class Operator implements Iterable<InternalRow>, Runnable {
             e.printStackTrace();
             System.exit(1);
         }
-        System.out.println("---- Device Info ----");
-        System.out.println("Device Name: " + device.getDeviceName());
-        System.out.println("Device Type: " + device.getDeviceType());
+//        System.out.println("---- Device Info ----");
+//        System.out.println("Device Name: " + device.getDeviceName());
+//        System.out.println("Device Type: " + device.getDeviceType());
 
         return device;
     }

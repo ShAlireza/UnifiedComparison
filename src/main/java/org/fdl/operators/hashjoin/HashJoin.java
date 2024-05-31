@@ -84,7 +84,7 @@ public class HashJoin extends Operator {
 
         IntArray queryResults = IntArray.fromElements(0, 0);
 
-        TornadoDevice device = getDevice();
+        TornadoDevice device = this.getDevice();
 
         TaskGraph insertTaskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize, hashTable)

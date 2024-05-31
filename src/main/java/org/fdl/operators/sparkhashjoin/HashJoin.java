@@ -28,6 +28,11 @@ public class HashJoin extends Operator {
         return new HashJoinIterator();
     }
 
+    @Override
+    public void run() {
+
+    }
+
     private class HashJoinIterator implements Iterator<InternalRow> {
         @Override
         public boolean hasNext() {
