@@ -149,8 +149,14 @@ public class GroupBy extends Operator {
             count += this.reduceGroupByResults.get(i);
         }
 
-        System.out.println("Total numbers in group by: " + count);
-        System.out.println("Total number of keys: " + this.listInput.size());
+
+        if (count == this.listInput.size()) {
+            System.out.println("GroupBy was successful!");
+        } else {
+            System.out.println("GroupBy wasn't successful!");
+            System.out.println("Total numbers in group by: " + count);
+            System.out.println("Total number of keys: " + this.listInput.size());
+        }
     }
 
     public long getTornadoDataGenerationTime() {
