@@ -12,39 +12,32 @@ import scala.collection.immutable.Seq;
 import java.util.List;
 
 public class SortRunner {
-    private final List<UnsafeRow> sortInput;
+    private final List<InternalRow> sortInput;
     private final StructType schema;
 
-    public SortRunner(List<UnsafeRow> sortInput, StructType schema) {
+    public SortRunner(List<InternalRow> sortInput, StructType schema) {
         this.sortInput = sortInput;
         this.schema = schema;
     }
 
-    public void run(RunMode runMode) {
-        boolean global = false;
-
-        SortExec sorter = new SortExec(
-                (Seq<SortOrder>) SortOrder$.MODULE$.seq(),
-                global,
-                this.schema
-        );
-
-        boolean runCPU = false;
-        if (runMode == RunMode.MULTICORE) {
-            runCPU = true;
-        }
+    public void run(boolean runCPU) {
+        long start = System.nanoTime();
 
         Sort sort = new Sort(
                 this.sortInput,
                 this.schema,
-                 sorter,
                 runCPU
         );
+
+        long sortTime = System.nanoTime() - start;
+
 
         sort.run();
 
         List<InternalRow> result = sort.getMaterializedResult();
+
         long[] resultKeysColumn = new long[result.size()];
+
         System.out.println("Checking result correctness!");
         for (int i = 0; i < result.size(); i++) {
             resultKeysColumn[i] = result.get(i).getLong(1);
@@ -58,6 +51,8 @@ public class SortRunner {
         else
             System.out.println("Sort failed!");
 
-        System.out.println("Sort time: " + sort.getExecutionTime());
+        System.out.println("Total Sort time: " + sortTime);
+        System.out.println("Total TornadoVM Data Generation time: " + sort.getTornadoDataGenerationTime());
+        System.out.println("Total TornadoVM execution time: " + sort.getExecutionTime());
     }
 }

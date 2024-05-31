@@ -20,8 +20,8 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import java.util.*;
 
 public class SortMergeJoin {
-    private final List<UnsafeRow> firstTable;
-    private final List<UnsafeRow> secondTable;
+    private final List<InternalRow> firstTable;
+    private final List<InternalRow> secondTable;
     private final int firstKey;
     private final int secondKey;
     private long executionTime;
@@ -33,7 +33,7 @@ public class SortMergeJoin {
     private long setupTime;
 
     public SortMergeJoin(
-            List<UnsafeRow> firstTable, List<UnsafeRow> secondTable, int firstKey, int secondKey, boolean runCPU
+            List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey, boolean runCPU
     ) {
         this.firstTable = firstTable;
         this.secondTable = secondTable;
@@ -93,8 +93,8 @@ public class SortMergeJoin {
     }
 
     public void tornadoSetup() {
-        Sort firstTableSorter = new Sort(this.firstTable, null, null, this.runCPU);
-        Sort secondTableSorter = new Sort(this.secondTable, null, null, this.runCPU);
+        Sort firstTableSorter = new Sort(this.firstTable, null, this.runCPU);
+        Sort secondTableSorter = new Sort(this.secondTable, null, this.runCPU);
 
         firstTableSorter.run();
         secondTableSorter.run();

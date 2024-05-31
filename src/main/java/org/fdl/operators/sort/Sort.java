@@ -24,9 +24,8 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class Sort extends Operator {
-    private final List<UnsafeRow> inputs;
+    private final List<InternalRow> inputs;
     private final StructType schema;
-    private UnsafeExternalRowSorter sorter;
     private scala.collection.Iterator<InternalRow> sortedIterator;
     private boolean needToSort;
     private long executionTime;
@@ -42,8 +41,9 @@ public class Sort extends Operator {
     private int sortResultIndex;
     private IntArray finalPermutation;
     private long totalKernelTime;
+    private long tornadoDataGenerationTime;
 
-    public Sort(List<UnsafeRow> inputs, StructType schema, SortExec sorter, boolean runCPU) {
+    public Sort(List<InternalRow> inputs, StructType schema, boolean runCPU) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
@@ -117,20 +117,20 @@ public class Sort extends Operator {
     }
 
     public void tornadoSetup() {
+        long start = System.nanoTime();
+
         int passes = this.totalBits / this.bits;
         int baseSize = inputs.size();
         int rest = baseSize % (groups * items);
         int size = rest == 0 ? baseSize : (baseSize - rest + (groups * items));
 
-        KernelContext context = new KernelContext();
-
         IntArray keysIn = new IntArray(size);
         IntArray keysOut = new IntArray(size);
-        System.out.println("Total number of keys before padding: " + baseSize);
-        System.out.println("Total number of keys after padding: " + size);
+//        System.out.println("Total number of keys before padding: " + baseSize);
+//        System.out.println("Total number of keys after padding: " + size);
 
         for (int i = 0; i < inputs.size(); i++) {
-            keysIn.set(i, (int) inputs.get(i).getLong(1));
+            keysIn.set(i, inputs.get(i).getInt(1));
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);
@@ -145,6 +145,8 @@ public class Sort extends Operator {
             permutationIn.set(i, i);
         }
         IntArray permutationOut = new IntArray(size);
+
+        this.tornadoDataGenerationTime = System.nanoTime() - start;
 
         WorkerGrid histogramWorker = new WorkerGrid1D(this.groups * this.items);
         histogramWorker.setLocalWork(this.items, 1, 1);
@@ -308,32 +310,11 @@ public class Sort extends Operator {
 
         this.finalPermutation = permutationOut;
 
-        System.out.println("Total Kernel Time: " + totalKernelTime);
+//        System.out.println("Total Kernel Time: " + totalKernelTime);
     }
 
-
-    private void addToSorter() {
-        for (UnsafeRow inputAdapterRow : this.inputs) {
-            try {
-                sorter.insertRow(inputAdapterRow);
-            } catch (Exception e) {
-                throw new RuntimeException("Error while adding row to sorter", e);
-            }
-        }
-
-    }
-
-    protected void processNext() throws java.io.IOException {
-        if (this.needToSort) {
-            this.addToSorter();
-            sortedIterator = this.sorter.sort();
-            this.needToSort = false;
-        }
-
-        while (this.sortedIterator.hasNext()) {
-            UnsafeRow sortOutputRow = (UnsafeRow) this.sortedIterator.next();
-            this.outputRow.add(sortOutputRow.copy());
-        }
+    public long getTornadoDataGenerationTime() {
+        return tornadoDataGenerationTime;
     }
 
     public List<UnsafeRow> getOutputRow() {

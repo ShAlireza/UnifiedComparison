@@ -16,6 +16,7 @@ import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
+import org.fdl.operators.sort.SortRunner;
 import org.fdl.partitioner.Partitioner;
 
 
@@ -278,6 +279,15 @@ public class Main {
         projectRunner.run(runCPU);
     }
 
+    public static void runSortOperator(List<InternalRow> rows, StructType schema, boolean runCPU) {
+        SortRunner sortRunner = new SortRunner(
+                rows,
+                schema
+        );
+
+        sortRunner.run(runCPU);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -351,6 +361,7 @@ public class Main {
 
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
-        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
+//        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
+        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
     }
 }
