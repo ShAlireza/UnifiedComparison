@@ -10,6 +10,7 @@ import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
+import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.hashmap.HashmapRunner;
 import org.fdl.operators.project.ProjectRunner;
@@ -288,6 +289,15 @@ public class Main {
         sortRunner.run(runCPU);
     }
 
+    public static void runGroupByOperator(List<InternalRow> rows, int key, boolean runCPU) {
+        GroupByRunner groupByRunner = new GroupByRunner(
+                rows,
+                key
+        );
+
+        groupByRunner.run(runCPU);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -362,6 +372,7 @@ public class Main {
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
-        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
+//        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
+        runGroupByOperator(lineitemRecords, 1, runCPU);
     }
 }

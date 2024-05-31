@@ -4,6 +4,8 @@ import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.types.StructType;
 import org.fdl.Config;
 import org.fdl.Utils;
+import org.fdl.operators.Operator;
+import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.TaskGraph;
 import uk.ac.manchester.tornado.api.TornadoExecutionPlan;
 import uk.ac.manchester.tornado.api.common.Access;
@@ -16,9 +18,10 @@ import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
+import java.util.Iterator;
 import java.util.List;
 
-public class HashJoin {
+public class HashJoin extends Operator {
 
     private final List<InternalRow> firstTable;
     private final List<InternalRow> secondTable;
@@ -27,12 +30,9 @@ public class HashJoin {
     private final int firstTableKey;
     private final int secondTableKey;
     private final int hashmapCapacity;
-
-    private final boolean runCPU;
     private long executionTime;
     private TornadoExecutionPlan executionPlan;
     private IntArray queryResults;
-
 
     public HashJoin(
             List<InternalRow> firstTable,
@@ -54,7 +54,6 @@ public class HashJoin {
         this.secondTableKey = secondTableKey;
 
         this.hashmapCapacity = hashmapCapacity;
-
         this.runCPU = runCPU;
 
         this.tornadoSetup();
@@ -147,29 +146,13 @@ public class HashJoin {
         System.out.println(this.queryResults.get(0) + " " + this.queryResults.get(1));
     }
 
-    private TornadoDevice getDevice() {
-        TornadoDevice device = null;
-        TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
-        System.out.println("runCPU: " + this.runCPU);
-        System.out.println(deviceType);
-        try {
-            device = Utils.getDevice(
-                    TornadoRuntime.getTornadoRuntime(),
-                    TornadoVMBackendType.OPENCL,
-                    deviceType
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.exit(1);
-        }
-        System.out.println("---- Device Info ----");
-        System.out.println("Device Name: " + device.getDeviceName());
-        System.out.println("Device Type: " + device.getDeviceType());
-
-        return device;
-    }
-
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    @NotNull
+    @Override
+    public Iterator<InternalRow> iterator() {
+        return null;
     }
 }

@@ -3,71 +3,38 @@ package org.fdl.operators.groupby;
 import org.apache.arrow.flatbuf.Int;
 import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.operators.Operator;
 import org.fdl.operators.filter.Filter;
+import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
 import uk.ac.manchester.tornado.api.common.Access;
+import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
-import uk.ac.manchester.tornado.api.enums.ProfilerMode;
 import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
-import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
-import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
-import javax.xml.crypto.Data;
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
-public class GroupBy implements Runnable {
+public class GroupBy extends Operator {
 
-    private final List<InternalRow> firstTable;
-    private final List<InternalRow> secondTable;
-    private final int firstKey;
-    private final int secondKey;
-    private final LongArray firstKeys = new LongArray(1);
-    private ArrayList<InternalRow> joinedTable;
-    private IntArray tornadoJoinResults;
+    private final List<InternalRow> listInput;
+    private final int key;
     private long executionTime = 0;
-    private String threadName;
     private long tornadoDataGenerationTime = 0;
-    private final boolean runCPU;
     private TornadoExecutionPlan executionPlan;
 
+    private IntArray reduceGroupByResults;
 
-    public GroupBy(List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey,
-                          boolean runCPU) {
-        this.firstTable = firstTable;
-        this.secondTable = secondTable;
-        this.firstKey = firstKey;
-        this.secondKey = secondKey;
-        this.joinedTable = new ArrayList<>();
+    public GroupBy(List<InternalRow> listInput, int key, boolean runCPU) {
+        this.listInput = listInput;
+        this.key = key;
         this.runCPU = runCPU;
-        if (!runCPU) {
-            tornadoSetup();
-        }
-    }
-
-    public static void tornadoJoin(LongArray firstKeys, LongArray secondKeys, IntArray orderKeyColumn,
-                                   LongArray suppKeyOut, IntArray orderKeyOut, IntArray joinMapping
-    ) {
-        int counter = 0;
-        for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
-            long key1 = firstKeys.get(i);
-            for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
-                if (key1 == secondKeys.get(j)) {
-                    counter++;
-//                    suppKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), key1);
-//                    orderKeyOut.set(joinMapping.get(orderKeyColumn.get(j)), orderKeyColumn.get(j));
-                }
-            }
-        }
+        this.tornadoSetup();
     }
 
     public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
@@ -123,78 +90,48 @@ public class GroupBy implements Runnable {
         }
     }
 
-    private void sequentialMapReduce() {
-        int[] groupByResults = new int[10001];
-
-        for (int i = 0; i < this.secondTable.size(); i++) {
-            groupByResults[(int)this.secondTable.get(i).getLong(this.secondKey)] += 1;
-        }
-
-        int[] mapResults = new int[this.firstTable.size()];
-        for (int i = 0; i < this.firstTable.size(); i++) {
-            mapResults[i] = groupByResults[(int)firstTable.get(i).getLong(this.firstKey)];
-        }
-
-        int finalResult = 0;
-
-        for (int i = 0; i < mapResults.length; i++) {
-            finalResult += mapResults[i];
-        }
-
-        System.out.println("Final results sequential: " + finalResult);
-    }
-
     @Override
     public void run() {
-        threadName = Thread.currentThread().getName();
         long start = System.nanoTime();
-//        this.join();
-        this.sequentialMapReduce();
+        this.executionPlan.execute();
         executionTime = System.nanoTime() - start;
     }
 
     public void tornadoSetup() {
-        IntArray firstKeys = new IntArray(this.firstTable.size());
-        IntArray secondKeys = new IntArray(this.secondTable.size());
-        IntArray orderKeyColumn = new IntArray(this.secondTable.size());
+        IntArray inputs = new IntArray(this.listInput.size());
 
         IntArray reduceGroupByResults = new IntArray(10001);
-        IntArray mapGroupByResults = new IntArray(16);
-        IntArray result = IntArray.fromElements(0);
+//        IntArray mapGroupByResults = new IntArray(16);
+//        IntArray result = IntArray.fromElements(0);
 
         long start = System.nanoTime();
-        for (int i = 0; i < firstTable.size(); i++) {
-            firstKeys.set(i, (int)firstTable.get(i).getLong(this.firstKey));
-        }
-        for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
-            orderKeyColumn.set(i, secondTable.get(i).getInt(0));
+        for (int i = 0; i < listInput.size(); i++) {
+            inputs.set(i, listInput.get(i).getInt(this.key));
         }
 
-        for (int i = 0; i < reduceGroupByResults.getSize(); i++) {
-            reduceGroupByResults.set(i, 0);
-        }
         long end = System.nanoTime();
 
-        WorkerGrid worker = new WorkerGrid1D(mapGroupByResults.getSize());
-        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
-        KernelContext context = new KernelContext();
+//        WorkerGrid worker = new WorkerGrid1D(mapGroupByResults.getSize());
+//        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
+//        KernelContext context = new KernelContext();
+
+        TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, inputs)
                 .prebuiltTask("t0",
                         "reduceGroupBy",
                         "/root/Ported-Spark/reduce.cl",
-                        new Object[] {secondKeys, reduceGroupByResults},
-                        new Access[] {Access.READ_ONLY, Access.READ_WRITE},
-                        TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1),
-                        new int[] {secondKeys.getSize()})
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults)
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
-                .task("t1", GroupBy::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-                .task("t2", GroupBy::reduceAddIntsKernelContext, context, mapGroupByResults, result)
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                        new Object[]{inputs, reduceGroupByResults},
+                        new Access[]{Access.READ_ONLY, Access.READ_WRITE},
+                        device,
+                        new int[]{inputs.getSize()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults);
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
+//                .task("t1", GroupBy::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
+//                .task("t2", GroupBy::reduceAddIntsKernelContext, context, mapGroupByResults, result)
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);
@@ -202,41 +139,18 @@ public class GroupBy implements Runnable {
         this.tornadoDataGenerationTime = (end - start);
 
         executionPlan.withWarmUp();
-        executionPlan.withGridScheduler(gridScheduler).execute();
 
-        System.out.println("Final result: " + result.get(0));
+        this.reduceGroupByResults = reduceGroupByResults;
     }
 
-    public void runTornadoJoin() {
-        long s = System.nanoTime();
-        executionPlan.execute();
-        long e = System.nanoTime();
-
-//        for (int i = 0; i < this.tornadoJoinResults.getSize(); i++) {
-//            if (tornadoJoinResults.get(i) == 1) {
-//                this.joinedTable.add(this.secondTable.get(i % this.secondTable.size()));
-//            }
-//            this.joinedTable
-
-//        }
-
-        this.executionTime = (e - s);
-    }
-
-    public void join() {
-        for (InternalRow row1 : this.firstTable) {
-            long key1 = row1.getLong(this.firstKey);
-            for (InternalRow row2 : this.secondTable) {
-                long key2 = row2.getLong(this.secondKey);
-                if (key1 == key2) {
-                    this.joinedTable.add(row2);
-                }
-            }
+    public void validate() {
+        int count = 0;
+        for (int i = 0; i < this.reduceGroupByResults.getSize(); i++) {
+            count += this.reduceGroupByResults.get(i);
         }
-    }
 
-    public List<InternalRow> getJoinedTable() {
-        return joinedTable;
+        System.out.println("Total numbers in group by: " + count);
+        System.out.println("Total number of keys: " + this.listInput.size());
     }
 
     public long getTornadoDataGenerationTime() {
@@ -247,11 +161,9 @@ public class GroupBy implements Runnable {
         return executionTime;
     }
 
-    public String getThreadName() {
-        return threadName;
-    }
-
-    public IntArray getTornadoJoinResults() {
-        return tornadoJoinResults;
+    @NotNull
+    @Override
+    public Iterator<InternalRow> iterator() {
+        return null;
     }
 }
