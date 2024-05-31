@@ -29,5 +29,6 @@ public class GroupByRunner {
         System.out.println("GroupBy total execution time: " + totalTime);
         System.out.println("GroupBy Tornado Data Generation time: " + groupBy.getTornadoDataGenerationTime());
 
+        groupBy.validate();
     }
 }
