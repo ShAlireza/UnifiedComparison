@@ -14,17 +14,22 @@ public class AggregationRunner {
         this.key = key;
     }
 
-    public void run(RunMode runMode) {
-        boolean runCPU = runMode == RunMode.MULTICORE;
+    public void run(boolean runCPU) {
+        long start = System.nanoTime();
 
         Aggregation aggregation = new Aggregation(
                 listInput,
                 key,
                 runCPU
         );
+        long totalTime = System.nanoTime() - start;
 
         aggregation.run();
 
-        System.out.println("Aggregation time: " + aggregation.getExecutionTime());
+        System.out.println("Aggregation execution time: " + aggregation.getExecutionTime());
+        System.out.println("Aggregation total execution time: " + totalTime);
+        System.out.println("Aggregation Tornado Data Generation time: " + aggregation.getTornadoDataGenerationTime());
+
+        aggregation.validate();
     }
 }

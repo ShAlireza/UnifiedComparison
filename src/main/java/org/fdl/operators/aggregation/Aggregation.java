@@ -3,6 +3,8 @@ package org.fdl.operators.aggregation;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.Config;
 import org.fdl.Utils;
+import org.fdl.operators.Operator;
+import org.jetbrains.annotations.NotNull;
 import scala.Long;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
@@ -17,9 +19,10 @@ import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
+import java.util.Iterator;
 import java.util.List;
 
-public class Aggregation {
+public class Aggregation extends Operator {
 
     private final List<InternalRow> listInput;
     private final int key;
@@ -27,6 +30,8 @@ public class Aggregation {
     private long executionTime;
     private TornadoExecutionPlan executionPlan;
     private LongArray result;
+    private long tornadoDataGenerationTime;
+    private int finalResult;
 
     public Aggregation(List<InternalRow> listInput, int key, boolean runCPU) {
         this.listInput = listInput;
@@ -43,6 +48,8 @@ public class Aggregation {
     }
 
     private void tornadoSetup() {
+        long start = System.nanoTime();
+
         LongArray input = new LongArray(this.listInput.size());
 
         TornadoDevice device = getDevice();
@@ -68,6 +75,8 @@ public class Aggregation {
             System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
             result = new LongArray(input.getSize() / localGroupSizeX);
 
+            this.tornadoDataGenerationTime = System.nanoTime() - start;
+
             WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
             workerGrid.setLocalWork(localGroupSizeX, 1, 1);
 
@@ -84,6 +93,8 @@ public class Aggregation {
 
         } else {
             result = new LongArray(1);
+            this.tornadoDataGenerationTime = System.nanoTime() - start;
+
 
             taskGraph = taskGraph
                 .task("t0", Aggregation::sum, input, result);
@@ -106,55 +117,41 @@ public class Aggregation {
     }
 
     public void run() {
+        this.finalResult = 0;
+
         long start = System.nanoTime();
         executionPlan.execute();
-        executionTime = System.nanoTime() - start;
-
-        long total = 0;
         for (int i = 0; i < result.getSize(); i++) {
-            total += result.get(i);
+            this.finalResult += result.get(i);
         }
-
-        System.out.println("Result: " + total);
-        this.validate(total);
+        executionTime = System.nanoTime() - start;
     }
 
-    private void validate(long generatedResult) {
+    public void validate() {
         long tempResult = 0;
-        for (int i = 0; i < this.listInput.size(); i++) {
-           tempResult += this.listInput.get(i).getInt(0);
+
+        for (InternalRow internalRow : this.listInput) {
+            tempResult += internalRow.getInt(this.key);
         }
 
-        if (tempResult == generatedResult) {
-            System.out.println(generatedResult + " == " + tempResult);
+        if (tempResult == this.finalResult) {
+            System.out.println(this.finalResult + " == " + tempResult);
         } else {
-            System.out.println(generatedResult + " != " + tempResult);
+            System.out.println(this.finalResult + " != " + tempResult);
         }
-    }
-
-    private TornadoDevice getDevice() {
-        TornadoDevice device = null;
-        TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
-        System.out.println("runCPU: " + this.runCPU);
-        System.out.println(deviceType);
-        try {
-            device = Utils.getDevice(
-                    TornadoRuntime.getTornadoRuntime(),
-                    TornadoVMBackendType.OPENCL,
-                    deviceType
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.exit(1);
-        }
-        System.out.println("---- Device Info ----");
-        System.out.println("Device Name: " + device.getDeviceName());
-        System.out.println("Device Type: " + device.getDeviceType());
-
-        return device;
     }
 
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    public long getTornadoDataGenerationTime() {
+        return tornadoDataGenerationTime;
+    }
+
+    @NotNull
+    @Override
+    public Iterator<InternalRow> iterator() {
+        return null;
     }
 }

@@ -298,6 +298,15 @@ public class Main {
         groupByRunner.run(runCPU);
     }
 
+    public static void runAggregationOperator(List<InternalRow> rows, int key, boolean runCPU) {
+        AggregationRunner aggregationRunner = new AggregationRunner(
+                rows,
+                key
+        );
+
+        aggregationRunner.run(runCPU);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -373,6 +382,8 @@ public class Main {
 //        runFilterOperator(lineitemRecords, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
-        runGroupByOperator(lineitemRecords, 1, runCPU);
+//        runGroupByOperator(lineitemRecords, 1, runCPU);
+        runAggregationOperator(lineitemRecords, 1, runCPU);
+
     }
 }
