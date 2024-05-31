@@ -40,7 +40,7 @@ public class SortRunner {
 
         System.out.println("Checking result correctness!");
         for (int i = 0; i < result.size(); i++) {
-            resultKeysColumn[i] = result.get(i).getLong(1);
+            resultKeysColumn[i] = result.get(i).getInt(1);
         }
         System.out.println("First key: " + resultKeysColumn[0]);
         System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
