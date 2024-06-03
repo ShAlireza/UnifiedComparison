@@ -409,6 +409,7 @@ public class Main {
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
 
 //        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
+        System.out.println("runCPU before calling sort merge join: " +  runCPU);
         runSortMergeJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
     }
 }
