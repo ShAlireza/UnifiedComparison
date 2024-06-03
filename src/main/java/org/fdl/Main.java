@@ -9,6 +9,7 @@ import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.groupby.GroupByRunner;
+import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
@@ -330,6 +331,21 @@ public class Main {
         sortMergeJoinRunner.run(runCPU);
     }
 
+    public static void runHashJoinOperator(List<InternalRow> firstTable, List<InternalRow> secondTable,
+                                           StructType firstTableSchema, StructType secondTableSchema,
+                                           int firstTableKey, int secondTableKey, int hashmapCapacity, boolean runCPU) {
+        HashJoinRunner hashJoinRunner = new HashJoinRunner(
+                firstTable,
+                secondTable,
+                firstTableSchema,
+                secondTableSchema,
+                firstTableKey,
+                secondTableKey,
+                hashmapCapacity
+        );
+
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -342,15 +358,6 @@ public class Main {
         StructType supplierSchema = readSchema("supplier").getProjectedSchema();
 //        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
 
-//        SortRunner sortRunner = new SortRunner(lineitemUnsafeRows, schema);
-//        SortMergeJoinRunner sortMergeJoinRunner = new SortMergeJoinRunner(
-//                supplierUnsafeRows, lineitemUnsafeRows, 0, 1
-//        );
-
-//        AggregationRunner aggregationRunner = new AggregationRunner(
-//                lineitemRecords,
-//                0
-//        );
 
 //        HashmapRunner hashmapRunner = new HashmapRunner(
 //                supplierRecords,
@@ -359,47 +366,7 @@ public class Main {
 //                0
 //        );
 
-//        HashJoinRunner hashJoinRunner = new HashJoinRunner(
-//                supplierRecords,
-//                lineitemRecords,
-//                supplierSchema,
-//                lineitemSchema,
-//                0,
-//                1,
-//                100000
-//        );
-//        long start = System.nanoTime();
-//        byte[] tableInBytes = Utils.mergeByteArrays(Utils.rowsToByteArray(lineitemRecords, schema));
-//        long byteGenTime = System.nanoTime() - start;
-//        int rowSize = Utils.getRowSize(lineitemRecords.get(0), schema);
 
-
-//        ProjectRunner projectRunner = new ProjectRunner(
-//                lineitemRecords,
-//                tableInBytes,
-//                rowSize,
-//                4,
-//                8
-//                );
-//        System.out.println("Total Byte Generation Time: " + byteGenTime);
-//        System.out.println("Row Size: " + rowSize);
-//        System.out.println("Table Size in Bytes: " + tableInBytes.length);
-
-        if (runCPU) {
-//            projectRunner.run(RunMode.MULTICORE);
-//            sortRunner.run(RunMode.MULTICORE);
-//            sortMergeJoinRunner.run(RunMode.MULTICORE);
-//            aggregationRunner.run(RunMode.MULTICORE);
-//            hashmapRunner.run(RunMode.MULTICORE);
-//            hashJoinRunner.run(RunMode.MULTICORE);
-        } else {
-//            projectRunner.run(RunMode.DEVICE);
-//            sortRunner.run(RunMode.DEVICE);
-//            sortMergeJoinRunner.run(RunMode.DEVICE);
-//            aggregationRunner.run(RunMode.DEVICE);
-//            hashmapRunner.run(RunMode.DEVICE);
-//            hashJoinRunner.run(RunMode.DEVICE);
-        }
 
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
@@ -409,8 +376,9 @@ public class Main {
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
 
 //        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
-        System.out.println("runCPU before calling sort merge join: " +  runCPU);
-//        runSortMergeJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
-        runSortMergeJoinOperator(supplierRecords, lineitemRecords, 0, 1, runCPU);
+//        runSortMergeJoinOperator(supplierRecords, lineitemRecords, 0, 1, runCPU);
+        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
+                1, 100000, runCPU);
+
     }
 }

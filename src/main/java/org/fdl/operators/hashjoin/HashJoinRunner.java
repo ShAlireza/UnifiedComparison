@@ -36,9 +36,7 @@ public class HashJoinRunner {
         this.hashmapCapacity = hashmapCapacity;
     }
 
-    public void run(RunMode runMode) {
-        boolean runCPU = runMode == RunMode.MULTICORE;
-
+    public void run(boolean runCPU) {
         HashJoin hashJoin = new HashJoin(
                 this.firstTable,
                 this.secondTable,
@@ -51,6 +49,7 @@ public class HashJoinRunner {
         );
 
         hashJoin.run();
+
         System.out.println("HashJoin time: " + hashJoin.getExecutionTime());
     }
 }
