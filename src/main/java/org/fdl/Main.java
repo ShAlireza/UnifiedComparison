@@ -344,6 +344,7 @@ public class Main {
                 hashmapCapacity
         );
 
+        hashJoinRunner.run(runCPU);
     }
 
     public static void main(String[] args) throws Exception {
