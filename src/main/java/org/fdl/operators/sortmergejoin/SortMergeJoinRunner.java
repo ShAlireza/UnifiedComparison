@@ -22,9 +22,7 @@ public class SortMergeJoinRunner {
         this.secondKey = secondKey;
     }
 
-    public void run(RunMode runMode) {
-        boolean runCPU = runMode == RunMode.MULTICORE;
-
+    public void run(boolean runCPU) {
         SortMergeJoin sortMergeJoin = new SortMergeJoin(
                 this.firstTable,
                 this.secondTable,

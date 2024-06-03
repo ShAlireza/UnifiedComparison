@@ -4,21 +4,18 @@ import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
-import org.fdl.operators.RunMode;
 import org.fdl.operators.aggregation.AggregationRunner;
-import org.fdl.operators.filter.Filter;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.groupby.GroupByRunner;
-import org.fdl.operators.hashjoin.HashJoinRunner;
-import org.fdl.operators.hashmap.HashmapRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
+import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.partitioner.Partitioner;
 
 
@@ -321,6 +318,18 @@ public class Main {
 
     }
 
+    public static void runSortMergeJoinOperator(List<InternalRow> firstTable, List<InternalRow> secondTable,
+                                                int firstKey, int secondKey, boolean runCPU) {
+        SortMergeJoinRunner sortMergeJoinRunner = new SortMergeJoinRunner(
+                firstTable,
+                secondTable,
+                firstKey,
+                secondKey
+        );
+
+        sortMergeJoinRunner.run(runCPU);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -399,6 +408,7 @@ public class Main {
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
 
-        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
+//        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
+        runSortMergeJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
     }
 }

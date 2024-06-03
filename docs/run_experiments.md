@@ -29,8 +29,12 @@ runAggregationOperator();
 
 ## NestedLoop Join
 
+runNestedLoopJoinOperator();
+
 
 ## Sort-Merge Join
+
+runSortMergeJoinOperator();
 
 
 ## Hash Join

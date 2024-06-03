@@ -5,8 +5,10 @@ import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.catalyst.expressions.UnsafeRow;
 import org.fdl.Config;
 import org.fdl.Utils;
+import org.fdl.operators.Operator;
 import org.fdl.operators.sort.Sort;
 import org.fdl.operators.sort.UnsafeExternalRowSorter;
+import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
@@ -19,7 +21,7 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.*;
 
-public class SortMergeJoin {
+public class SortMergeJoin extends Operator {
     private final List<InternalRow> firstTable;
     private final List<InternalRow> secondTable;
     private final int firstKey;
@@ -32,6 +34,9 @@ public class SortMergeJoin {
     private IntArray results;
     private long setupTime;
 
+    private final Sort firstTableSorter;
+    private final Sort secondTableSorter;
+
     public SortMergeJoin(
             List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey, boolean runCPU
     ) {
@@ -42,6 +47,10 @@ public class SortMergeJoin {
         this.secondKey = secondKey;
 
         this.runCPU = runCPU;
+
+        this.firstTableSorter = new Sort(this.firstTable, null, this.runCPU);
+        this.secondTableSorter = new Sort(this.secondTable, null, this.runCPU);
+
 
         long start = System.nanoTime();
         this.tornadoSetup();
@@ -83,8 +92,7 @@ public class SortMergeJoin {
 
                 if (midKey < key) {
                     left = mid + 1;
-                }
-                else {
+                } else {
                     right = mid - 1;
                 }
             }
@@ -93,8 +101,6 @@ public class SortMergeJoin {
     }
 
     public void tornadoSetup() {
-        Sort firstTableSorter = new Sort(this.firstTable, null, this.runCPU);
-        Sort secondTableSorter = new Sort(this.secondTable, null, this.runCPU);
 
         firstTableSorter.run();
         secondTableSorter.run();
@@ -102,22 +108,13 @@ public class SortMergeJoin {
         this.firstTableSorted = firstTableSorter.getMaterializedResult();
         this.secondTableSorted = secondTableSorter.getMaterializedResult();
 
-        TornadoDevice device = null;
-        TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
-        try {
-            device = Utils.getDevice(
-                    TornadoRuntime.getTornadoRuntime(),
-                    TornadoVMBackendType.OPENCL,
-                    deviceType
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        TornadoDevice device = this.getDevice();
+
         KernelContext context = new KernelContext();
         IntArray firstKeys = new IntArray(this.firstTable.size());
 
         for (int i = 0; i < this.firstTable.size(); i++) {
-            firstKeys.set(i, (int)this.firstTable.get(i).getLong(this.firstKey));
+            firstKeys.set(i, (int) this.firstTable.get(i).getLong(this.firstKey));
         }
 
         int localGroupDataSize = 40 * 1024 / 4;
@@ -136,7 +133,7 @@ public class SortMergeJoin {
         IntArray secondKeys = new IntArray(size);
 
         for (int i = 0; i < this.secondTable.size(); i++) {
-            secondKeys.set(i, (int)this.secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, (int) this.secondTable.get(i).getLong(this.secondKey));
         }
 
         for (int i = secondTable.size(); i < size; i++) {
@@ -157,23 +154,14 @@ public class SortMergeJoin {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstKeys, secondKeys, firstTableSize, secondTableSize)
-//                .task("t0",
-//                        SortMergeJoin::sortMergeJoin,
-//                        context,
-//                        firstKeys,
-//                        firstKeys.getSize(),
-//                        secondKeys,
-//                        secondKeys.getSize(),
-//                        sumAndCount
-//                )
                 .prebuiltTask("t0",
                         "sortMergeJoin",
                         Config.getInstance().getKernelsDir() + "/sortMergeJoin.cl",
                         new Object[]{firstKeys, firstTableSize, secondKeys, secondTableSize, sumAndCount},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{(int)workerGrid.getGlobalWork()[0]}
-                        )
+                        new int[]{(int) workerGrid.getGlobalWork()[0]}
+                )
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, sumAndCount);
 
         executionPlan = new TornadoExecutionPlan(
@@ -182,8 +170,6 @@ public class SortMergeJoin {
 
         executionPlan.withWarmUp();
         results = sumAndCount;
-        System.out.println("First table sort kernel time: " + firstTableSorter.getTotalKernelTime());
-        System.out.println("Second table sort kernel time: " + secondTableSorter.getTotalKernelTime());
     }
 
     public void run() {
@@ -192,10 +178,17 @@ public class SortMergeJoin {
         executionTime = System.nanoTime() - start;
 
         System.out.println("Sum: " + results.get(0) + "    Count: " + results.get(1));
+        System.out.println("First table sort kernel time: " + firstTableSorter.getTotalKernelTime());
+        System.out.println("Second table sort kernel time: " + secondTableSorter.getTotalKernelTime());
     }
 
     public long getExecutionTime() {
         return executionTime;
     }
 
+    @NotNull
+    @Override
+    public Iterator<InternalRow> iterator() {
+        return null;
+    }
 }
