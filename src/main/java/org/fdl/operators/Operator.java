@@ -20,8 +20,8 @@ public abstract class Operator implements Iterable<InternalRow>, Runnable {
 
         TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
 
-//        System.out.println("runCPU: " + this.runCPU);
-//        System.out.println(deviceType);
+        System.out.println("runCPU: " + this.runCPU);
+        System.out.println(deviceType);
 
         try {
             device = Utils.getDevice(
