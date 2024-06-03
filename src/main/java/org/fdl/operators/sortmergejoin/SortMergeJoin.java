@@ -113,7 +113,7 @@ public class SortMergeJoin extends Operator {
         IntArray firstKeys = new IntArray(this.firstTable.size());
 
         for (int i = 0; i < this.firstTable.size(); i++) {
-            firstKeys.set(i, (int) this.firstTable.get(i).getLong(this.firstKey));
+            firstKeys.set(i, this.firstTable.get(i).getInt(this.firstKey));
         }
 
         int localGroupDataSize = 40 * 1024 / 4;
