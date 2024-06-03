@@ -27,7 +27,6 @@ public class SortMergeJoin extends Operator {
     private final int firstKey;
     private final int secondKey;
     private long executionTime;
-    private final boolean runCPU;
     private TornadoExecutionPlan executionPlan;
     private List<InternalRow> firstTableSorted;
     private List<InternalRow> secondTableSorted;

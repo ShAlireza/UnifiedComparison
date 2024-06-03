@@ -26,7 +26,6 @@ public class NestedLoopJoin extends Operator {
     private ArrayList<InternalRow> joinedTable;
     private long executionTime = 0;
     private long tornadoDataGenerationTime = 0;
-    private final boolean runCPU;
     private IntArray result;
     private TornadoExecutionPlan executionPlan;
 
