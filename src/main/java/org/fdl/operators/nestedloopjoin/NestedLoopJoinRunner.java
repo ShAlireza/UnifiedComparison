@@ -13,7 +13,6 @@ import java.util.List;
 public class NestedLoopJoinRunner {
     private final List<InternalRow> firstTable;
     private final List<InternalRow> secondTable;
-    private final CSVFileFormat[] csvFileFormats;
     private final int firstKey;
     private final int secondKey;
 
@@ -23,41 +22,13 @@ public class NestedLoopJoinRunner {
             int firstKey,
             int secondKey
     ) {
-        this(firstTable, secondTable, null, firstKey, secondKey);
-    }
-
-    public NestedLoopJoinRunner(
-            List<InternalRow> firstTable,
-            CSVFileFormat[] csvFileFormats,
-            int firstKey,
-            int secondKey
-    ) {
-        this(firstTable, null, csvFileFormats, firstKey, secondKey);
-    }
-
-    public NestedLoopJoinRunner(
-            List<InternalRow> firstTable,
-            List<InternalRow> secondTable,
-            CSVFileFormat[] csvFileFormats,
-            int firstKey,
-            int secondKey
-    ) {
         this.firstTable = firstTable;
         this.secondTable = secondTable;
-        this.csvFileFormats = csvFileFormats;
         this.firstKey = firstKey;
         this.secondKey = secondKey;
     }
 
-    public void run(RunMode runMode) {
-        switch (runMode) {
-            case MULTICORE -> runJoin(true);
-            case DEVICE -> runJoin(false);
-            default -> System.out.println("Default!");
-        }
-    }
-
-    public void runJoin(boolean runCPU) {
+    public void run(boolean runCPU) {
         NestedLoopJoin joiner = new NestedLoopJoin(
                 firstTable,
                 secondTable,
@@ -72,9 +43,7 @@ public class NestedLoopJoinRunner {
 
 
         System.out.println("Total Join time: " + joinTime);
-        if (!runCPU) {
-            System.out.println("Total TornadoVM Data Generation time: " + joiner.getTornadoDataGenerationTime());
-            System.out.println("Total TornadoVM execution time: " + joiner.getExecutionTime());
-        }
+        System.out.println("Total TornadoVM execution time: " + joiner.getExecutionTime());
+        System.out.println("Total TornadoVM Data Generation time: " + joiner.getTornadoDataGenerationTime());
     }
 }

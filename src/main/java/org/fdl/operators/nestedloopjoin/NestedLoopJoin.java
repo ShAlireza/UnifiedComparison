@@ -1,6 +1,8 @@
 package org.fdl.operators.nestedloopjoin;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.operators.Operator;
+import org.jetbrains.annotations.NotNull;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
@@ -12,9 +14,10 @@ import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
-public class NestedLoopJoin {
+public class NestedLoopJoin extends Operator {
 
     private final List<InternalRow> firstTable;
     private final List<InternalRow> secondTable;
@@ -50,52 +53,6 @@ public class NestedLoopJoin {
         }
     }
 
-    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
-        int globalIdx = context.globalIdx;
-        int localIdx = context.localIdx;
-
-        int[] localResults = context.allocateIntLocalArray(1000);
-        for (int i = 0; i < 1000; i++) {
-            localResults[i] = 0;
-        }
-
-        context.localBarrier();
-        localResults[secondKeys.get(globalIdx)] = localResults[secondKeys.get(globalIdx)] + 1;
-
-        context.globalBarrier();
-        if (localIdx == 0) {
-            for (int i = 0; i < 1000; i++) {
-                results.set(i, results.get(i) + localResults[i]);
-            }
-        }
-    }
-
-    public static void mapGroupBy(IntArray firstKeys, IntArray reduceResults, IntArray mapResults) {
-        for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
-            int key = firstKeys.get(i);
-            int value = reduceResults.get(key);
-
-            mapResults.set(i, value);
-        }
-    }
-
-    public static void reduceAddIntsKernelContext(KernelContext context, IntArray a, IntArray b) {
-        int localIdx = context.localIdx;
-        int localGroupSize = context.localGroupSizeX;
-        int groupID = context.groupIdx; // Expose Group ID
-        int id = localGroupSize * groupID + localIdx;
-
-        for (int stride = (localGroupSize / 2); stride > 0; stride /= 2) {
-            context.localBarrier();
-            if (localIdx < stride) {
-                a.set(id, a.get(id) + a.get(id + stride));
-            }
-        }
-        if (localIdx == 0) {
-            b.set(groupID, a.get(localIdx));
-        }
-    }
-
     public void tornadoSetup() {
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
@@ -112,10 +69,7 @@ public class NestedLoopJoin {
 
         long end = System.nanoTime();
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
-        if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
-        }
+        TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
@@ -135,7 +89,6 @@ public class NestedLoopJoin {
         this.tornadoDataGenerationTime = (end - start);
 
         executionPlan.withWarmUp();
-        executionPlan.execute();
 
         this.result = result;
     }
@@ -148,6 +101,7 @@ public class NestedLoopJoin {
         System.out.println("Final result: " + result.get(0));
         this.executionTime = (e - s);
     }
+
 
     public void join() {
         for (InternalRow row1 : this.firstTable) {
@@ -167,5 +121,11 @@ public class NestedLoopJoin {
 
     public long getExecutionTime() {
         return executionTime;
+    }
+
+    @NotNull
+    @Override
+    public Iterator<InternalRow> iterator() {
+        return null;
     }
 }

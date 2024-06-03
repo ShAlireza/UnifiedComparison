@@ -13,6 +13,7 @@ import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
 import org.fdl.operators.hashmap.HashmapRunner;
+import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
 import org.fdl.operators.scan.csv.CSVFileFormat;
@@ -307,6 +308,19 @@ public class Main {
         aggregationRunner.run(runCPU);
     }
 
+    public static void runNestedLoopJoinOperator(List<InternalRow> firstTable, List<InternalRow> secondTable,
+                                                 int firstKey, int secondKey, boolean runCPU) {
+        NestedLoopJoinRunner nestedLoopJoinRunner = new NestedLoopJoinRunner(
+                firstTable,
+                secondTable,
+                firstKey,
+                secondKey
+        );
+
+        nestedLoopJoinRunner.run(runCPU);
+
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -383,7 +397,8 @@ public class Main {
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
-        runAggregationOperator(lineitemRecords, 1, runCPU);
+//        runAggregationOperator(lineitemRecords, 1, runCPU);
 
+        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
     }
 }
