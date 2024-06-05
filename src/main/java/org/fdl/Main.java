@@ -386,7 +386,7 @@ public class Main {
                 "driver_version",
                 "pstate",
                 "pcie.link.gen.max",
-                "pci.link.gen.current",
+                "pcie.link.gen.current",
                 "temperature.gpu",
                 "utilization.gpu",
                 "utilization.memory",
@@ -394,7 +394,7 @@ public class Main {
                 "memory.free",
                 "memory.used"
         }, 100);
-        
+
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
