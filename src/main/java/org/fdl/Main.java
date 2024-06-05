@@ -367,7 +367,7 @@ public class Main {
  */
 
 //        runScanOperator(lineitemRecords, runCPU);
-//        runFilterOperator(lineitemRecords, runCPU);
+        runFilterOperator(lineitemRecords, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
@@ -376,8 +376,8 @@ public class Main {
 //        runSortMergeJoinOperator(supplierRecords, lineitemRecords, 0, 1, runCPU);
 
 
-        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
-                1, 100000, runCPU);
+//        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
+//                1, 100000, runCPU);
 
         ProcessHandle currentProcess = ProcessHandle.current();
 
