@@ -393,7 +393,8 @@ public class Main {
                 "utilization.memory",
                 "memory.total",
                 "memory.free",
-                "memory.used"
+                "memory.used",
+                "power.draw"
         }, 100);
 
         boolean runCPU = Boolean.parseBoolean(args[0]);
