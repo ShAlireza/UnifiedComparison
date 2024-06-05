@@ -349,12 +349,52 @@ public class Main {
         hashJoinRunner.run(runCPU);
     }
 
-    public static void main(String[] args) throws Exception {
-        Process p = Runtime.getRuntime().exec(new String[]{
-                "bash",
-                "-c",
-                "nvidia-smi --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used --format=csv -lms 100 -f gpu.metrics"});
 
+    public static Process runNvidiaSMI(String[] metrics, int interval) {
+        Process p = null;
+        try {
+            StringBuilder command = new StringBuilder("nvidia-smi --query-gpu=");
+            for (String metric : metrics) {
+                command.append(metric).append(",");
+            }
+            command.append(" --format=csv");
+            command.append(" -lms ");
+            command.append(interval);
+            command.append(" -f gpu.metrics");
+            System.out.println("SMI Command: " + command.toString());
+            p = Runtime.getRuntime().exec(new String[]{
+                    "bash",
+                    "-c",
+                    command.toString()});
+        } catch (IOException e) {
+            System.out.println("NvidiaSMI execution failed: " + e.getMessage());
+        }
+
+        return p;
+    }
+
+    public static void endNvidiaSMI(Process p) {
+        if (p != null)
+            p.destroy();
+    }
+
+    public static void main(String[] args) throws Exception {
+        Process p = runNvidiaSMI(new String[]{
+                "timestamp",
+                "name",
+                "pci.bus_id",
+                "driver_version",
+                "pstate",
+                "pcie.link.gen.max",
+                "pci.link.gen.current",
+                "temperature.gpu",
+                "utilization.gpu",
+                "utilization.memory",
+                "memory.total",
+                "memory.free",
+                "memory.used"
+        }, 100);
+        
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
@@ -386,7 +426,6 @@ public class Main {
         // Get the PID of the current process
         long pid = currentProcess.pid();
 
-        p.destroy();
-
+        endNvidiaSMI(p);
     }
 }
