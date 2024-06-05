@@ -427,7 +427,7 @@ public class Main {
         // Get the PID of the current process
         long pid = currentProcess.pid();
 
-        p.waitFor(5, TimeUnit.SECONDS);
+//        p.waitFor(6, TimeUnit.SECONDS);
         endNvidiaSMI(p);
     }
 }
