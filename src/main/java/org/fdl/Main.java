@@ -350,8 +350,10 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        Process p = Runtime.getRuntime().exec(new String[]{"bash","-c","dcgmi stats -g 0 --enable"});
-        p.waitFor();
+        Process p = Runtime.getRuntime().exec(new String[]{
+                "bash",
+                "-c",
+                "nvidia-smi --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used --format=csv -lms 100 -f gpu.metrics"});
 
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
@@ -384,22 +386,7 @@ public class Main {
         // Get the PID of the current process
         long pid = currentProcess.pid();
 
-        p = Runtime.getRuntime().exec(new String[]{"bash","-c","dcgmi stats --pid " + pid + " -v"});
+        p.destroy();
 
-        try {
-
-            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                System.out.println(line);
-            }
-
-            // Wait for the process to complete
-            int exitCode = p.waitFor();
-            System.out.println("Exit code: " + exitCode);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 }
