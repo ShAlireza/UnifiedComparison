@@ -9,7 +9,7 @@ import uk.ac.manchester.tornado.api.runtime.TornadoRuntime;
 
 public abstract class Operator implements Iterable<InternalRow>, Runnable {
     protected boolean runCPU;
-//    public String metrics; // TODO: create a new class for holding all metrics.
+//    public OperatorMetrics metrics; // TODO: create a new class for holding all metrics.
 //    public String results; // TODO: create a new class  for holding output results;
     abstract public void run();
 

@@ -20,8 +20,10 @@ import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.partitioner.Partitioner;
 
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -348,26 +350,21 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        Process p = Runtime.getRuntime().exec(new String[]{"bash","-c","dcgmi stats -g 0 --enable"});
+        p.waitFor();
+
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String tableName = args[1];
 
         ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
         StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
-//        List<UnsafeRow> lineitemUnsafeRows = Utils.toUnsafeRows(lineitemRecords, lineitemSchema);
 
         ArrayList<InternalRow> supplierRecords = materializeData("supplier");
         StructType supplierSchema = readSchema("supplier").getProjectedSchema();
-//        List<UnsafeRow> supplierUnsafeRows = Utils.toUnsafeRows(supplierRecords, supplierSchema);
 
-
-//        HashmapRunner hashmapRunner = new HashmapRunner(
-//                supplierRecords,
-//                supplierSchema,
-//                100000,
-//                0
-//        );
-
-
+/*
+    Run different operator examples for lineitem and supplier tables.
+ */
 
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
@@ -375,11 +372,34 @@ public class Main {
 //        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
-
 //        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
 //        runSortMergeJoinOperator(supplierRecords, lineitemRecords, 0, 1, runCPU);
+
+
         runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
                 1, 100000, runCPU);
 
+        ProcessHandle currentProcess = ProcessHandle.current();
+
+        // Get the PID of the current process
+        long pid = currentProcess.pid();
+
+        p = Runtime.getRuntime().exec(new String[]{"bash","-c","dcgmi stats --pid " + pid + " -v"});
+
+        try {
+
+            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
+            }
+
+            // Wait for the process to complete
+            int exitCode = p.waitFor();
+            System.out.println("Exit code: " + exitCode);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
