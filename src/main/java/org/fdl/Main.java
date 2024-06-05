@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 //
 public class Main {
@@ -426,6 +427,7 @@ public class Main {
         // Get the PID of the current process
         long pid = currentProcess.pid();
 
+        p.waitFor(5, TimeUnit.SECONDS);
         endNvidiaSMI(p);
     }
 }
