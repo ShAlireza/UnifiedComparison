@@ -125,15 +125,14 @@ public class Utils {
             TornadoDeviceType deviceType
     ) throws Exception {
         TornadoBackend backend = Utils.getBackend(runtime, backendType);
-        int devices = backend.getDeviceCount();
+        List<TornadoDevice> devices = backend.getAllDevices();
 
-        for (int i = 0; i < devices; i++) {
-            TornadoDevice device = backend.getDevice(i);
+        for (TornadoDevice device :
+                devices) {
             if (device.getDeviceType() == deviceType) {
                 return device;
             }
         }
-
         throw new Exception("Device with type " + deviceType + " not found!");
     }
 
