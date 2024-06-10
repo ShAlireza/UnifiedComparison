@@ -1,3 +1,8 @@
+# Loading Data
+
+
+# Running Operators
+
 ## Scan
 
 runScanOperator();
@@ -39,5 +44,4 @@ runSortMergeJoinOperator();
 
 ## Hash Join
 
-
-
+runHashJoinOperator();

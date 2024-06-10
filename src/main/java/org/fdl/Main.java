@@ -32,29 +32,6 @@ import java.util.concurrent.TimeUnit;
 
 //
 public class Main {
-
-    public static void partitionData(String fileName, int partitionsCount) {
-        Partitioner partitioner = new Partitioner(fileName, "data/partitioned/lineitem/", partitionsCount, true);
-        partitioner.run();
-    }
-
-    public static void deletePartitions(String dirPathString, String endsWith) {
-        Path dirPath = Paths.get(dirPathString);
-        try {
-            Files.walk(dirPath)
-                    .filter(path -> path.toString().endsWith(endsWith))
-                    .forEach(path -> {
-                        try {
-                            Files.delete(path);
-                        } catch (IOException e) {
-                            System.out.println(e.getMessage());
-                        }
-                    });
-        } catch (IOException e) {
-            System.out.println(e.getMessage());
-        }
-    }
-
     public static void printInternalRows(InternalRow[] internalRows) {
         for (InternalRow row : internalRows) {
             System.out.println(row);
@@ -74,71 +51,6 @@ public class Main {
             System.out.println(row.toSeq(schema).toList());
         }
     }
-
-//    public static void runFilter(boolean runCPU, boolean useRaw, ArrayList<InternalRow> records) {
-//        Float filterValue = 104700.0f;
-//        FilterExpression<Float> filterExpression = new GreaterFilter<>(
-//                0, filterValue, DataTypes.DoubleType
-//        );
-//
-//
-//        Filter<Float> filter = new Filter<>(
-//                records,
-//                filterExpression,
-//                runCPU
-//        );
-//        java.util.Iterator<InternalRow> filterResults = filter.iterator();
-//
-//        long startTornado = System.nanoTime();
-//        int counter = 0;
-//        long x = System.nanoTime();
-//        try {
-//            if (useRaw) {
-////                System.out.println("Raw filtering");
-//                filter.rawFilter();
-//                counter = filter.getResultCount();
-//            } else {
-//                while (filterResults.hasNext()) {
-//                    filterResults.next();
-//                    counter += 1;
-//                }
-//            }
-//        } catch (NoSuchElementException e) {
-//            System.out.println();
-//        }
-//
-//        long y = System.nanoTime();
-//        long endTornado = System.nanoTime();
-//        if (!runCPU) {
-//            filter.printTornadoDataGenerationTime();
-//        }
-//        filter.printExecutionTime();
-//        System.out.println("Filter result extraction time: " + (y - x));
-//        System.out.println("Filter Total Time: " + (endTornado - startTornado));
-//        System.out.println("Filter Result: ");
-//        System.out.println(counter);
-//    }
-
-//    public static void runFilterMT(CSVFileFormat[] csvFileFormats) {
-//        Float filterValue = 104700.0f;
-//        FilterExpression<Float> filterExpression = new GreaterFilter<>(
-//                0, filterValue, DataTypes.DoubleType
-//        );
-
-//        FilterRunner<Float> filterRunner = new FilterRunner<>(
-//                csvFileFormats,
-//                filterExpression
-//        );
-//        Filter<Float>[] filters = filterRunner.run();
-
-//        int mtCount = 0;
-//        for (Filter<Float> f : filters) {
-//            mtCount += f.getResultCount();
-//        }
-
-//        System.out.println("Result MultiThread: ");
-//        System.out.println(mtCount);
-//    }
 
     public static Schema readSchema(String tableName) {
         return new Schema("configs/" + tableName + "Config.yaml");
@@ -177,57 +89,6 @@ public class Main {
         System.out.println("Data Materialization Time: " + (endMaterialization - startMaterialization));
 
         return file.getMaterializedData();
-    }
-
-    public static scala.collection.Iterator<InternalRow> readData(String tableName) {
-        Schema lineitemSchema = readSchema(tableName);
-        StructType outputSchema = lineitemSchema.getOutputSchema();
-
-        StructType inputSchema = lineitemSchema.getInputSchema();
-        StructType requiredSchema = lineitemSchema.getProjectedSchema();
-
-        SparkPath path = SparkPath.fromPathString("data/" + tableName + ".tbl");
-        PartitionedFile partitionedFile = new PartitionedFile(
-                null,
-                path,
-                0L,
-                new File(path.toString()).length(),
-                null,
-                0L,
-                0L,
-                null
-        );
-
-
-        CSVFileFormat file = new CSVFileFormat(
-                partitionedFile,
-                inputSchema,
-                requiredSchema
-        );
-
-        return file.buildReader();
-    }
-
-    public static CSVFileFormat[] materializeDataMT(String tableName) {
-        long startMaterializationMT = System.nanoTime();
-        Schema lineitemSchema = readSchema(tableName);
-        StructType outputSchema = lineitemSchema.getOutputSchema();
-
-        StructType inputSchema = lineitemSchema.getInputSchema();
-        StructType requiredSchema = lineitemSchema.getProjectedSchema();
-
-        ScanRunner scanPartitions = new ScanRunner(
-                "data/partitioned/" + tableName,
-                inputSchema,
-                requiredSchema
-        );
-
-        CSVFileFormat[] csvFileFormats = scanPartitions.readCSVPartitions();
-        long endMaterializationMT = System.nanoTime();
-
-        System.out.println("Data Materialization Time MultiThread: " + (endMaterializationMT - startMaterializationMT));
-
-        return csvFileFormats;
     }
 
     public static void scanFilter(String tableName) {
