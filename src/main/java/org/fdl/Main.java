@@ -295,7 +295,7 @@ public class Main {
                     "memory.free",
                     "memory.used",
                     "power.draw"
-            }, 10);
+            }, 1);
         }
         switch (operatorName) {
             case "scan": {
