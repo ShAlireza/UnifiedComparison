@@ -241,6 +241,19 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        boolean runCPU = Boolean.parseBoolean(args[0]);
+        String tableName = args[1];
+
+        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
+        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
+
+        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
+
+/*
+    Run different operator examples for lineitem and supplier tables.
+ */
+
         Process p = runNvidiaSMI(new String[]{
                 "timestamp",
                 "name",
@@ -257,19 +270,6 @@ public class Main {
                 "memory.used",
                 "power.draw"
         }, 100);
-
-        boolean runCPU = Boolean.parseBoolean(args[0]);
-        String tableName = args[1];
-
-        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
-        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
-
-        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
-
-/*
-    Run different operator examples for lineitem and supplier tables.
- */
 
 //        runScanOperator(lineitemRecords, runCPU);
         runFilterOperator(lineitemRecords, runCPU);
