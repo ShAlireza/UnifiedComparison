@@ -100,7 +100,7 @@ public class GroupBy extends Operator {
     public void tornadoSetup() {
         IntArray inputs = new IntArray(this.listInput.size());
 
-        IntArray reduceGroupByResults = new IntArray(10001);
+        IntArray reduceGroupByResults = new IntArray(100001);
 //        IntArray mapGroupByResults = new IntArray(16);
 //        IntArray result = IntArray.fromElements(0);
 
