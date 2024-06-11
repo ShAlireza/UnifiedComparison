@@ -39,16 +39,14 @@ public class Scan extends Operator {
     }
 
     public void tornadoSetup() {
+        long start = System.nanoTime();
         IntArray orderKeys = new IntArray(listInput.size());
-
         for (int i = 0; i < listInput.size(); i++) {
             orderKeys.set(i, listInput.get(i).getInt(0));
         }
+        this.tornadoDataGenerationTime = System.nanoTime() - start;
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
-        if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
-        }
+        TornadoDevice device = this.getDevice();
 
         KernelContext context = new KernelContext();
 
