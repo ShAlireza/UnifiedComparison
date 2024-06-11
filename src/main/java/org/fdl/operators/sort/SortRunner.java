@@ -28,11 +28,9 @@ public class SortRunner {
                 this.schema,
                 runCPU
         );
+        sort.run();
 
         long sortTime = System.nanoTime() - start;
-
-
-        sort.run();
 
         List<InternalRow> result = sort.getMaterializedResult();
 
