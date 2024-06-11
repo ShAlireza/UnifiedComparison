@@ -84,19 +84,16 @@ public class Filter extends Operator {
     }
 
     public void tornadoSetup() {
+        long start = System.nanoTime();
         FloatArray values = new FloatArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
-        long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
             values.set(i, listInput.get(i).getFloat(this.key));
         }
         long end = System.nanoTime();
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
-        if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
-        }
+        TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, values)

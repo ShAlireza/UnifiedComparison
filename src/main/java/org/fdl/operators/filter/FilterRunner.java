@@ -31,8 +31,9 @@ public class FilterRunner {
         filter.run();
         long end = System.nanoTime();
 
-        System.out.println("Filter execution time: " + filter.getExecutionTime());
-        System.out.println("Filter total execution time: " + (end - start));
+        System.out.println("Total Filter time: " + (end - start));
+        System.out.println("Total TornadoVM Data Generation time: " + filter.getTornadoDataGenerationTime());
+        System.out.println("Total TornadoVM execution time: " + filter.getExecutionTime());
 
         filter.validate();
     }
