@@ -60,7 +60,7 @@ public class Project extends Operator {
     }
 
     public void tornadoSetup() {
-
+        long start = System.nanoTime();
         byte[] tableBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(
                         this.listInput,
@@ -72,10 +72,9 @@ public class Project extends Operator {
         ByteArray table = ByteArray.fromArray(tableBytes);
         ByteArray output = new ByteArray(projectSize * listInput.size());
 
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
-        if (this.runCPU) {
-            device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(0);
-        }
+        this.tornadoDataGenerationTime = System.nanoTime() - start;
+
+        TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, table)
