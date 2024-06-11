@@ -1,5 +1,6 @@
 package org.fdl;
 
+import com.google.protobuf.Internal;
 import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
@@ -18,12 +19,10 @@ import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
 import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.partitioner.Partitioner;
+import org.yaml.snakeyaml.Yaml;
 
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -240,39 +239,102 @@ public class Main {
             p.destroy();
     }
 
+    public static ArrayList<String> getTableNamesToLoad() {
+        try {
+            InputStream inputStream = new FileInputStream("inputs.yaml");
+
+            Yaml yaml = new Yaml();
+            Map<String, ArrayList<String>> data = yaml.load(inputStream);
+            return data.get("tables");
+
+        } catch (FileNotFoundException e) {
+            System.out.println(e);
+        }
+
+        return new ArrayList<>(0);
+    }
+
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
-        String tableName = args[1];
+        String operatorName = args[1];
 
-        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
-        StructType lineitemSchema = readSchema(tableName).getProjectedSchema();
+        ArrayList<String> tablesName = getTableNamesToLoad();
+        HashMap<String, ArrayList<InternalRow>> data = new HashMap<>();
+        HashMap<String, StructType> schemas = new HashMap<>();
 
-        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
 
-/*
-    Run different operator examples for lineitem and supplier tables.
- */
+        for (String tableName : tablesName) {
+            System.out.println(tableName);
+            data.put(tableName, materializeData(tableName));
+            schemas.put(tableName, readSchema(tableName).getProjectedSchema());
+        }
+//        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
+//        StructType lineitemSchema = readSchema("lineitem").getProjectedSchema();
 
-        Process p = runNvidiaSMI(new String[]{
-                "timestamp",
-                "name",
-                "pci.bus_id",
-                "driver_version",
-                "pstate",
-                "pcie.link.gen.max",
-                "pcie.link.gen.current",
-                "temperature.gpu",
-                "utilization.gpu",
-                "utilization.memory",
-                "memory.total",
-                "memory.free",
-                "memory.used",
-                "power.draw"
-        }, 10);
+//        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
+//        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
+
+        /*
+            Run different operator examples for lineitem and supplier tables.
+        */
+
+        Process p = null;
+        if (!runCPU) {
+            p = runNvidiaSMI(new String[]{
+                    "timestamp",
+                    "name",
+                    "pci.bus_id",
+                    "driver_version",
+                    "pstate",
+                    "pcie.link.gen.max",
+                    "pcie.link.gen.current",
+                    "temperature.gpu",
+                    "utilization.gpu",
+                    "utilization.memory",
+                    "memory.total",
+                    "memory.free",
+                    "memory.used",
+                    "power.draw"
+            }, 10);
+        }
+        switch (operatorName) {
+            case "scan": {
+                String tableName = args[2];
+                runScanOperator(
+                        data.get(tableName),
+                        runCPU
+                );
+
+                break;
+            }
+            case "filter": {
+                String tableName = args[2];
+                runFilterOperator(
+                        data.get(tableName),
+                        runCPU
+                );
+                break;
+            }
+            case "project":
+                break;
+            case "sort":
+                break;
+            case "groupby":
+                break;
+            case "aggregation":
+                break;
+            case "nestedloopjoin":
+                break;
+            case "sortmergejoin":
+                break;
+            case "hashjoin":
+                break;
+            default:
+                throw new IllegalStateException("Unexpected value: " + operatorName);
+        }
 
 //        runScanOperator(lineitemRecords, runCPU);
-        runFilterOperator(lineitemRecords, runCPU);
+//        runFilterOperator(lineitemRecords, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
