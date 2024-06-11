@@ -315,19 +315,92 @@ public class Main {
                 );
                 break;
             }
-            case "project":
+            case "project": {
+                String tableName = args[2];
+                int startingIndex = Integer.parseInt(args[3]);
+                int projectSize = Integer.parseInt(args[4]);
+                runProjectOperator(
+                        data.get(tableName),
+                        schemas.get(tableName),
+                        startingIndex,
+                        projectSize,
+                        runCPU
+                );
                 break;
-            case "sort":
+            }
+            case "sort": {
+                String tableName = args[2];
+                runSortOperator(
+                        data.get(tableName),
+                        schemas.get(tableName),
+                        runCPU
+                );
                 break;
-            case "groupby":
+            }
+            case "groupby": {
+                String tableName = args[2];
+                int key = Integer.parseInt(args[3]);
+                runGroupByOperator(
+                        data.get(tableName),
+                        key,
+                        runCPU
+                );
                 break;
-            case "aggregation":
+            }
+            case "aggregation": {
+                String tableName = args[2];
+                int key = Integer.parseInt(args[3]);
+                runAggregationOperator(
+                        data.get(tableName),
+                        key,
+                        runCPU
+                );
                 break;
-            case "nestedloopjoin":
+            }
+            case "nestedloopjoin": {
+                String firstTableName = args[2];
+                String secondTableName = args[3];
+                int firstKey = Integer.parseInt(args[4]);
+                int secondKey = Integer.parseInt(args[5]);
+                runNestedLoopJoinOperator(
+                        data.get(firstTableName),
+                        data.get(secondTableName),
+                        firstKey,
+                        secondKey,
+                        runCPU
+                );
                 break;
-            case "sortmergejoin":
+            }
+            case "sortmergejoin": {
+                String firstTableName = args[2];
+                String secondTableName = args[3];
+                int firstKey = Integer.parseInt(args[4]);
+                int secondKey = Integer.parseInt(args[5]);
+                runSortMergeJoinOperator(
+                        data.get(firstTableName),
+                        data.get(secondTableName),
+                        firstKey,
+                        secondKey,
+                        runCPU
+                );
                 break;
+            }
             case "hashjoin":
+                String firstTableName = args[2];
+                String secondTableName = args[3];
+                int firstKey = Integer.parseInt(args[4]);
+                int secondKey = Integer.parseInt(args[5]);
+                int hashMapSize = Integer.parseInt(args[6]);
+                runHashJoinOperator(
+                        data.get(firstTableName),
+                        data.get(secondTableName),
+                        schemas.get(firstTableName),
+                        schemas.get(secondTableName),
+                        firstKey,
+                        secondKey,
+                        hashMapSize,
+                        runCPU
+                );
                 break;
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
@@ -341,8 +414,6 @@ public class Main {
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
 //        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
 //        runSortMergeJoinOperator(supplierRecords, lineitemRecords, 0, 1, runCPU);
-
-
 //        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
 //                1, 100000, runCPU);
 
