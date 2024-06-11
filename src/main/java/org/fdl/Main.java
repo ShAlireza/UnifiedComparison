@@ -269,7 +269,7 @@ public class Main {
                 "memory.free",
                 "memory.used",
                 "power.draw"
-        }, 100);
+        }, 10);
 
 //        runScanOperator(lineitemRecords, runCPU);
         runFilterOperator(lineitemRecords, runCPU);
