@@ -1,6 +1,7 @@
 package org.fdl;
 
 import com.google.protobuf.Internal;
+import org.apache.commons.io.FileUtils;
 import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
@@ -239,44 +240,34 @@ public class Main {
             p.destroy();
     }
 
-    public static ArrayList<String> getTableNamesToLoad() {
-        try {
-            InputStream inputStream = new FileInputStream("inputs.yaml");
-
-            Yaml yaml = new Yaml();
-            Map<String, ArrayList<String>> data = yaml.load(inputStream);
-            return data.get("tables");
-
-        } catch (FileNotFoundException e) {
-            System.out.println(e);
+    public static RunConfig loadRunConfig(String filename) {
+        Yaml yaml = new Yaml();
+        try  {
+            String yamlString = FileUtils.readFileToString(new File(filename), "UTF-8");
+            return yaml.loadAs(yamlString, RunConfig.class);
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-        return new ArrayList<>(0);
+        return new RunConfig();
     }
 
     public static void main(String[] args) throws Exception {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String operatorName = args[1];
 
-        ArrayList<String> tablesName = getTableNamesToLoad();
+        RunConfig runConfig = loadRunConfig("runconfig.yaml");
+        System.out.println(runConfig);
+
         HashMap<String, ArrayList<InternalRow>> data = new HashMap<>();
         HashMap<String, StructType> schemas = new HashMap<>();
 
 
-        for (String tableName : tablesName) {
+        for (String tableName : runConfig.getTables()) {
             System.out.println(tableName);
             data.put(tableName, materializeData(tableName));
             schemas.put(tableName, readSchema(tableName).getProjectedSchema());
         }
-//        ArrayList<InternalRow> lineitemRecords = materializeData("lineitem");
-//        StructType lineitemSchema = readSchema("lineitem").getProjectedSchema();
-
-//        ArrayList<InternalRow> supplierRecords = materializeData("supplier");
-//        StructType supplierSchema = readSchema("supplier").getProjectedSchema();
-
-        /*
-            Run different operator examples for lineitem and supplier tables.
-        */
 
         Process p = null;
         if (!runCPU) {
@@ -405,6 +396,10 @@ public class Main {
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }
+
+        /*
+            Run different operator examples for lineitem and supplier tables.
+        */
 
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
