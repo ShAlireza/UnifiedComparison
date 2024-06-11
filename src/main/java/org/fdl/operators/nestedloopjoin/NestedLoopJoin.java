@@ -53,17 +53,17 @@ public class NestedLoopJoin extends Operator {
     }
 
     public void tornadoSetup() {
+        long start = System.nanoTime();
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
 
         IntArray result = IntArray.fromElements(0);
 
-        long start = System.nanoTime();
         for (int i = 0; i < firstTable.size(); i++) {
-            firstKeys.set(i, (int)firstTable.get(i).getLong(this.firstKey));
+            firstKeys.set(i, firstTable.get(i).getInt(this.firstKey));
         }
         for (int i = 0; i < secondTable.size(); i++) {
-            secondKeys.set(i, (int)secondTable.get(i).getLong(this.secondKey));
+            secondKeys.set(i, secondTable.get(i).getInt(this.secondKey));
         }
 
         long end = System.nanoTime();
@@ -104,9 +104,9 @@ public class NestedLoopJoin extends Operator {
 
     public void join() {
         for (InternalRow row1 : this.firstTable) {
-            long key1 = row1.getLong(this.firstKey);
+            long key1 = row1.getInt(this.firstKey);
             for (InternalRow row2 : this.secondTable) {
-                long key2 = row2.getLong(this.secondKey);
+                long key2 = row2.getInt(this.secondKey);
                 if (key1 == key2) {
                     this.joinedTable.add(row2);
                 }

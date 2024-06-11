@@ -17,7 +17,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
   i_6  =  get_global_id(1);
   // BLOCK 1 MERGES [0 8 ]
   i_7  =  i_6;
-  for(;i_7 < 10;)
+  for(;i_7 < 100000;)
   {
     // BLOCK 2
     i_8  =  i_7 + 6;
@@ -28,7 +28,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
     l_13  =  (long) i_12;
     // BLOCK 3 MERGES [2 7 ]
     i_14  =  i_5;
-    for(;i_14 < 6001215;)
+    for(;i_14 < 59986052;)
     {
       // BLOCK 4
       i_15  =  i_14 + 6;
