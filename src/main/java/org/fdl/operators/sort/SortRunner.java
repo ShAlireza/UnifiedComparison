@@ -14,10 +14,12 @@ import java.util.List;
 public class SortRunner {
     private final List<InternalRow> sortInput;
     private final StructType schema;
+    final private int key;
 
-    public SortRunner(List<InternalRow> sortInput, StructType schema) {
+    public SortRunner(List<InternalRow> sortInput, StructType schema, int key) {
         this.sortInput = sortInput;
         this.schema = schema;
+        this.key = key;
     }
 
     public void run(boolean runCPU) {
@@ -26,6 +28,7 @@ public class SortRunner {
         Sort sort = new Sort(
                 this.sortInput,
                 this.schema,
+                key,
                 runCPU
         );
         sort.run();

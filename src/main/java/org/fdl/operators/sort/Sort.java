@@ -30,6 +30,7 @@ public class Sort extends Operator {
     private boolean needToSort;
     private long executionTime;
     private boolean runCPU;
+    final private int key;
     private int groups;
     private int items;
     private TornadoExecutionPlan executionPlan;
@@ -43,10 +44,11 @@ public class Sort extends Operator {
     private long totalKernelTime;
     private long tornadoDataGenerationTime;
 
-    public Sort(List<InternalRow> inputs, StructType schema, boolean runCPU) {
+    public Sort(List<InternalRow> inputs, StructType schema, int key, boolean runCPU) {
         this.inputs = inputs;
         this.schema = schema;
         this.needToSort = true;
+        this.key = key;
 //        this.sorter = sorter.createSorter();
         this.runCPU = runCPU;
         this.outputRow = new ArrayList<>();
@@ -130,7 +132,7 @@ public class Sort extends Operator {
 //        System.out.println("Total number of keys after padding: " + size);
 
         for (int i = 0; i < inputs.size(); i++) {
-            keysIn.set(i, inputs.get(i).getInt(1));
+            keysIn.set(i, inputs.get(i).getInt(this.key));
         }
         for (int i = inputs.size(); i < size; i++) {
             keysIn.set(i, Integer.MAX_VALUE);

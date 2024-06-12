@@ -47,8 +47,8 @@ public class SortMergeJoin extends Operator {
 
         this.runCPU = runCPU;
 
-        this.firstTableSorter = new Sort(this.firstTable, null, this.runCPU);
-        this.secondTableSorter = new Sort(this.secondTable, null, this.runCPU);
+        this.firstTableSorter = new Sort(this.firstTable, null, this.firstKey, this.runCPU);
+        this.secondTableSorter = new Sort(this.secondTable, null, this.secondKey, this.runCPU);
 
 
         long start = System.nanoTime();
@@ -115,7 +115,7 @@ public class SortMergeJoin extends Operator {
 
         System.out.println("Checking result correctness!");
         for (int i = 0; i < firstTableSorted.size(); i++) {
-            resultKeysColumn[i] = firstTableSorted.get(i).getInt(1);
+            resultKeysColumn[i] = firstTableSorted.get(i).getInt(this.firstKey);
         }
         System.out.println("First key: " + resultKeysColumn[0]);
         System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
@@ -132,7 +132,7 @@ public class SortMergeJoin extends Operator {
         IntArray firstKeys = new IntArray(this.firstTable.size());
 
         for (int i = 0; i < this.firstTable.size(); i++) {
-            firstKeys.set(i, this.firstTable.get(i).getInt(this.firstKey));
+            firstKeys.set(i, this.firstTableSorted.get(i).getInt(this.firstKey));
         }
 
         int localGroupDataSize = 40 * 1024 / 4;

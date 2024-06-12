@@ -143,10 +143,11 @@ public class Main {
         projectRunner.run(runCPU);
     }
 
-    public static void runSortOperator(List<InternalRow> rows, StructType schema, boolean runCPU) {
+    public static void runSortOperator(List<InternalRow> rows, StructType schema, int key, boolean runCPU) {
         SortRunner sortRunner = new SortRunner(
                 rows,
-                schema
+                schema,
+                key
         );
 
         sortRunner.run(runCPU);
@@ -321,9 +322,11 @@ public class Main {
             }
             case "sort": {
                 String tableName = args[2];
+                int key = Integer.parseInt(args[3]);
                 runSortOperator(
                         data.get(tableName),
                         schemas.get(tableName),
+                        key,
                         runCPU
                 );
                 break;
