@@ -107,25 +107,6 @@ public class SortMergeJoin extends Operator {
         this.firstTableSorted = firstTableSorter.getMaterializedResult();
         this.secondTableSorted = secondTableSorter.getMaterializedResult();
 
-        System.out.println("First table sorted size: " + firstTableSorted.size());
-        System.out.println("First table original size: " + firstTable.size());
-        System.out.println("Second table sorted size: " + secondTableSorted.size());
-
-        long[] resultKeysColumn = new long[firstTableSorted.size()];
-
-        System.out.println("Checking result correctness!");
-        for (int i = 0; i < firstTableSorted.size(); i++) {
-            resultKeysColumn[i] = firstTableSorted.get(i).getInt(this.firstKey);
-        }
-        System.out.println("First key: " + resultKeysColumn[0]);
-        System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
-        System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
-
-        if (Utils.isSorted(resultKeysColumn))
-            System.out.println("Input successfully sorted!");
-        else
-            System.out.println("Sort failed!");
-
         TornadoDevice device = this.getDevice();
 
         KernelContext context = new KernelContext();
