@@ -136,7 +136,7 @@ public class SortMergeJoin extends Operator {
         }
 
         for (int i = secondTable.size(); i < size; i++) {
-            secondKeys.set(i, 9999999);
+            secondKeys.set(i, 999999999);
         }
 
         IntArray firstTableSize = IntArray.fromElements(firstKeys.getSize());
