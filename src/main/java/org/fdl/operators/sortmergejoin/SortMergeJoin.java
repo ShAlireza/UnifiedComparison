@@ -107,6 +107,9 @@ public class SortMergeJoin extends Operator {
         this.firstTableSorted = firstTableSorter.getMaterializedResult();
         this.secondTableSorted = secondTableSorter.getMaterializedResult();
 
+        System.out.println("First table sorted size: " + firstTableSorted.size());
+        System.out.println("Second table sorted size: " + secondTableSorted.size());
+
         TornadoDevice device = this.getDevice();
 
         KernelContext context = new KernelContext();
