@@ -1,0 +1,1632 @@
+RunConfig{tables=[lineitem, supplier]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 44783008026
+Data Materialization Time: 46064971477
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+supplier
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/supplier.tbl Materialization time: 73835822
+Data Materialization Time: 89229745
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+SMI Command: nvidia-smi --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used,power.draw, --format=csv -lms 1 -f gpu.metrics
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "8749527",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "924636",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "647270",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1062068",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "421248",
+        "COPY_OUT_TIME": "332672",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10592",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "535456",
+        "TOTAL_KERNEL_TIME": "21504",
+        "TOTAL_TASK_GRAPH_TIME": "27565114",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "21504"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "369024",
+        "COPY_OUT_TIME": "316576",
+        "TOTAL_DISPATCH_KERNEL_TIME": "31008",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "371104",
+        "TOTAL_KERNEL_TIME": "39936",
+        "TOTAL_TASK_GRAPH_TIME": "2941191",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "29696"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "339968",
+        "COPY_OUT_TIME": "288384",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9216",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "321760",
+        "TOTAL_KERNEL_TIME": "14336",
+        "TOTAL_TASK_GRAPH_TIME": "2183509",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "410080",
+        "COPY_OUT_TIME": "355232",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9536",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "698752",
+        "TOTAL_KERNEL_TIME": "26624",
+        "TOTAL_TASK_GRAPH_TIME": "4149809",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "26624"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1016532",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1509858",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "604072",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "996478",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "365376",
+        "COPY_OUT_TIME": "292416",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9152",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "443936",
+        "TOTAL_KERNEL_TIME": "18432",
+        "TOTAL_TASK_GRAPH_TIME": "2819158",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "18432"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "326080",
+        "COPY_OUT_TIME": "296256",
+        "TOTAL_DISPATCH_KERNEL_TIME": "34688",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "334240",
+        "TOTAL_KERNEL_TIME": "37888",
+        "TOTAL_TASK_GRAPH_TIME": "4049797",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "27648"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "338784",
+        "COPY_OUT_TIME": "291840",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9568",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "310112",
+        "TOTAL_KERNEL_TIME": "13312",
+        "TOTAL_TASK_GRAPH_TIME": "2284842",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "13312"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "402976",
+        "COPY_OUT_TIME": "335424",
+        "TOTAL_DISPATCH_KERNEL_TIME": "21696",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "666208",
+        "TOTAL_KERNEL_TIME": "27648",
+        "TOTAL_TASK_GRAPH_TIME": "3934714",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "27648"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "665966",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "854755",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "612173",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1007236",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "365184",
+        "COPY_OUT_TIME": "303872",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8800",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "459488",
+        "TOTAL_KERNEL_TIME": "18432",
+        "TOTAL_TASK_GRAPH_TIME": "2908452",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "18432"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "331008",
+        "COPY_OUT_TIME": "346208",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19072",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "357344",
+        "TOTAL_KERNEL_TIME": "40960",
+        "TOTAL_TASK_GRAPH_TIME": "2836378",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "29696"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "11264"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "344928",
+        "COPY_OUT_TIME": "293632",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10112",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "333440",
+        "TOTAL_KERNEL_TIME": "15360",
+        "TOTAL_TASK_GRAPH_TIME": "2347342",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "15360"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "435680",
+        "COPY_OUT_TIME": "333600",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10048",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "700160",
+        "TOTAL_KERNEL_TIME": "26624",
+        "TOTAL_TASK_GRAPH_TIME": "3441475",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "26624"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "697035",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "785254",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "584042",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "997181",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "342752",
+        "COPY_OUT_TIME": "316928",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10048",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "426624",
+        "TOTAL_KERNEL_TIME": "18432",
+        "TOTAL_TASK_GRAPH_TIME": "2773130",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "18432"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "319904",
+        "COPY_OUT_TIME": "299040",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19488",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "353536",
+        "TOTAL_KERNEL_TIME": "40960",
+        "TOTAL_TASK_GRAPH_TIME": "2898018",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "30720"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "352064",
+        "COPY_OUT_TIME": "288576",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9184",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "327328",
+        "TOTAL_KERNEL_TIME": "15360",
+        "TOTAL_TASK_GRAPH_TIME": "2230945",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "15360"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "412672",
+        "COPY_OUT_TIME": "319168",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9728",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "718016",
+        "TOTAL_KERNEL_TIME": "25600",
+        "TOTAL_TASK_GRAPH_TIME": "4082040",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "25600"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "786116",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "696748",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "467409",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "908542",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "30500384",
+        "COPY_OUT_TIME": "298240",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8448",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "618976",
+        "TOTAL_KERNEL_TIME": "1185792",
+        "TOTAL_TASK_GRAPH_TIME": "34741369",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1185792"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "326944",
+        "COPY_OUT_TIME": "318944",
+        "TOTAL_DISPATCH_KERNEL_TIME": "17376",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "335104",
+        "TOTAL_KERNEL_TIME": "38912",
+        "TOTAL_TASK_GRAPH_TIME": "2458542",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "28672"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "311296",
+        "COPY_OUT_TIME": "286240",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9312",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "305984",
+        "TOTAL_KERNEL_TIME": "14336",
+        "TOTAL_TASK_GRAPH_TIME": "1974629",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "109040512",
+        "COPY_OUT_TIME": "52857824",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10176",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1361376",
+        "TOTAL_KERNEL_TIME": "33596416",
+        "TOTAL_TASK_GRAPH_TIME": "200143769",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "33596416"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "853519",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "764096",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "610924",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "960024",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "27734848",
+        "COPY_OUT_TIME": "298368",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9632",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "579456",
+        "TOTAL_KERNEL_TIME": "1113088",
+        "TOTAL_TASK_GRAPH_TIME": "31539430",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1113088"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "315776",
+        "COPY_OUT_TIME": "302272",
+        "TOTAL_DISPATCH_KERNEL_TIME": "17728",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "344192",
+        "TOTAL_KERNEL_TIME": "37888",
+        "TOTAL_TASK_GRAPH_TIME": "2385421",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "28672"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9216"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "316480",
+        "COPY_OUT_TIME": "291968",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8192",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "351584",
+        "TOTAL_KERNEL_TIME": "14336",
+        "TOTAL_TASK_GRAPH_TIME": "2013675",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "107963552",
+        "COPY_OUT_TIME": "51756960",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9600",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1505472",
+        "TOTAL_KERNEL_TIME": "33213440",
+        "TOTAL_TASK_GRAPH_TIME": "197753412",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "33213440"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "799456",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "684654",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "413747",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "875333",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "27023040",
+        "COPY_OUT_TIME": "314272",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8384",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "624032",
+        "TOTAL_KERNEL_TIME": "1121280",
+        "TOTAL_TASK_GRAPH_TIME": "30571014",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1121280"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "343808",
+        "COPY_OUT_TIME": "294784",
+        "TOTAL_DISPATCH_KERNEL_TIME": "16704",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "345376",
+        "TOTAL_KERNEL_TIME": "36864",
+        "TOTAL_TASK_GRAPH_TIME": "2375621",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "26624"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "324224",
+        "COPY_OUT_TIME": "290144",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8768",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "324896",
+        "TOTAL_KERNEL_TIME": "13312",
+        "TOTAL_TASK_GRAPH_TIME": "2049407",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "13312"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "108681504",
+        "COPY_OUT_TIME": "51959936",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8896",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1399712",
+        "TOTAL_KERNEL_TIME": "11298816",
+        "TOTAL_TASK_GRAPH_TIME": "175970926",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "11298816"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "777864",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "645970",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "500092",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1035545",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "27446944",
+        "COPY_OUT_TIME": "302176",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8896",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "692352",
+        "TOTAL_KERNEL_TIME": "1090560",
+        "TOTAL_TASK_GRAPH_TIME": "30778505",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1090560"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "326336",
+        "COPY_OUT_TIME": "290624",
+        "TOTAL_DISPATCH_KERNEL_TIME": "18528",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "325664",
+        "TOTAL_KERNEL_TIME": "35840",
+        "TOTAL_TASK_GRAPH_TIME": "2459338",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "26624"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9216"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "309664",
+        "COPY_OUT_TIME": "311232",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8960",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "310688",
+        "TOTAL_KERNEL_TIME": "14336",
+        "TOTAL_TASK_GRAPH_TIME": "2130689",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "121383200",
+        "COPY_OUT_TIME": "53765024",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11424",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1442272",
+        "TOTAL_KERNEL_TIME": "11329536",
+        "TOTAL_TASK_GRAPH_TIME": "190778607",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "11329536"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_extended_atomics : enable
+__kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *firstKeys, __global int *firstTableSize, __global int *secondKeys, __global int *secondTableSize, __global int *sumAndCount)
+{
+    int localItems = 40 * 1024 / 4;
+
+    int localSize = get_local_size(0);
+
+    int localId = get_local_id(0);
+    int globalId = get_global_id(0);
+
+    __local int localData[40 * 1024 / 4];
+
+    int size = localItems / localSize;
+
+
+    for (int i = 0; i < size; i++) {
+        localData[localId * size + i] = secondKeys[globalId * size + i + 6];
+    }
+
+    for (int i = 0; i < size; i++) {
+        int key = localData[localId * size + i];
+
+        int left = 0 + 6;
+        int right = firstTableSize[0 + 6] - 1 + 6;
+
+        while (left <= right) {
+            int mid = left + (right - left) / 2;
+            int midKey = firstKeys[mid];
+
+            if (midKey == key) {
+                atomic_add(sumAndCount + 6, key);
+                atomic_add(sumAndCount + 1 + 6, 1);
+                break;
+            }
+
+            if (midKey < key) {
+                left = mid + 1;
+            }
+            else {
+                right = mid - 1;
+            }
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "835826",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "29277984",
+        "COPY_OUT_TIME": "2336",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8768",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1391712",
+        "TOTAL_KERNEL_TIME": "14015488",
+        "TOTAL_TASK_GRAPH_TIME": "56642653",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
+        "TOTAL_COPY_IN_SIZE_BYTES": "120212936",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/sortMergeJoin.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Tesla V100-SXM2-16GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14015488"
+        }
+    }
+}
+
+Sum: -1593890203    Count: 29999795
+First table sort kernel time: 401408
+Second table sort kernel time: 94154752
+SortMergeJoin time: 56833253
