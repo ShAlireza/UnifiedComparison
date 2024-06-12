@@ -68,8 +68,7 @@ public class NestedLoopJoin extends Operator {
 
         long end = System.nanoTime();
 
-//        TornadoDevice device = this.getDevice();
-        TornadoDevice device = TornadoRuntime.getTornadoRuntime().getBackend(0).getDevice(1);
+        TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
