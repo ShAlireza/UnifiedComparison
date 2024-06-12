@@ -175,6 +175,7 @@ __kernel void gpu_hashtable_join_spark(__global long *_kernel_context, __constan
         while (1) {
             if (hashtable[pos / 2 + 3].key == key) {
                 atomic_inc(result + 6);
+                atomic_add(result + 1 + 6, key);
                 return;
             }
             if (hashtable[pos / 2 + 3].key == kEmpty) {
