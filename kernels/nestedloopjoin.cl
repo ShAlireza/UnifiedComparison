@@ -2,10 +2,10 @@
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable  
 __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *firstKeys, __global uchar *secondKeys, __global uchar *result)
 {
-  int i_25, i_24, i_27, i_26, i_21, i_19, i_12, i_15, i_14, i_8, i_5, i_4, i_7, i_6, i_3; 
-  bool b_22; 
-  ulong ul_11, ul_23, ul_2, ul_18, ul_1, ul_0; 
-  long l_16, l_13, l_20, l_17, l_9, l_10; 
+  int i_27, i_24, i_26, i_25, i_4, i_3, i_6, i_5, i_12, i_14, i_8, i_7, i_19, i_21, i_15;
+  ulong ul_2, ul_18, ul_1, ul_23, ul_11, ul_0;
+  long l_20, l_16, l_17, l_13, l_10, l_9;
+  bool b_22;
 
   // BLOCK 0
   ul_0  =  (ulong) firstKeys;
@@ -17,7 +17,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
   i_6  =  get_global_id(1);
   // BLOCK 1 MERGES [0 8 ]
   i_7  =  i_6;
-  for(;i_7 < 50000;)
+  for(;i_7 < 59986052;)
   {
     // BLOCK 2
     i_8  =  i_7 + 6;
@@ -28,7 +28,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
     l_13  =  (long) i_12;
     // BLOCK 3 MERGES [2 7 ]
     i_14  =  i_5;
-    for(;i_14 < 29999795;)
+    for(;i_14 < 100000;)
     {
       // BLOCK 4
       i_15  =  i_14 + 6;
@@ -43,9 +43,7 @@ __kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_con
       {
         // BLOCK 5
         ul_23  =  ul_2 + 24L;
-        i_24  =  *((__global int *) ul_23);
-        i_25  =  i_24 + 1;
-	    atomic_inc((__global int *) ul_23);
+        atomic_inc((__global int *)ul_23);
       }  // B5
       else
       {
