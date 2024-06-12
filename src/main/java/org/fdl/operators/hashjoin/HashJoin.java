@@ -108,24 +108,24 @@ public class HashJoin extends Operator {
                         new int[]{this.secondTable.size()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
-        TaskGraph unifiedTaskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize,
-                        secondTableByteKeyValues, secondTableSize, hashTable)
-                .prebuiltTask("t0",
-                        "gpu_hash_unified_join_spark",
-                        Config.getInstance().getKernelsDir() + "/hash.cl",
-                        new Object[]{hashTable, firstTableByteKeyValues, secondTableByteKeyValues, firstTableSize, secondTableSize, queryResults},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-                        device,
-                        new int[]{this.secondTable.size()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
+//        TaskGraph unifiedTaskGraph = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize,
+//                        secondTableByteKeyValues, secondTableSize, hashTable)
+//                .prebuiltTask("t0",
+//                        "gpu_hash_unified_join_spark",
+//                        Config.getInstance().getKernelsDir() + "/hash.cl",
+//                        new Object[]{hashTable, firstTableByteKeyValues, secondTableByteKeyValues, firstTableSize, secondTableSize, queryResults},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{this.secondTable.size()})
+//                .transferToHost(DataTransferMode.FIRST_EXECUTION, queryResults);
 
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-//                        insertTaskGraph.snapshot(),
-//                        joinTaskGraph.snapshot()
-                        unifiedTaskGraph.snapshot()
+                        insertTaskGraph.snapshot(),
+                        joinTaskGraph.snapshot()
+//                        unifiedTaskGraph.snapshot()
                 ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;
