@@ -71,14 +71,15 @@ public class NestedLoopJoin extends Operator {
         TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, secondKeys)
-                .prebuiltTask("t0",
-                        "tornadoJoin",
-                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
-                        new Object[] {firstKeys, secondKeys, result},
-                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
-                        device,
-                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
+                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, result)
+//                .prebuiltTask("t0",
+//                        "tornadoJoin",
+//                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
+//                        new Object[] {firstKeys, secondKeys, result},
+//                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
+//                        device,
+//                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
