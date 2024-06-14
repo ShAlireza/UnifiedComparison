@@ -85,7 +85,7 @@ setup_tpch_dbgen () {
 
 setup_tpch_tables () {
   cd $TPCH_DBGEN_FOLDER
-  ./dbgen -sf $SF
+  ./dbgen -s $SF -f
   cd ..
   mv $TPCH_DBGEN_FOLDER/*.tbl data/
   cd data/
