@@ -407,7 +407,7 @@ public class Main {
 //        runScanOperator(lineitemRecords, runCPU);
 //        runFilterOperator(lineitemRecords, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
-//        runSortOperator(lineitemRecords, lineitemSchema, runCPU);
+//        runSortOperator(lineitemRecords, lineitemSchema, 1, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);
 //        runAggregationOperator(lineitemRecords, 1, runCPU);
 //        runNestedLoopJoinOperator(lineitemRecords, supplierRecords, 1, 0, runCPU);
