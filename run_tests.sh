@@ -114,7 +114,7 @@ setup_tornadovm () {
 }
 
 setup_ported_spark() {
-  mvn clean && mvn compile
+  mvn compile
 }
 
 setup () {
