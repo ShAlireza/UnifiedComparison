@@ -28,10 +28,11 @@ OPERATORS=(
   "hashjoin supplier lineitem 0 1 100000"
 )
 
-DEVICE="cpu"
 RUN_CPU=true
 
+DEVICE="cpu"
 SF=1
+EPOCHS=5
 
 usage () {
    # Display Help
@@ -41,6 +42,7 @@ usage () {
    echo "options:"
    echo "d     Target device"
    echo "s     Scale factor for TPCH tables"
+   echo "e     Epochs to run test for each operator"
    echo "h     Print this Help."
    echo
 }
@@ -52,6 +54,7 @@ run_info () {
   echo "============================"
   echo "DEVICE: $DEVICE"
   echo "SCALE_FACTOR: $SF"
+  echo "Epochs: $EPOCHS"
   echo "RUN_CPU: $RUN_CPU"
   echo "JVM_OPTIONS: $JVM_OPTIONS"
   echo "============================"
@@ -101,20 +104,37 @@ setup_tornadovm () {
   cd ..
 }
 
-setup () {
-  setup_spark > /dev/null
-  setup_tpch_dbgen > /dev/null
-  setup_tpch_tables > /dev/null
-  setup_tornadovm > /dev/null
+setup_ported_spark() {
+  mvn clean && mvn compile
 }
 
-while getopts "d:s:" opt; do
+setup () {
+  echo "Setup Spark dependencies."
+  setup_spark
+
+  echo "Clone and build TPCH dbgen repo."
+  setup_tpch_dbgen
+
+  echo "Generate TPCH tables for scale factor of $SF."
+  setup_tpch_tables
+
+  echo "Installing TornadoVM."
+  setup_tornadovm
+  
+  echo "Building Ported-Spark."
+  setup_ported_spark
+}
+
+while getopts "d:s:e:h" opt; do
   case $opt in
     d)
       DEVICE=$OPTARG
       ;;
     s)
       SF=$OPTARG
+      ;;
+    e)
+      EPOCHS=$OPTARG
       ;;
     h)
       usage
@@ -168,6 +188,10 @@ tornado --devices
 
 for ((i = 0; i < ${#OPERATORS[@]}; i++))
 do
-  tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${OPERATORS[$i]}
+  for ((epoch = 0; epoch < $EPOCHS; i++))
+  do
+    echo "Epoch $epoch for following arguments: ${OPERATORS[$i]}"
+    tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${OPERATORS[$i]}
+  done
 done
 
