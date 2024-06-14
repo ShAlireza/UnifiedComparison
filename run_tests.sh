@@ -67,7 +67,7 @@ setup_spark () {
 
 
 setup_tpch_dbgen () {
-  if [ ! -d $(pwd)"/$TPCH_DBGEN_FOLDER"]; then
+  if [ ! -d $(pwd)"/$TPCH_DBGEN_FOLDER" ]; then
     git clone $TPCH_DBGEN_REPO
     rm -rf $TPCH_DBGEN_REPO/.git
   fi
@@ -87,7 +87,7 @@ setup_tpch_tables () {
 }
 
 setup_tornadovm () {
-  if [ ! -d $(pwd)"/$TORNADOVM_FOLDER"]; then
+  if [ ! -d $(pwd)"/$TORNADOVM_FOLDER" ]; then
     git clone $TORNADOVM_REPO
   fi
   cd $TORNADOVM_FOLDER
