@@ -10,6 +10,10 @@ TPCH_DBGEN_FOLDER="tpch-dbgen"
 TORNADOVM_REPO="https://github.com/ShAlireza/TornadoVM"
 TORNADOVM_FOLDER="TornadoVM"
 
+CURRENT_DATETIME=$(date +"%Y%m%d_%H%M%S")
+
+
+
 PROJECT_ROOT=$(pwd)
 SPARK_ROOT=$(pwd)"/spark"
 TORNADO_CLASSPATH="$PROJECT_ROOT/src/main/java/org/fdl/classes:$PROJECT_ROOT/target/classes:$SPARK_ROOT/jars/antlr-runtime-3.5.2.jar:$SPARK_ROOT/jars/antlr4-runtime-4.9.3.jar:$SPARK_ROOT/jars/gson-2.2.4.jar:$SPARK_ROOT/jars/guava-14.0.1.jar:$SPARK_ROOT/jars/kryo-shaded-4.0.2.jar:$SPARK_ROOT/jars/log4j-1.2-api-2.20.0.jar:$SPARK_ROOT/jars/log4j-api-2.20.0.jar:$SPARK_ROOT/jars/log4j-core-2.20.0.jar:$SPARK_ROOT/jars/log4j-slf4j2-impl-2.20.0.jar:$SPARK_ROOT/jars/opencsv-2.3.jar:$SPARK_ROOT/jars/scala-collection-compat_2.12-2.7.0.jar:$SPARK_ROOT/jars/scala-compiler-2.12.18.jar:$SPARK_ROOT/jars/scala-library-2.12.18.jar:$SPARK_ROOT/jars/scala-parser-combinators_2.12-2.3.0.jar:$SPARK_ROOT/jars/scala-reflect-2.12.18.jar:$SPARK_ROOT/jars/scala-xml_2.12-2.1.0.jar:$SPARK_ROOT/jars/shims-0.9.45.jar:$SPARK_ROOT/jars/slf4j-api-2.0.7.jar:$SPARK_ROOT/jars/snakeyaml-2.0.jar:$SPARK_ROOT/jars/snakeyaml-engine-2.6.jar:$SPARK_ROOT/jars/spark-catalyst_2.12-3.5.1.jar:$SPARK_ROOT/jars/spark-common-utils_2.12-3.5.1.jar:$SPARK_ROOT/jars/spark-core_2.12-3.5.1.jar:$SPARK_ROOT/jars/spark-sql_2.12-3.5.1.jar:$SPARK_ROOT/jars/spark-sql-api_2.12-3.5.1.jar:$SPARK_ROOT/jars/spark-unsafe_2.12-3.5.1.jar:$SPARK_ROOT/jars/univocity-parsers-2.9.1.jar:$SPARK_ROOT/jars/commons-io-2.13.0.jar:$SPARK_ROOT/jars/json4s-ast_2.12-3.7.0-M11.jar:$SPARK_ROOT/jars/hadoop-client-api-3.3.4.jar:$SPARK_ROOT/jars/hadoop-shaded-guava-1.1.1.jar:$SPARK_ROOT/jars/spark-network-common_2.12-3.5.1.jar:$SPARK_ROOT/jars/hadoop-client-runtime-3.3.4.jar:$SPARK_ROOT/jars/commons-logging-1.1.3.jar"
@@ -57,6 +61,7 @@ run_info () {
   echo "Epochs: $EPOCHS"
   echo "RUN_CPU: $RUN_CPU"
   echo "JVM_OPTIONS: $JVM_OPTIONS"
+  echo "TESTS_RESULTS_DIR: $TESTS_RESULTS_DIR"
   echo "============================"
   echo
 }
@@ -167,6 +172,8 @@ if [ $DEVICE != "cpu" ]; then
 
 fi
 
+TESTS_RESULTS_DIR="tests_${DEVICE}_$CURRENT_DATETIME"
+mkdir $TESTS_RESULTS_DIR
 
 run_info
 
@@ -189,10 +196,18 @@ tornado --devices
 for ((i = 0; i < ${#OPERATORS[@]}; i++))
 do
   IFS=' ' read -r -a inputs <<< ${OPERATORS[$i]}
+
+  OPERATOR_OUTPUT_DIR=$TESTS_RESULTS_DIR"/"${inputs[0]}
+
+  mkdir $OPERATOR_OUTPUT_DIR
+
   for ((epoch = 0; epoch < $EPOCHS; i++))
   do
-    echo "Epoch $epoch for following arguments: ${OPERATORS[$i]}"
-    tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]}
+    echo "Epoch $epoch for operator ${inputs[0]}"
+    tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]} > $OPERATOR_OUTPUT_DIR/run${epoch}.log
+    if [ $DEVICE = "gpu" ]; then
+      mv gpu.metrics $OPERATOR_OUTPUT_DIR/run${epoch}.gpu.metrics
+    fi
   done
 done
 
