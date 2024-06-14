@@ -205,7 +205,7 @@ do
 
   mkdir $OPERATOR_OUTPUT_DIR
 
-  for ((epoch = 0; epoch < $EPOCHS; i++))
+  for ((epoch = 0; epoch < $EPOCHS; epoch++))
   do
     echo "Epoch $epoch for operator ${inputs[0]}"
     tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]} > $OPERATOR_OUTPUT_DIR/run${epoch}.log
