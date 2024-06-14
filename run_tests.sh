@@ -115,6 +115,7 @@ setup_tornadovm () {
 
 setup_ported_spark() {
   mvn compile
+  source .env
 }
 
 setup () {
