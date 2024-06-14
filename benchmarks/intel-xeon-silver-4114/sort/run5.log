@@ -1,0 +1,1075 @@
+RunConfig{tables=[lineitem, supplier]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 57393008487
+Data Materialization Time: 59182291242
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=double}, {name=tax, type=double}, {name=returnflag, type=string}, {name=linestatus, type=string}, {name=shipdate, type=date}, {name=commitdate, type=date}, {name=receiptdate, type=date}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+supplier
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/supplier.tbl Materialization time: 96445246
+Data Materialization Time: 143507596
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "12234365",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1843461",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1286934",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "2314408",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "32823126",
+        "COPY_OUT_TIME": "794688",
+        "TOTAL_DISPATCH_KERNEL_TIME": "104240",
+        "TOTAL_TASK_GRAPH_TIME": "88546353",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "469212",
+        "TOTAL_KERNEL_TIME": "9818115",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9818115"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "2859565",
+        "COPY_OUT_TIME": "756797",
+        "TOTAL_DISPATCH_KERNEL_TIME": "91959",
+        "TOTAL_TASK_GRAPH_TIME": "8306043",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "242694",
+        "TOTAL_KERNEL_TIME": "1789524",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1750083"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "39441"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "1053897",
+        "COPY_OUT_TIME": "762544",
+        "TOTAL_DISPATCH_KERNEL_TIME": "123784",
+        "TOTAL_TASK_GRAPH_TIME": "3639671",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "142212",
+        "TOTAL_KERNEL_TIME": "127851",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "127851"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "44800150",
+        "COPY_OUT_TIME": "18589232",
+        "TOTAL_DISPATCH_KERNEL_TIME": "15266",
+        "TOTAL_TASK_GRAPH_TIME": "102102300",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "383090",
+        "TOTAL_KERNEL_TIME": "32888594",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "32888594"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1226443",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1429334",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1129365",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "3195504",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "21738168",
+        "COPY_OUT_TIME": "364346",
+        "TOTAL_DISPATCH_KERNEL_TIME": "13692",
+        "TOTAL_TASK_GRAPH_TIME": "31397301",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "284212",
+        "TOTAL_KERNEL_TIME": "5941668",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "5941668"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "814408",
+        "COPY_OUT_TIME": "577075",
+        "TOTAL_DISPATCH_KERNEL_TIME": "33597",
+        "TOTAL_TASK_GRAPH_TIME": "5289411",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "207458",
+        "TOTAL_KERNEL_TIME": "843741",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "817108"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "26633"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "559645",
+        "COPY_OUT_TIME": "383746",
+        "TOTAL_DISPATCH_KERNEL_TIME": "46859",
+        "TOTAL_TASK_GRAPH_TIME": "2830175",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "104198",
+        "TOTAL_KERNEL_TIME": "104454",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "104454"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "32997193",
+        "COPY_OUT_TIME": "19457260",
+        "TOTAL_DISPATCH_KERNEL_TIME": "16866",
+        "TOTAL_TASK_GRAPH_TIME": "89709473",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "353283",
+        "TOTAL_KERNEL_TIME": "31132359",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "31132359"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1875702",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "2142726",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1535652",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "2944801",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "8967851",
+        "COPY_OUT_TIME": "578561",
+        "TOTAL_DISPATCH_KERNEL_TIME": "25528",
+        "TOTAL_TASK_GRAPH_TIME": "19981582",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "235201",
+        "TOTAL_KERNEL_TIME": "8378396",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "8378396"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "861678",
+        "COPY_OUT_TIME": "722719",
+        "TOTAL_DISPATCH_KERNEL_TIME": "66031",
+        "TOTAL_TASK_GRAPH_TIME": "5100770",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "210611",
+        "TOTAL_KERNEL_TIME": "1261298",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1188557"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "72741"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "750092",
+        "COPY_OUT_TIME": "559538",
+        "TOTAL_DISPATCH_KERNEL_TIME": "15089",
+        "TOTAL_TASK_GRAPH_TIME": "2576946",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "106386",
+        "TOTAL_KERNEL_TIME": "112256",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "112256"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "37703305",
+        "COPY_OUT_TIME": "19006733",
+        "TOTAL_DISPATCH_KERNEL_TIME": "18985",
+        "TOTAL_TASK_GRAPH_TIME": "85177368",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "421235",
+        "TOTAL_KERNEL_TIME": "24394848",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "24394848"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1778924",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1927943",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1311522",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "2783065",
+    }
+}
+
+{
+    "s0": {
+        "COPY_IN_TIME": "9096646",
+        "COPY_OUT_TIME": "526528",
+        "TOTAL_DISPATCH_KERNEL_TIME": "15955",
+        "TOTAL_TASK_GRAPH_TIME": "21602380",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "357682",
+        "TOTAL_KERNEL_TIME": "9173573",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9173573"
+        }
+    }
+}
+
+{
+    "s1": {
+        "COPY_IN_TIME": "1009339",
+        "COPY_OUT_TIME": "567066",
+        "TOTAL_DISPATCH_KERNEL_TIME": "113434",
+        "TOTAL_TASK_GRAPH_TIME": "5000242",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "146258",
+        "TOTAL_KERNEL_TIME": "1263676",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1241169"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "22507"
+        }
+    }
+}
+
+{
+    "s2": {
+        "COPY_IN_TIME": "744768",
+        "COPY_OUT_TIME": "534644",
+        "TOTAL_DISPATCH_KERNEL_TIME": "13744",
+        "TOTAL_TASK_GRAPH_TIME": "2638158",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "97801",
+        "TOTAL_KERNEL_TIME": "125589",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "125589"
+        }
+    }
+}
+
+{
+    "s3": {
+        "COPY_IN_TIME": "30730874",
+        "COPY_OUT_TIME": "18830281",
+        "TOTAL_DISPATCH_KERNEL_TIME": "14310",
+        "TOTAL_TASK_GRAPH_TIME": "75743278",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "326883",
+        "TOTAL_KERNEL_TIME": "22881260",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/root/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:1",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "22881260"
+        }
+    }
+}
+
+Checking result correctness!
+First key: 1
+Middle key: 25003
+Last key: 50000
+Input successfully sorted!
+Total Sort time: 6166218599
+Total TornadoVM Data Generation time: 2441701789
+Total TornadoVM execution time: 2569505498
