@@ -67,8 +67,10 @@ setup_spark () {
 
 
 setup_tpch_dbgen () {
-  git clone $TPCH_DBGEN_REPO
-  rm -rf $TPCH_DBGEN_REPO/.git
+  if [ ! -d $(pwd)"/$TPCH_DBGEN_FOLDER"]; then
+    git clone $TPCH_DBGEN_REPO
+    rm -rf $TPCH_DBGEN_REPO/.git
+  fi
   cd $TPCH_DBGEN_FOLDER
   make
   cd ..
@@ -85,7 +87,9 @@ setup_tpch_tables () {
 }
 
 setup_tornadovm () {
-  git clone $TORNADOVM_REPO
+  if [ ! -d $(pwd)"/$TORNADOVM_FOLDER"]; then
+    git clone $TORNADOVM_REPO
+  fi
   cd $TORNADOVM_FOLDER
   git checkout develop
   ./bin/tornadovm-installer --jdk jdk21 --backend opencl
