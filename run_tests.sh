@@ -89,13 +89,16 @@ setup_tpch_dbgen () {
 }
 
 setup_tpch_tables () {
-  cd $TPCH_DBGEN_FOLDER
-  ./dbgen -s $SF -f
-  cd ..
-  mv $TPCH_DBGEN_FOLDER/*.tbl data/
-  cd data/
-  bash add_column_names.sh
-  cd ..
+  if [ ! -f $(pwd)"/data/lineitem.tbl" ] || [ ! -f $(pwd)"/data/supplier.tbl" ]; then
+  do
+    cd $TPCH_DBGEN_FOLDER
+    ./dbgen -s $SF -f
+    cd ..
+    mv $TPCH_DBGEN_FOLDER/*.tbl data/
+    cd data/
+    bash add_column_names.sh
+    cd ..
+  done
 }
 
 setup_tornadovm () {
@@ -104,7 +107,9 @@ setup_tornadovm () {
   fi
   cd $TORNADOVM_FOLDER
   git checkout develop
-  ./bin/tornadovm-installer --jdk jdk21 --backend opencl
+  if [ ! -f $(pwd)"/setvars.sh" ]; then
+    ./bin/tornadovm-installer --jdk jdk21 --backend opencl
+  fi
   source setvars.sh
   cd ..
 }
