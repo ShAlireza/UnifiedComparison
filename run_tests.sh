@@ -36,7 +36,7 @@ run_info () {
 
 setup_spark () {
   if [ ! -d $(pwd)"/spark" ]; then
-    if [ ! -f $SPARK_FOLDER_NAME".tgz"]; then
+    if [ ! -f $SPARK_FOLDER_NAME".tgz" ]; then
       wget $SPARK_DOWNLOAD_URL
     fi
     tar -xzf $SPARK_FOLDER_NAME".tgz"
