@@ -407,7 +407,7 @@ public class Main {
         */
 
 //        runScanOperator(lineitemRecords, runCPU);
-//        runFilterOperator(lineitemRecords, 2, runCPU);
+//        runFilterOperator(lineitemRecords, 1, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, 1, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);

@@ -63,8 +63,8 @@ public class Filter extends Operator {
     public int rawFilter() {
         int count = 0;
         for (InternalRow row : this.listInput) {
-            float value = row.getFloat(this.key);
-            if (value > 104700) {
+            float value = row.getInt(this.key);
+            if (value < 1500) {
                 count++;
             }
         }
@@ -72,9 +72,9 @@ public class Filter extends Operator {
         return count;
     }
 
-    public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
+    public static void tornadoFilter(IntArray values, ByteArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
-            if (values.get(i) > 104700) {
+            if (values.get(i) < 1500) {
                 bitmap.set(i, (byte) 1);
             } else {
                 bitmap.set(i, (byte) 0);
@@ -84,11 +84,11 @@ public class Filter extends Operator {
 
     public void tornadoSetup() {
         long start = System.nanoTime();
-        FloatArray values = new FloatArray(listInput.size());
+        IntArray values = new IntArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
         for (int i = 0; i < listInput.size(); i++) {
-            values.set(i, listInput.get(i).getFloat(this.key));
+            values.set(i, listInput.get(i).getInt(this.key));
         }
         long end = System.nanoTime();
 
