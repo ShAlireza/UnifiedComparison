@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -xe
+set -e
 
 POSSIBLE_DEVICES=("cpu" "gpu" "fpga")
 SPARK_DOWNLOAD_URL="https://dlcdn.apache.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz"
