@@ -121,10 +121,10 @@ public class Main {
         scanRunner.run(runCPU);
     }
 
-    public static void runFilterOperator(List<InternalRow> rows, boolean runCPU) {
+    public static void runFilterOperator(List<InternalRow> rows, int key, boolean runCPU) {
         FilterRunner filterRunner = new FilterRunner(
                 rows,
-                1
+                key
         );
 
         filterRunner.run(runCPU);
@@ -301,8 +301,10 @@ public class Main {
             }
             case "filter": {
                 String tableName = args[2];
+                int key = Integer.parseInt(args[3]);
                 runFilterOperator(
                         data.get(tableName),
+                        key,
                         runCPU
                 );
                 break;
@@ -405,7 +407,7 @@ public class Main {
         */
 
 //        runScanOperator(lineitemRecords, runCPU);
-//        runFilterOperator(lineitemRecords, runCPU);
+//        runFilterOperator(lineitemRecords, 2, runCPU);
 //        runProjectOperator(lineitemRecords, lineitemSchema, 4, 4, runCPU);
 //        runSortOperator(lineitemRecords, lineitemSchema, 1, runCPU);
 //        runGroupByOperator(lineitemRecords, 1, runCPU);

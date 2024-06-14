@@ -22,7 +22,7 @@ JVM_OPTIONS="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.reco
 
 OPERATORS=(
   "scan lineitem"
-  "filter lineitem"
+  "filter lineitem 2"
   "project lineitem 4 4"
   "sort lineitem 1"
   "groupby lineitem 1"
