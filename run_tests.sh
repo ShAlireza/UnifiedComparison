@@ -168,6 +168,6 @@ tornado --devices
 
 for ((i = 0; i < ${#OPERATORS[@]}; i++))
 do
-  tornado --printKernel --enableProfiler console --jvm=$JVM_OPTIONS --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${OPERATORS[$i]}
+  tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${OPERATORS[$i]}
 done
 
