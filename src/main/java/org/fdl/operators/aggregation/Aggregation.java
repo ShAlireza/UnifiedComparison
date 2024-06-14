@@ -26,7 +26,6 @@ public class Aggregation extends Operator {
 
     private final List<InternalRow> listInput;
     private final int key;
-    private final boolean runCPU;
     private long executionTime;
     private TornadoExecutionPlan executionPlan;
     private LongArray result;
