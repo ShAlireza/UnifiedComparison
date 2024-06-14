@@ -29,7 +29,6 @@ public class Sort extends Operator {
     private scala.collection.Iterator<InternalRow> sortedIterator;
     private boolean needToSort;
     private long executionTime;
-    private boolean runCPU;
     final private int key;
     private int groups;
     private int items;

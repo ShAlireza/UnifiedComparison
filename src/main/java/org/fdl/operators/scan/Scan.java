@@ -20,7 +20,6 @@ import java.util.NoSuchElementException;
 public class Scan extends Operator {
     private List<InternalRow> listInput;
     private int scanResultIndex;
-    final private boolean runCPU;
     private long executionTime;
     private long tornadoDataGenerationTime;
     private TornadoExecutionPlan executionPlan;

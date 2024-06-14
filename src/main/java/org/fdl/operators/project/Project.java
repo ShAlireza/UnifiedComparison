@@ -28,7 +28,6 @@ public class Project extends Operator {
     final private int rowSize;
     final private int projectStartIndex;
     final private int projectSize;
-    private boolean runCPU;
     private long executionTime;
     private long tornadoDataGenerationTime;
     private TornadoExecutionPlan executionPlan;
