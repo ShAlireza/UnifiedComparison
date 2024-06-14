@@ -24,7 +24,6 @@ public class Filter extends Operator {
     final private List<InternalRow> listInput;
     final private  int key;
     private float[] listInpuColumn;
-    private boolean runCPU = false;
     private int resultCount = 0;
     private long executionTime = 0;
     private long tornadoDataGenerationTime = 0;
