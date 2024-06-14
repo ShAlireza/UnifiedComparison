@@ -51,6 +51,7 @@ run_info () {
   echo "============================"
   echo "DEVICE: $DEVICE"
   echo "SCALE_FACTOR: $SF"
+  echo "RUN_CPU: $RUN_CPU"
   echo "============================"
   echo
 }
