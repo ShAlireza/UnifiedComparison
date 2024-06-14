@@ -65,7 +65,7 @@ setup_tpch_tables () {
 
 setup_tornadovm () {
   git clone $TORNADOVM_REPO
-  cd TORNADOVM_FOLDER
+  cd $TORNADOVM_FOLDER
   git checkout develop
   ./bin/tornadovm-installer --jdk jdk21 --backend opencl
   source setvars.sh
