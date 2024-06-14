@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -xe
+
 POSSIBLE_DEVICES=("cpu" "gpu" "fpga")
 SPARK_DOWNLOAD_URL="https://dlcdn.apache.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz"
 SPARK_FOLDER_NAME="spark-3.5.1-bin-hadoop3"
@@ -73,10 +75,10 @@ setup_tornadovm () {
 }
 
 setup () {
-  setup_spark
-  setup_tpch_dbgen
-  setup_tpch_tables
-  setup_tornadovm
+  setup_spark > /dev/null
+  setup_tpch_dbgen > /dev/null
+  setup_tpch_tables > /dev/null
+  setup_tornadovm > /dev/null
 }
 
 while getopts "d:s:" opt; do
