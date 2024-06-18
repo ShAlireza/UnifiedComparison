@@ -59,9 +59,6 @@ public class NestedLoopJoin extends Operator {
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
 
-        IntArray firstSize = IntArray.fromElements(this.firstTable.size());
-        IntArray secondSize = IntArray.fromElements(this.secondTable.size());
-
         IntArray result = IntArray.fromElements(0);
 
         for (int i = 0; i < firstTable.size(); i++) {
@@ -76,15 +73,15 @@ public class NestedLoopJoin extends Operator {
         TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, firstSize, secondSize)
-                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, firstSize, secondSize, result)
-//                .prebuiltTask("t0",
-//                        "tornadoJoin",
-//                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
-//                        new Object[] {firstKeys, secondKeys, result},
-//                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
-//                        device,
-//                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
+//                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, firstSize, secondSize, result)
+                .prebuiltTask("t0",
+                        "tornadoJoin",
+                        "/root/Ported-Spark/kernels/nestedloopjoin2.cl",
+                        new Object[] {firstKeys, secondKeys, result},
+                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
+                        device,
+                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
