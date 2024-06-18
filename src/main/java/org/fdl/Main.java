@@ -19,6 +19,7 @@ import org.fdl.operators.scan.csv.CSVFileFormat;
 import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
 import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
+import org.fdl.operators.spja.SPJARunner;
 import org.fdl.partitioner.Partitioner;
 import org.yaml.snakeyaml.Yaml;
 
@@ -210,6 +211,21 @@ public class Main {
         );
 
         hashJoinRunner.run(runCPU);
+    }
+
+    public static void runSPJAQuery(List<InternalRow> customer, List<InternalRow> orders, List<InternalRow> lineitem,
+                                    StructType customerSchema, StructType ordersSchema, StructType lineitemSchema,
+                                    boolean runCPU) {
+        SPJARunner spjaRunner = new SPJARunner(
+                customer,
+                orders,
+                lineitem,
+                customerSchema,
+                ordersSchema,
+                lineitemSchema
+        );
+
+        spjaRunner.run(runCPU);
     }
 
 
@@ -417,6 +433,16 @@ public class Main {
                         runCPU
                 );
                 break;
+            case "spja":
+                runSPJAQuery(
+                        data.get("customer"),
+                        data.get("orders"),
+                        data.get("lineitem"),
+                        schemas.get("customer"),
+                        schemas.get("orders"),
+                        schemas.get("lineitem"),
+                        runCPU
+                );
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }

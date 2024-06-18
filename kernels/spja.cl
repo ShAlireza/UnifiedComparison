@@ -1,16 +1,52 @@
+int stringCompare(char *buffer, char *str, int index, int length) {
+
+  for (int i = 0; i < length; i++) {
+      if (buffer[index + i] != str[i]) {
+        break;
+      }
+      buffer++;
+      str++;
+  }
+ 
+
+  return *(uchar *)buffer - *(uchar *)str;
+}
+
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void tornadoJoin(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *lineitem)
+__kernel void q3(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global int *customerStartingEnding, __global uchar *orders, __global int *ordersStartingEnding, __global uchar *lineitem, __global int *lineitemStartingEnding, __global int *results)
 {
-  int ordersRowSize = 24;
-  int customerRowSize = 24;
-  int lineitemRowSize = 24;
+  int ordersFieldsCount = 9;
+  int customerFieldsCount = 8;
+  int lineitemFieldsCount = 16;
 
-  int ordersIndex = get_global_id(0) * ordersRowSize + 24;
-  int customerIndex = get_global_id(1) * customerRowSize + 24;
-  int lineitemIndex = get_global_id(2) * lineitemRowSize + 24;
+  int ordersIndex = get_global_id(0) * ordersFieldsCount * 2 + 24;
+  int customerIndex = get_global_id(1) * customerFieldsCount * 2 + 24;
+  int lineitemIndex = get_global_id(2) * lineitemFieldsCount * 2 + 24;
 
-  
-  
+  int customerSixthFieldStart = customerStartingEnding[customerIndex + 6 * 2];
+  int customerSixthFieldEnd = customerStartingEnding[customerIndex + 6 * 2 + 1];
 
+  int customerZeroFieldStart = customerStartingEnding[customerIndex + 0 * 2];
+  int customerZeroFieldEnd = customerStartingEnding[customerIndex + 0 * 2 + 1];
+
+  int ordersZeroFieldStart = ordersStartingEnding[ordersIndex + 0 * 2];
+  int ordersZeroFieldEnd = ordersStartingEnding[ordersIndex + 0 * 2 + 1];
+
+  int ordersFirstFieldStart = ordersStartingEnding[ordersIndex + 1 * 2];
+  int ordersFirstFieldEnd = ordersStartingEnding[ordersIndex + 1 * 2 + 1];
+
+  int lineitemZeroFieldStart = lineitemStartingEnding[lineitemIndex + 0 * 2];
+  int lineitemZeroFieldEnd = lineitemStartingEnding[lineitemIndex + 0 * 2 + 1];
+
+  char * filterString = "BUILDING";
+  if (stringCompare(customer, filterString, customerSixthFieldStart + 24, 8)) {
+    if ((int)customer[customerZeroFieldStart + 24] == (int)orders[ordersFirstFieldStart + 24]) {
+      if ((int) orders[ordersZeroFieldStart + 24] == (int)lineitem[lineitemZeroFieldStart + 24]) {
+          atomic_add(results + 6, 1);
+      }
+    }
+  }
+
+  return;
 }
