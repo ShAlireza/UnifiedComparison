@@ -81,7 +81,7 @@ public class NestedLoopJoin extends Operator {
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
                         device,
-                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
+                        new int[] {firstKeys.getSize(), secondKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
