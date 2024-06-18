@@ -243,7 +243,7 @@ public class Main {
 
     public static RunConfig loadRunConfig(String filename) {
         Yaml yaml = new Yaml();
-        try  {
+        try {
             String yamlString = FileUtils.readFileToString(new File(filename), "UTF-8");
             return yaml.loadAs(yamlString, RunConfig.class);
         } catch (Exception e) {
@@ -268,6 +268,25 @@ public class Main {
             System.out.println(tableName);
             data.put(tableName, materializeData(tableName));
             schemas.put(tableName, readSchema(tableName).getProjectedSchema());
+        }
+
+        int[] firstAndEndings = new int[data.get("lineitem").size() * schemas.get("lineitem").length() * 2];
+
+        byte[] lineitemBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(
+                        data.get("lineitem"),
+                        schemas.get("lineitem"),
+                        firstAndEndings
+                )
+        );
+
+        System.out.println("First 8 bytes of lineitem.");
+        for (int i = 0; i < 8; i++) {
+            System.out.println(lineitemBytes[i]);
+        }
+        System.out.println("Starting and Endings.");
+        for (int i = 0; i < 4; i++) {
+            System.out.println(firstAndEndings[i]);
         }
 
         Process p = null;

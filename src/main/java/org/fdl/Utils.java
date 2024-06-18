@@ -71,12 +71,44 @@ public class Utils {
         return bytes;
     }
 
+    public static List<byte[]> rowToByteArray(InternalRow row, StructType schema, int[] firstAndEndings, int index) {
+        ArrayList<byte[]> bytes = new ArrayList<>(row.numFields());
+
+        int byteIndex = 0;
+        if (index != 0) {
+            byteIndex = firstAndEndings[schema.length() * index * 2 - 1] + 1;
+        }
+        for (int i = 0; i < row.numFields(); i++) {
+            firstAndEndings[schema.length() * index * 2 + i * 2] = byteIndex;
+
+            DataType dataType = schema.fields()[i].dataType();
+            byte[] fieldBytes = Utils.fieldToByteArray(row, i, dataType);
+            bytes.add(fieldBytes);
+
+            byteIndex += fieldBytes.length;
+            firstAndEndings[schema.length() * index * 2 + i * 2 + 1] = byteIndex - 1;
+        }
+
+        return bytes;
+    }
+
     public static List<byte[]> rowsToByteArray(List<InternalRow> rows, StructType schema, int fieldToBringFirst) {
         ArrayList<byte[]> bytes = new ArrayList<>(rows.size());
         for (InternalRow row : rows) {
             List<byte[]> rowBytes = Utils.rowToByteArray(row, schema, fieldToBringFirst);
             bytes.add(Utils.mergeByteArrays(rowBytes));
         }
+        return bytes;
+    }
+
+    public static List<byte[]> rowsToByteArray(List<InternalRow> rows, StructType schema, int[] firstAndEndings) {
+        ArrayList<byte[]> bytes = new ArrayList<>(rows.size());
+
+        for (int i = 0; i < rows.size(); i++) {
+            List<byte[]> rowBytes = Utils.rowToByteArray(rows.get(i), schema, firstAndEndings, i);
+            bytes.add(Utils.mergeByteArrays(rowBytes));
+        }
+
         return bytes;
     }
 
@@ -90,6 +122,22 @@ public class Utils {
             currentIndex += byteArray.length;
         }
 
+        return result;
+    }
+
+    public static byte[] mergeByteArrays(List<byte[]> byteArrays, int[] startAndEndings) {
+        int totalLength = byteArrays.stream().mapToInt(array -> array.length).sum();
+        byte[] result = new byte[totalLength];
+
+        int currentIndex = 0;
+        for (int i = 0; i < byteArrays.size(); i++) {
+            startAndEndings[2 * i] = currentIndex;
+
+            System.arraycopy(byteArrays.get(i), 0, result, currentIndex, byteArrays.get(i).length);
+            currentIndex += byteArrays.get(i).length;
+
+            startAndEndings[2 * i + 1] = currentIndex - 1;
+        }
         return result;
     }
 
