@@ -77,7 +77,7 @@ public class NestedLoopJoin extends Operator {
 //                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, firstSize, secondSize, result)
                 .prebuiltTask("t0",
                         "tornadoJoin",
-                        "/root/Ported-Spark/kernels/nestedloopjoin2.cl",
+                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
                         device,
