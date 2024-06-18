@@ -3,6 +3,7 @@ package org.fdl.operators.nestedloopjoin;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
+import scala.Int;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.annotations.Reduce;
@@ -41,10 +42,11 @@ public class NestedLoopJoin extends Operator {
         this.tornadoSetup();
     }
 
-    public static void tornadoJoin(IntArray firstKeys, IntArray secondKeys, IntArray result) {
-        for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
+    public static void tornadoJoin(IntArray firstKeys, IntArray secondKeys, IntArray firstSize, IntArray secondSize,
+                                   IntArray result) {
+        for (@Parallel int i = 0; i < firstSize.get(0); i++) {
             long key1 = firstKeys.get(i);
-            for (@Parallel int j = 0; j < secondKeys.getSize(); j++) {
+            for (@Parallel int j = 0; j < secondSize.get(0); j++) {
                 if (key1 == secondKeys.get(j)) {
                     result.set(0, result.get(0) + 1);
                 }
@@ -56,6 +58,9 @@ public class NestedLoopJoin extends Operator {
         long start = System.nanoTime();
         IntArray firstKeys = new IntArray(this.firstTable.size());
         IntArray secondKeys = new IntArray(this.secondTable.size());
+
+        IntArray firstSize = IntArray.fromElements(this.firstTable.size());
+        IntArray secondSize = IntArray.fromElements(this.secondTable.size());
 
         IntArray result = IntArray.fromElements(0);
 
@@ -71,15 +76,15 @@ public class NestedLoopJoin extends Operator {
         TornadoDevice device = this.getDevice();
 
         TaskGraph taskGraph = new TaskGraph("s0")
-                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys)
-//                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, result)
-                .prebuiltTask("t0",
-                        "tornadoJoin",
-                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
-                        new Object[] {firstKeys, secondKeys, result},
-                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
-                        device,
-                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys, secondKeys, firstSize, secondSize)
+                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, firstSize, secondSize, result)
+//                .prebuiltTask("t0",
+//                        "tornadoJoin",
+//                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
+//                        new Object[] {firstKeys, secondKeys, result},
+//                        new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
+//                        device,
+//                        new int[] {secondKeys.getSize(), firstKeys.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();

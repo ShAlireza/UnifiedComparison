@@ -11,6 +11,4 @@ WHERE
   AND l.orderkey = o.orderkey
   AND o.orderdate < DATE '1995-03-15'
   AND l.shipdate > DATE '1995-03-15'
-GROUP BY
-  l.orderkey
 ;
