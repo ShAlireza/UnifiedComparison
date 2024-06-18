@@ -281,11 +281,11 @@ public class Main {
         );
 
         System.out.println("First 8 bytes of lineitem.");
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 16; i++) {
             System.out.println(lineitemBytes[i]);
         }
         System.out.println("Starting and Endings.");
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 8; i++) {
             System.out.println(firstAndEndings[i]);
         }
 
