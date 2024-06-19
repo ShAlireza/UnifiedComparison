@@ -1,4 +1,4 @@
-int stringCompare(char *buffer, char *str, int index, int length) {
+int stringCompare(uchar *buffer, char *str, int index, int length) {
 
   for (int i = 0; i < length; i++) {
       if (buffer[index + i] != str[i]) {
