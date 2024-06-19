@@ -18,18 +18,18 @@ int stringCompare(uchar *buffer, __constant char *str, int index, int length) {
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void q3(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global int *customerStartingEnding, __global uchar *orders, __global int *ordersStartingEnding, __global uchar *lineitem, __global int *lineitemStartingEnding, __global int *results)
+__kernel void q3(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global int *customerStartingEnding, __global uchar *orders, __global uchar *lineitem, __global int *results)
 {
-  int ordersFieldsCount = 9;
-  int customerFieldsCount = 8;
-  int lineitemFieldsCount = 16;
+  int ordersFieldsCount = 2;
+  int customerFieldsCount = 2;
+  int lineitemFieldsCount = 1;
 
-  int ordersIndex = get_global_id(0) * ordersFieldsCount * 2 + 24;
-  int customerIndex = get_global_id(1) * customerFieldsCount * 2 + 24;
-  int lineitemIndex = get_global_id(2) * lineitemFieldsCount * 2 + 24;
+  int ordersIndex = get_global_id(0) * ordersFieldsCount * 2 + 6;
+  int customerIndex = get_global_id(1) * customerFieldsCount * 2 + 6;
+  int lineitemIndex = get_global_id(2) * lineitemFieldsCount * 2 + 6;
 
-  int customerSixthFieldStart = customerStartingEnding[customerIndex + 6 * 2];
-  int customerSixthFieldEnd = customerStartingEnding[customerIndex + 6 * 2 + 1];
+  int customerSixthFieldStart = customerStartingEnding[customerIndex + 1 * 2];
+  int customerSixthFieldEnd = customerStartingEnding[customerIndex + 1 * 2 + 1];
 
   int customerZeroFieldStart = customerStartingEnding[customerIndex + 0 * 2];
   int customerZeroFieldEnd = customerStartingEnding[customerIndex + 0 * 2 + 1];
