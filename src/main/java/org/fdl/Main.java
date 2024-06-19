@@ -443,6 +443,7 @@ public class Main {
                         schemas.get("lineitem"),
                         runCPU
                 );
+                break;
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }

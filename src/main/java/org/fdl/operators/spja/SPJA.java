@@ -99,10 +99,10 @@ public class SPJA extends Operator {
                         Config.getInstance().getKernelsDir() + "/spja.cl",
                         new Object[]{customerByteArray, customerFirstEndingIntArray,
                                 ordersByteArray, ordersFirstEndingIntArray,
-                                lineitemByteArray, lineitemFirstEndingIntArray},
+                                lineitemByteArray, lineitemFirstEndingIntArray, results},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE,
                                 Access.READ_WRITE, Access.READ_WRITE,
-                                Access.READ_WRITE, Access.READ_WRITE},
+                                Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{orders.size(), customer.size(), lineitem.size()})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, results);

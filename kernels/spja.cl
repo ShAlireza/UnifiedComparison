@@ -1,15 +1,19 @@
-int stringCompare(uchar *buffer, char *str, int index, int length) {
+__constant char * filterString = "BUILDING";
+
+int stringCompare(uchar *buffer, __constant char *str, int index, int length) {
 
   for (int i = 0; i < length; i++) {
       if (buffer[index + i] != str[i]) {
-        break;
+        return 0;
+        // break;
       }
-      buffer++;
-      str++;
+      // buffer++;
+      // str++;
   }
  
+  return 1;
 
-  return *(uchar *)buffer - *(uchar *)str;
+  // return *(uchar *)buffer - *(uchar *)str;
 }
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
@@ -39,7 +43,6 @@ __kernel void q3(__global long *_kernel_context, __constant uchar *_constant_reg
   int lineitemZeroFieldStart = lineitemStartingEnding[lineitemIndex + 0 * 2];
   int lineitemZeroFieldEnd = lineitemStartingEnding[lineitemIndex + 0 * 2 + 1];
 
-  char * filterString = "BUILDING";
   if (stringCompare(customer, filterString, customerSixthFieldStart + 24, 8)) {
     if ((int)customer[customerZeroFieldStart + 24] == (int)orders[ordersFirstFieldStart + 24]) {
       if ((int) orders[ordersZeroFieldStart + 24] == (int)lineitem[lineitemZeroFieldStart + 24]) {
