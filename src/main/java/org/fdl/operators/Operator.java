@@ -28,6 +28,17 @@ public abstract class Operator implements Iterable<InternalRow>, Runnable {
             );
         } catch (Exception e) {
             e.printStackTrace();
+        }
+        deviceType = TornadoDeviceType.FPGA;
+
+        try {
+            device = Utils.getDevice(
+                    TornadoRuntime.getTornadoRuntime(),
+                    TornadoVMBackendType.OPENCL,
+                    deviceType
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
             System.exit(1);
         }
 //        System.out.println("---- Device Info ----");
