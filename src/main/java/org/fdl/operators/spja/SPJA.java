@@ -157,6 +157,7 @@ public class SPJA extends Operator {
 
         validateLineitemFilter();
         validateOrdersFilter();
+        validateCustomerFilter();
     }
 
     public void validateLineitemFilter() {
