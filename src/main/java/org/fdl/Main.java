@@ -430,10 +430,6 @@ public class Main {
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }
 
-
-        System.out.println(DateParser.stringToDate(UTF8String.fromString("1995-03-15")));
-
-
         /*
             Run different operator examples for lineitem and supplier tables.
         */

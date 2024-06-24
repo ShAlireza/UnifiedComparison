@@ -15,6 +15,7 @@ import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -27,11 +28,16 @@ public class SPJA extends Operator {
     private final StructType ordersSchema;
     private final StructType lineitemSchema;
     private long executionTime;
-    private TornadoExecutionPlan executionPlan;
+    private TornadoExecutionPlan filtersExecutionPlan;
+    private TornadoExecutionPlan joinsExecutionPlan;
     private IntArray results;
     private ByteArray filterLineitemResults;
     private ByteArray filterOrdersResults;
     private ByteArray filterCustomerResults;
+
+    private byte[] filteredLineitem;
+    private byte[] filteredOrders;
+    private byte[] filteredCustomer;
     private long tornadoDataGenerationTime;
 
     public SPJA(
@@ -135,21 +141,41 @@ public class SPJA extends Operator {
                         filterLineitemTG.snapshot(), filterOrdersTG.snapshot(), filterCustomerTG.snapshot()
                 ).withDevice(device)
         ) {
-            this.executionPlan = tempExecutionPlan;
+            this.filtersExecutionPlan = tempExecutionPlan;
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
-        this.executionPlan.withWarmUp();
+        this.filtersExecutionPlan.withWarmUp();
         this.results = results;
         this.filterLineitemResults = filterLineitemResults;
         this.filterOrdersResults = filterOrdersResults;
         this.filterCustomerResults = filterCustomerResults;
     }
 
+    private byte[] applyFilter(ByteArray filterResult, List<InternalRow> table, StructType tableSchema) {
+        ArrayList<InternalRow> filteredRows = new ArrayList<>();
+        for (int i = 0; i < table.size(); i++) {
+            if (filterResult.get(i) == 1) {
+                filteredRows.add(table.get(i));
+            }
+        }
+
+        return Utils.mergeByteArrays(
+                Utils.rowsToByteArray(filteredRows, tableSchema, 0)
+        );
+    }
+
+    private void runFilter() {
+        this.filtersExecutionPlan.execute();
+        this.filteredLineitem = this.applyFilter(this.filterLineitemResults, this.lineitem, this.lineitemSchema);
+        this.filteredOrders = this.applyFilter(this.filterOrdersResults, this.orders, this.ordersSchema);
+        this.filteredCustomer = this.applyFilter(this.filterCustomerResults, this.customer, this.customerSchema);
+    }
+
     public void run() {
         long start = System.nanoTime();
-        executionPlan.execute();
+        this.runFilter();
         executionTime = System.nanoTime() - start;
 
         System.out.println("Results: ");
