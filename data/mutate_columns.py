@@ -8,7 +8,7 @@ with open("customer.tbl", mode='r') as file:
     for i in range(10):
         row = next(csv_reader)
         value = unique_values.get(row[6])
-        if value:
+        if value is not None:
             unique_values[value] += 1
         else:
             unique_values[value] = 0
