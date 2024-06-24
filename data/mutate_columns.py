@@ -9,9 +9,9 @@ with open("customer.tbl", mode='r') as file:
         row = next(csv_reader)
         value = unique_values.get(row[6])
         if value is not None:
-            unique_values[value] += 1
+            unique_values[row[6]] += 1
         else:
-            unique_values[value] = 0
+            unique_values[row[6]] = 0
 
 
 print(unique_values)
