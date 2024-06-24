@@ -26,6 +26,7 @@ public abstract class Operator implements Iterable<InternalRow>, Runnable {
                     TornadoVMBackendType.OPENCL,
                     deviceType
             );
+            return device;
         } catch (Exception e) {
             e.printStackTrace();
         }
