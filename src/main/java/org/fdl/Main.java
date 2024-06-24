@@ -6,6 +6,7 @@ import org.apache.spark.paths.SparkPath;
 import org.apache.spark.sql.catalyst.InternalRow;
 import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
+import org.apache.spark.unsafe.types.UTF8String;
 import org.fdl.operators.aggregation.AggregationRunner;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
@@ -286,25 +287,6 @@ public class Main {
             schemas.put(tableName, readSchema(tableName).getProjectedSchema());
         }
 
-        int[] firstAndEndings = new int[data.get("lineitem").size() * schemas.get("lineitem").length() * 2];
-
-        byte[] lineitemBytes = Utils.mergeByteArrays(
-                Utils.rowsToByteArray(
-                        data.get("lineitem"),
-                        schemas.get("lineitem"),
-                        firstAndEndings
-                )
-        );
-
-        System.out.println("First 30 bytes of lineitem.");
-        for (int i = 0; i < 30; i++) {
-            System.out.println(lineitemBytes[i]);
-        }
-        System.out.println("Starting and Endings.");
-        for (int i = 0; i < 12; i++) {
-            System.out.println(firstAndEndings[i]);
-        }
-
         Process p = null;
         if (!runCPU) {
             p = runNvidiaSMI(new String[]{
@@ -447,6 +429,10 @@ public class Main {
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }
+
+
+        System.out.println(DateParser.stringToDate(UTF8String.fromString("1995-03-15")));
+
 
         /*
             Run different operator examples for lineitem and supplier tables.

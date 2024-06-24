@@ -46,8 +46,9 @@ public class Utils {
             buffer.putFloat(row.getFloat(fieldNumber));
             fieldBytes = buffer.array();
         } else if (dataType == DataTypes.DateType) {
-            // TODO: get bytes for DateType
-            fieldBytes = null;
+            ByteBuffer buffer = ByteBuffer.allocate(Integer.BYTES);
+            buffer.putInt(row.getInt(fieldNumber));
+            fieldBytes = buffer.array();
         }
         else {
             fieldBytes = row.getBinary(fieldNumber);
