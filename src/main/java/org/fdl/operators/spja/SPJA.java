@@ -71,6 +71,11 @@ public class SPJA extends Operator {
         );
 
         System.out.println(Utils.getRowSize(this.lineitem.get(0), this.lineitemSchema));
+        for (int i = 0; i < this.lineitem.size(); i++) {
+            if (Utils.getRowSize(this.lineitem.get(i), this.lineitemSchema) != 8) {
+                System.out.println("Row " + i + " has size: " + Utils.getRowSize(this.lineitem.get(i), this.lineitemSchema));
+            }
+        }
 
         ByteArray customerByteArray = ByteArray.fromArray(customerBytes);
 
