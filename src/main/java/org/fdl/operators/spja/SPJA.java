@@ -122,7 +122,7 @@ public class SPJA extends Operator {
                         customerByteArray
                 )
                 .prebuiltTask("t0",
-                        "filterOrders",
+                        "filterCustomer",
                         Config.getInstance().getKernelsDir() + "/spja.cl",
                         new Object[]{customerByteArray, filterCustomerResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
