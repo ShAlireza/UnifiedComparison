@@ -31,6 +31,7 @@ public class SPJA extends Operator {
     private IntArray results;
     private ByteArray filterLineitemResults;
     private ByteArray filterOrdersResults;
+    private ByteArray filterCustomerResults;
     private long tornadoDataGenerationTime;
 
     public SPJA(
@@ -81,6 +82,7 @@ public class SPJA extends Operator {
 
         ByteArray filterLineitemResults = new ByteArray(this.lineitem.size());
         ByteArray filterOrdersResults = new ByteArray(this.orders.size());
+        ByteArray filterCustomerResults = new ByteArray(this.customer.size());
 
         this.tornadoDataGenerationTime = System.nanoTime() - start;
 
@@ -114,9 +116,23 @@ public class SPJA extends Operator {
                         new int[]{orders.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, filterOrdersResults);
 
+        TaskGraph filterCustomerTG = new TaskGraph("s2")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        customerByteArray
+                )
+                .prebuiltTask("t0",
+                        "filterOrders",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{customerByteArray, filterCustomerResults},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{customer.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, filterCustomerResults);
+
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        filterLineitemTG.snapshot(), filterOrdersTG.snapshot()
+                        filterLineitemTG.snapshot(), filterOrdersTG.snapshot(), filterCustomerTG.snapshot()
                 ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;
@@ -128,6 +144,7 @@ public class SPJA extends Operator {
         this.results = results;
         this.filterLineitemResults = filterLineitemResults;
         this.filterOrdersResults = filterOrdersResults;
+        this.filterCustomerResults = filterCustomerResults;
     }
 
     public void run() {
@@ -172,6 +189,23 @@ public class SPJA extends Operator {
         }
 
         System.out.println("CPU Orders Filter Results: " + counter);
+    }
+
+
+    public void validateCustomerFilter() {
+        int counter = 0;
+        for (int i = 0; i < this.filterCustomerResults.getSize(); i++) {
+            if (this.filterCustomerResults.get(i) == 1)
+                counter++;
+        }
+        System.out.println("Tornado Customer Filter Results: " + counter);
+        counter = 0;
+        for (int i = 0; i < this.customer.size(); i++) {
+            if (this.customer.get(i).getInt(1) == 0)
+                counter++;
+        }
+
+        System.out.println("CPU Customer Filter Results: " + counter);
     }
 
     public long getExecutionTime() {
