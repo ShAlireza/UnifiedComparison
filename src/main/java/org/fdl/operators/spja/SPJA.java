@@ -83,6 +83,8 @@ public class SPJA extends Operator {
 
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
 
+        System.out.println("LineitemBytes size: " + lineitemByteArray.getNumBytesOfSegmentWithHeader());
+
         IntArray results = IntArray.fromElements(0);
         ByteArray filterLineitemResults = new ByteArray(this.lineitem.size());
 
