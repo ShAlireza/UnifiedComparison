@@ -70,6 +70,8 @@ public class SPJA extends Operator {
                 Utils.rowsToByteArray(this.lineitem, this.lineitemSchema, 0)
         );
 
+        System.out.println(Utils.getRowSize(this.lineitem.get(0), this.lineitemSchema));
+
         ByteArray customerByteArray = ByteArray.fromArray(customerBytes);
 
         ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
