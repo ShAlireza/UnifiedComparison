@@ -94,7 +94,7 @@ public class SPJA extends Operator {
 
         TaskGraph taskGraph = new TaskGraph("s0")
                 .transferToDevice(
-                        DataTransferMode.FIRST_EXECUTION,
+                        DataTransferMode.EVERY_EXECUTION,
                         lineitemByteArray
                 )
                 .prebuiltTask("t0",
@@ -104,7 +104,7 @@ public class SPJA extends Operator {
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{lineitem.size()})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, filterLineitemResults);
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, filterLineitemResults);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
