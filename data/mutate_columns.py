@@ -6,5 +6,6 @@ with open("customer.tbl", mode='r') as file:
     csv_reader = csv.reader(file, delimiter='|')
     next(csv_reader)
     for i in range(10):
-        print(next(csv_reader))
+        row = next(csv_reader)
+        print(row[6])
 
