@@ -26,8 +26,14 @@ __kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_
   int rowSize = 4 * 2;
 
   int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 4));
 
-
+  if (value > 9204) {
+    results[index] = 1;
+  } else {
+    results[index] = 0;
+  }
 
   return;
 }
