@@ -30,6 +30,7 @@ public class SPJA extends Operator {
     private TornadoExecutionPlan executionPlan;
     private IntArray results;
     private ByteArray filterLineitemResults;
+    private ByteArray filterOrdersResults;
     private long tornadoDataGenerationTime;
 
     public SPJA(
@@ -70,29 +71,22 @@ public class SPJA extends Operator {
                 Utils.rowsToByteArray(this.lineitem, this.lineitemSchema, 0)
         );
 
-        System.out.println(Utils.getRowSize(this.lineitem.get(0), this.lineitemSchema));
-        for (int i = 0; i < this.lineitem.size(); i++) {
-            if (Utils.getRowSize(this.lineitem.get(i), this.lineitemSchema) != 8) {
-                System.out.println("Row " + i + " has size: " + Utils.getRowSize(this.lineitem.get(i), this.lineitemSchema));
-            }
-        }
-
         ByteArray customerByteArray = ByteArray.fromArray(customerBytes);
 
         ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
 
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
 
-        System.out.println("LineitemBytes size: " + lineitemByteArray.getNumBytesOfSegmentWithHeader());
-
         IntArray results = IntArray.fromElements(0);
+
         ByteArray filterLineitemResults = new ByteArray(this.lineitem.size());
+        ByteArray filterOrdersResults = new ByteArray(this.orders.size());
 
         this.tornadoDataGenerationTime = System.nanoTime() - start;
 
         TornadoDevice device = this.getDevice();
 
-        TaskGraph taskGraph = new TaskGraph("s0")
+        TaskGraph filterLineitemTG = new TaskGraph("s0")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
                         lineitemByteArray
@@ -106,9 +100,23 @@ public class SPJA extends Operator {
                         new int[]{lineitem.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, filterLineitemResults);
 
+        TaskGraph filterOrdersTG = new TaskGraph("s1")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        ordersByteArray
+                )
+                .prebuiltTask("t0",
+                        "filterOrders",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{ordersByteArray, filterOrdersResults},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{lineitem.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, filterOrdersResults);
+
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        taskGraph.snapshot()
+                        filterLineitemTG.snapshot(), filterOrdersTG.snapshot()
                 ).withDevice(device)
         ) {
             this.executionPlan = tempExecutionPlan;
@@ -119,6 +127,7 @@ public class SPJA extends Operator {
         this.executionPlan.withWarmUp();
         this.results = results;
         this.filterLineitemResults = filterLineitemResults;
+        this.filterOrdersResults = filterOrdersResults;
     }
 
     public void run() {
@@ -129,22 +138,40 @@ public class SPJA extends Operator {
         System.out.println("Results: ");
         System.out.println(this.results.get(0));
 
+        validateLineitemFilter();
+        validateOrdersFilter();
+    }
+
+    public void validateLineitemFilter() {
         int counter = 0;
         for (int i = 0; i < this.filterLineitemResults.getSize(); i++) {
             if (this.filterLineitemResults.get(i) == 1)
                 counter++;
         }
-
-        System.out.println("Tornado Filter Results: " + counter);
-
+        System.out.println("Tornado Lineitem Filter Results: " + counter);
         counter = 0;
         for (int i = 0; i < this.lineitem.size(); i++) {
             if (this.lineitem.get(i).getInt(1) > 9204)
-//            if (this.lineitem.get(i).getInt(0) < 100)
                 counter++;
         }
 
-        System.out.println("CPU Filter Results: " + counter);
+        System.out.println("CPU Lineitem Filter Results: " + counter);
+    }
+
+    public void validateOrdersFilter() {
+        int counter = 0;
+        for (int i = 0; i < this.filterOrdersResults.getSize(); i++) {
+            if (this.filterOrdersResults.get(i) == 1)
+                counter++;
+        }
+        System.out.println("Tornado Orders Filter Results: " + counter);
+        counter = 0;
+        for (int i = 0; i < this.orders.size(); i++) {
+            if (this.orders.get(i).getInt(2) < 9204)
+                counter++;
+        }
+
+        System.out.println("CPU Orders Filter Results: " + counter);
     }
 
     public long getExecutionTime() {
