@@ -5,8 +5,7 @@ unique_values = {}
 with open("customer.tbl", mode='r') as file:
     csv_reader = csv.reader(file, delimiter='|')
     next(csv_reader)
-    for i in range(10):
-        row = next(csv_reader)
+    for row in csv_reader:
         value = unique_values.get(row[6])
         if value:
             unique_values[row[6]] += 1
