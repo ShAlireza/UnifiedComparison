@@ -91,7 +91,7 @@ public class SPJA extends Operator {
                 .prebuiltTask("t0",
                         "filterLineitem",
                         Config.getInstance().getKernelsDir() + "/spja.cl",
-                        new Object[]{lineitemByteArray, },
+                        new Object[]{lineitemByteArray, filterLineitemResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{lineitem.size()})
