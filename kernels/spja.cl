@@ -49,7 +49,7 @@ __kernel void filterOrders(__global long *_kernel_context, __constant uchar *_co
 
   int startingPoint = index * rowSize + 24;
   
-  int value = *((__global int *)(lineitem + startingPoint + 2 * 4));
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
 
   if (value < 9204) {
     results[index + 24] = 1;
