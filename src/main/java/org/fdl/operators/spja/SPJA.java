@@ -139,8 +139,8 @@ public class SPJA extends Operator {
 
         counter = 0;
         for (int i = 0; i < this.lineitem.size(); i++) {
-//            if (this.lineitem.get(i).getInt(0) > 9204)
-            if (this.lineitem.get(i).getInt(0) < 100)
+            if (this.lineitem.get(i).getInt(0) > 9204)
+//            if (this.lineitem.get(i).getInt(0) < 100)
                 counter++;
         }
 
