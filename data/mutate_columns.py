@@ -16,7 +16,7 @@ with open("customer.tbl", mode='r') as file:
 
         row[6] = unique_values[row[6]]
 
-        rows.append[row]
+        rows.append(row)
 
 
 with open("customer.tbl.v2", mode='w', newline='') as file:
