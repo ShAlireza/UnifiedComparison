@@ -25,6 +25,17 @@ import java.util.List;
 
 public class Utils {
 
+    public static byte[] reverseByteArray(byte[] array) {
+        for(int i = 0; i < array.length / 2; i++)
+        {
+            byte temp = array[i];
+            array[i] = array[array.length - i - 1];
+            array[array.length - i - 1] = temp;
+        }
+
+        return array;
+    }
+
     public static byte[] fieldToByteArray(InternalRow row, int fieldNumber, DataType dataType) {
         byte[] fieldBytes;
         if (dataType == DataTypes.StringType) {
@@ -54,7 +65,7 @@ public class Utils {
             fieldBytes = row.getBinary(fieldNumber);
         }
 
-        return fieldBytes;
+        return reverseByteArray(fieldBytes);
     }
 
     public static List<byte[]> rowToByteArray(InternalRow row, StructType schema, int fieldToBringFirst) {
