@@ -92,16 +92,16 @@ __kernel void joinLineItemOrders(__global long *_kernel_context, __constant ucha
     int lineitemRowSize = 4 * 2;
     int ordersRowSize = 4 * 3;
 
-    int lineitemStartingPoint = index * lineitemRowSize + 24;
-    int ordersStartingPoint = index * ordersRowSize + 24;
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
   
     int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
     int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
 
     if (lineitemValue == orderValue) {
-        results[lineitemIndex + 24] = 1;
+        result[lineitemIndex + 24] = 1;
     } else {
-        results[lineitemIndex + 24] = 0;
+        result[lineitemIndex + 24] = 0;
     }
 
     return;
@@ -117,16 +117,16 @@ __kernel void joinCustomerOrders(__global long *_kernel_context, __constant ucha
     int customerRowSize = 4 * 2;
     int ordersRowSize = 4 * 3;
 
-    int customerStartingPoint = index * customerRowSize + 24;
-    int ordersStartingPoint = index * ordersRowSize + 24;
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
   
     int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
     int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
 
     if (customerValue == orderValue) {
-        results[ordersIndex + 24] = 1;
+        result[ordersIndex + 24] = 1;
     } else {
-        results[ordersIndex + 24] = 0;
+        result[ordersIndex + 24] = 0;
     }
 
     return;
