@@ -231,7 +231,7 @@ public class SPJA extends Operator {
                         new Object[]{lineitemByteArray, updatedOrdersByteArray, joinLineitemOrderResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{this.filteredLineitem.size()})
+                        new int[]{this.filteredLineitem.size(), updatedOrders.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrderResult);
 
         try (
