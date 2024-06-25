@@ -210,22 +210,22 @@ public class SPJA extends Operator {
 
         System.out.println("First join result: " + updatedOrders.size());
 
-        ordersBytes = Utils.mergeByteArrays(
+        byte[] updatedOrdersBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedOrders, this.ordersSchema, 0)
         );
-        ordersByteArray = ByteArray.fromArray(ordersBytes);
+        ByteArray updatedOrdersByteArray = ByteArray.fromArray(ordersBytes);
 
         ByteArray joinLineitemOrderResult = new ByteArray(this.filteredLineitem.size());
 
         TaskGraph joinLineitemOrdersTG = new TaskGraph("s4")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
-                        lineitemByteArray, ordersByteArray
+                        lineitemByteArray, updatedOrdersByteArray
                 )
                 .prebuiltTask("t0",
                         "joinLineitemOrders",
                         Config.getInstance().getKernelsDir() + "/spja.cl",
-                        new Object[]{lineitemByteArray, ordersByteArray, joinLineitemOrderResult},
+                        new Object[]{lineitemByteArray, updatedOrdersByteArray, joinLineitemOrderResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.filteredLineitem.size()})
