@@ -256,9 +256,45 @@ public class SPJA extends Operator {
 
         System.out.println("Final Join Result: " + updatedLineitem.size());
 
-        this.validateJoinResult(
-                this.filteredLineitem, updatedOrders, 0, 0, updatedLineitem.size()
+//        this.validateJoinResult(
+//                this.filteredLineitem, updatedOrders, 0, 0, updatedLineitem.size()
+//        );
+
+        byte[] updatedLineitemBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(updatedLineitem, this.lineitemSchema, 0)
         );
+        ByteArray updatedLineitemByteArray = ByteArray.fromArray(updatedLineitemBytes);
+        IntArray aggregationResult = IntArray.fromElements(0);
+
+        TaskGraph aggregationTG = new TaskGraph("s5")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        updatedLineitemByteArray
+                )
+                .prebuiltTask("t0",
+                        "aggregation",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{updatedLineitemByteArray, aggregationResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitem.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, aggregationResult);
+
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        aggregationTG.snapshot()
+                ).withDevice(device)
+        ) {
+
+            tempExecutionPlan.withWarmUp();
+
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("Final result: " + aggregationResult.get(0));
+        validateAggregation(updatedLineitem, aggregationResult.get(0));
     }
 
     private byte[] applyFilter(ByteArray filterResult, List<InternalRow> table, StructType tableSchema) {
@@ -284,6 +320,7 @@ public class SPJA extends Operator {
 
         return filteredRows;
     }
+
     private void runFilter() {
         this.filtersExecutionPlan.execute();
         this.filteredLineitem = this.applyFilter(this.filterLineitemResults, this.lineitem);
@@ -321,6 +358,16 @@ public class SPJA extends Operator {
 
         System.out.println("CPU Join Result: " + counter);
         System.out.println("Tornado Join Result: " + tornadoResult);
+    }
+
+    public void validateAggregation(List<InternalRow> rows, int tornadoResult) {
+        int result = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            result += rows.get(i).getInt(0);
+        }
+
+        System.out.println("CPU Aggregation result: " + result);
+        System.out.println("Tornado Aggregation result: " + tornadoResult);
     }
 
     public void validateLineitemFilter() {

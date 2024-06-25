@@ -128,21 +128,22 @@ __kernel void joinCustomerOrders(__global long *_kernel_context, __constant ucha
     return;
 }
 
+
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void q3(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *lineitem, __global int *results)
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *result)
 {
-  int ordersFieldsCount = 2;
-  int customerFieldsCount = 2;
-  int lineitemFieldsCount = 1;
 
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
 
-  int customerLineitemIndex = get_global_id(0);
-  int ordersIndex = get_global_id(1);
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
 
-  // TODO join  customer and orders
-  // TODO join lineitem and orders
-
+  atomic_add(result, value)
 
   return;
 }
+
+
