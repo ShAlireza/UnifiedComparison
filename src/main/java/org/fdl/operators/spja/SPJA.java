@@ -380,7 +380,7 @@ public class SPJA extends Operator {
         System.out.println("Tornado Lineitem Filter Results: " + counter);
         counter = 0;
         for (int i = 0; i < this.lineitem.size(); i++) {
-            if (this.lineitem.get(i).getInt(1) > 9204)
+            if (this.lineitem.get(i).getInt(3) > 9204)
                 counter++;
         }
 
