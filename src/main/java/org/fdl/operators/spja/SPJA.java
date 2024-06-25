@@ -210,7 +210,7 @@ public class SPJA extends Operator {
 
         System.out.println("First join result: " + updatedOrders.size());
         this.validateJoinResult(
-                this.filteredCustomer, this.filteredOrders, 0, 1, updatedOrders.size()
+                this.filteredOrders, this.filteredCustomer, 1, 0, updatedOrders.size()
         );
 
         byte[] updatedOrdersBytes = Utils.mergeByteArrays(

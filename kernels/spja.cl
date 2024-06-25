@@ -125,8 +125,6 @@ __kernel void joinCustomerOrders(__global long *_kernel_context, __constant ucha
 
     if (customerValue == orderValue) {
         result[ordersIndex + 24] = 1;
-    } else {
-        result[ordersIndex + 24] = 0;
     }
 
     return;
