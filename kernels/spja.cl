@@ -119,8 +119,11 @@ __kernel void aggregation(__global long *_kernel_context, __constant uchar *_con
   int startingPoint = index * rowSize + 24;
   
   int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
 
-  atom_add(result + 3, value);
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
 
   return;
 }
