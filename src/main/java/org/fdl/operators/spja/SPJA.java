@@ -362,9 +362,9 @@ public class SPJA extends Operator {
     }
 
     public void validateAggregation(List<InternalRow> rows, long tornadoResult) {
-        int result = 0;
-        for (int i = 0; i < rows.size(); i++) {
-            result += rows.get(i).getInt(0);
+        long result = 0;
+        for (InternalRow row : rows) {
+            result += (long) (row.getFloat(1) * (1 - row.getFloat(2)));
         }
 
         System.out.println("CPU Aggregation result: " + result);
