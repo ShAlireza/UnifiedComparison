@@ -209,14 +209,14 @@ public class SPJA extends Operator {
         }
 
         System.out.println("First join result: " + updatedOrders.size());
-        this.validateJoinResult(
-                this.filteredOrders, this.filteredCustomer, 1, 0, updatedOrders.size()
-        );
+//        this.validateJoinResult(
+//                this.filteredOrders, this.filteredCustomer, 1, 0, updatedOrders.size()
+//        );
 
         byte[] updatedOrdersBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedOrders, this.ordersSchema, 0)
         );
-        ByteArray updatedOrdersByteArray = ByteArray.fromArray(ordersBytes);
+        ByteArray updatedOrdersByteArray = ByteArray.fromArray(updatedOrdersBytes);
 
         ByteArray joinLineitemOrderResult = new ByteArray(this.filteredLineitem.size());
 
@@ -240,9 +240,9 @@ public class SPJA extends Operator {
                 ).withDevice(device)
         ) {
 
-//            tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.withWarmUp();
 
-//            tempExecutionPlan.execute();
+            tempExecutionPlan.execute();
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
@@ -255,6 +255,10 @@ public class SPJA extends Operator {
         }
 
         System.out.println("Final Join Result: " + updatedLineitem.size());
+
+        this.validateJoinResult(
+                this.filteredLineitem, updatedOrders, 0, 0, updatedLineitem.size()
+        );
     }
 
     private byte[] applyFilter(ByteArray filterResult, List<InternalRow> table, StructType tableSchema) {
