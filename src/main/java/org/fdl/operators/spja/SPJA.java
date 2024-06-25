@@ -185,7 +185,7 @@ public class SPJA extends Operator {
                         new Object[]{customerByteArray, ordersByteArray, joinCustomerOrderResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{this.filteredOrders.size()})
+                        new int[]{this.filteredCustomer.size(), this.filteredOrders.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinCustomerOrderResult);
 
         try (
@@ -237,9 +237,9 @@ public class SPJA extends Operator {
                 ).withDevice(device)
         ) {
 
-            tempExecutionPlan.withWarmUp();
+//            tempExecutionPlan.withWarmUp();
 
-            tempExecutionPlan.execute();
+//            tempExecutionPlan.execute();
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
