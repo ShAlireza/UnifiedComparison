@@ -141,7 +141,7 @@ __kernel void aggregation(__global long *_kernel_context, __constant uchar *_con
   
   int value = *((__global int *)(lineitem + startingPoint + 0));
 
-  atomic_add(result, value)
+  atomic_add(result, value);
 
   return;
 }
