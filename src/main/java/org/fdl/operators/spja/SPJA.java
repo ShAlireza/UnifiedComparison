@@ -307,7 +307,7 @@ public class SPJA extends Operator {
         for (int i = 0; i < firstTable.size(); i++) {
             int firstValue = firstTable.get(i).getInt(firstKey);
             for (int j = 0; j < secondTable.size(); j++) {
-                int secondValue = secondTable.get(i).getInt(secondKey);
+                int secondValue = secondTable.get(j).getInt(secondKey);
 
                 if (firstValue == secondValue) {
                     counter++;
