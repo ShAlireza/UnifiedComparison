@@ -14,6 +14,7 @@ import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
+import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -264,7 +265,7 @@ public class SPJA extends Operator {
                 Utils.rowsToByteArray(updatedLineitem, this.lineitemSchema, 0)
         );
         ByteArray updatedLineitemByteArray = ByteArray.fromArray(updatedLineitemBytes);
-        IntArray aggregationResult = IntArray.fromElements(0);
+        LongArray aggregationResult = LongArray.fromElements(0);
 
         TaskGraph aggregationTG = new TaskGraph("s5")
                 .transferToDevice(
@@ -360,7 +361,7 @@ public class SPJA extends Operator {
         System.out.println("Tornado Join Result: " + tornadoResult);
     }
 
-    public void validateAggregation(List<InternalRow> rows, int tornadoResult) {
+    public void validateAggregation(List<InternalRow> rows, long tornadoResult) {
         int result = 0;
         for (int i = 0; i < rows.size(); i++) {
             result += rows.get(i).getInt(0);

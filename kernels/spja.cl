@@ -1,33 +1,14 @@
-__constant char * filterString = "BUILDING";
-
-int stringCompare(uchar *buffer, __constant char *str, int index, int length) {
-
-  for (int i = 0; i < length; i++) {
-      if (buffer[index + i] != str[i]) {
-        return 0;
-        // break;
-      }
-      // buffer++;
-      // str++;
-  }
- 
-  return 1;
-
-  // return *(uchar *)buffer - *(uchar *)str;
-}
-
-
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
 {
 
   int index = get_global_id(0);
-  int rowSize = 4 * 2;
+  int rowSize = 4 * 4;
 
   int startingPoint = index * rowSize + 24;
   
-  int value = *((__global int *)(lineitem + startingPoint + 4));
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
 
   if (value > 9204) {
     results[index + 24] = 1;
@@ -89,7 +70,7 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
     int lineitemIndex = get_global_id(0);
     int ordersIndex = get_global_id(1);
 
-    int lineitemRowSize = 4 * 2;
+    int lineitemRowSize = 4 * 4;
     int ordersRowSize = 4 * 3;
 
     int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
@@ -129,17 +110,17 @@ __kernel void joinCustomerOrders(__global long *_kernel_context, __constant ucha
 }
 
 
-__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *result)
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
 {
 
   int index = get_global_id(0);
-  int rowSize = 4 * 2;
+  int rowSize = 4 * 4;
 
   int startingPoint = index * rowSize + 24;
   
   int value = *((__global int *)(lineitem + startingPoint + 0));
 
-  atomic_add(result + 6, value);
+  atom_add(result + 6, value);
 
   return;
 }
