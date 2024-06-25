@@ -100,8 +100,6 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
 
     if (lineitemValue == orderValue) {
         result[lineitemIndex + 24] = 1;
-    } else {
-        result[lineitemIndex + 24] = 0;
     }
 
     return;
