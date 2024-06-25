@@ -129,8 +129,6 @@ __kernel void joinCustomerOrders(__global long *_kernel_context, __constant ucha
 }
 
 
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *result)
 {
 
@@ -141,7 +139,7 @@ __kernel void aggregation(__global long *_kernel_context, __constant uchar *_con
   
   int value = *((__global int *)(lineitem + startingPoint + 0));
 
-  atomic_add(result, value);
+  atomic_add(result + 6, value);
 
   return;
 }
