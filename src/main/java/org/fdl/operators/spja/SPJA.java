@@ -209,6 +209,9 @@ public class SPJA extends Operator {
         }
 
         System.out.println("First join result: " + updatedOrders.size());
+        this.validateJoinResult(
+                this.filteredCustomer, this.filteredOrders, 0, 1, updatedOrders.size()
+        );
 
         byte[] updatedOrdersBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedOrders, this.ordersSchema, 0)
@@ -296,6 +299,24 @@ public class SPJA extends Operator {
         validateLineitemFilter();
         validateOrdersFilter();
         validateCustomerFilter();
+    }
+
+    public void validateJoinResult(List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey, int tornadoResult) {
+        int counter = 0;
+
+        for (int i = 0; i < firstTable.size(); i++) {
+            int firstValue = firstTable.get(i).getInt(firstKey);
+            for (int j = 0; j < secondTable.size(); j++) {
+                int secondValue = secondTable.get(i).getInt(secondKey);
+
+                if (firstValue == secondValue) {
+                    counter++;
+                }
+            }
+        }
+
+        System.out.println("CPU Join Result: " + counter);
+        System.out.println("Tornado Join Result: " + tornadoResult);
     }
 
     public void validateLineitemFilter() {
