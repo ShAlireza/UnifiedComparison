@@ -82,8 +82,55 @@ __kernel void filterOrders(__global long *_kernel_context, __constant uchar *_co
   return;
 }
 
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineItemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
 
+    int lineitemRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
 
+    int lineitemStartingPoint = index * lineitemRowSize + 24;
+    int ordersStartingPoint = index * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        results[lineitemIndex + 24] = 1;
+    } else {
+        results[lineitemIndex + 24] = 0;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = index * customerRowSize + 24;
+    int ordersStartingPoint = index * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        results[ordersIndex + 24] = 1;
+    } else {
+        results[ordersIndex + 24] = 0;
+    }
+
+    return;
+}
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
@@ -97,7 +144,8 @@ __kernel void q3(__global long *_kernel_context, __constant uchar *_constant_reg
   int customerLineitemIndex = get_global_id(0);
   int ordersIndex = get_global_id(1);
 
-
+  // TODO join  customer and orders
+  // TODO join lineitem and orders
 
 
   return;

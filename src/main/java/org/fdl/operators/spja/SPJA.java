@@ -35,9 +35,9 @@ public class SPJA extends Operator {
     private ByteArray filterOrdersResults;
     private ByteArray filterCustomerResults;
 
-    private byte[] filteredLineitem;
-    private byte[] filteredOrders;
-    private byte[] filteredCustomer;
+    private List<InternalRow> filteredLineitem;
+    private List<InternalRow> filteredOrders;
+    private List<InternalRow> filteredCustomer;
     private long tornadoDataGenerationTime;
 
     public SPJA(
@@ -136,6 +136,7 @@ public class SPJA extends Operator {
                         new int[]{customer.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, filterCustomerResults);
 
+
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         filterLineitemTG.snapshot(), filterOrdersTG.snapshot(), filterCustomerTG.snapshot()
@@ -153,6 +154,106 @@ public class SPJA extends Operator {
         this.filterCustomerResults = filterCustomerResults;
     }
 
+    private void runJoins() {
+        TornadoDevice device = this.getDevice();
+
+        byte[] ordersBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.filteredOrders, this.ordersSchema, 0)
+        );
+        ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
+
+        byte[] customerBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.filteredCustomer, this.customerSchema, 0)
+        );
+        ByteArray customerByteArray = ByteArray.fromArray(customerBytes);
+
+        byte[] lineitemBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.filteredLineitem, this.lineitemSchema, 0)
+        );
+        ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
+
+        ByteArray joinCustomerOrderResult = new ByteArray(this.filteredOrders.size());
+
+        TaskGraph joinCustomerOrdersTG = new TaskGraph("s3")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        customerByteArray, ordersByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinCustomerOrders",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{customerByteArray, ordersByteArray, joinCustomerOrderResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{this.filteredOrders.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinCustomerOrderResult);
+
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        joinCustomerOrdersTG.snapshot()
+                ).withDevice(device)
+        ) {
+
+            tempExecutionPlan.withWarmUp();
+
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        ArrayList<InternalRow> updatedOrders = new ArrayList<>();
+        for (int i = 0; i < joinCustomerOrderResult.getSize(); i++) {
+            if (joinCustomerOrderResult.get(i) == 1) {
+                updatedOrders.add(this.filteredOrders.get(i));
+            }
+        }
+
+        System.out.println("First join result: " + updatedOrders.size());
+
+        ordersBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(updatedOrders, this.ordersSchema, 0)
+        );
+        ordersByteArray = ByteArray.fromArray(ordersBytes);
+
+        ByteArray joinLineitemOrderResult = new ByteArray(this.filteredLineitem.size());
+
+        TaskGraph joinLineitemOrdersTG = new TaskGraph("s4")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        lineitemByteArray, ordersByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinLineitemOrders",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{lineitemByteArray, ordersByteArray, joinLineitemOrderResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{this.filteredLineitem.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrderResult);
+
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        joinLineitemOrdersTG.snapshot()
+                ).withDevice(device)
+        ) {
+
+            tempExecutionPlan.withWarmUp();
+
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        ArrayList<InternalRow> updatedLineitem = new ArrayList<>();
+        for (int i = 0; i < joinLineitemOrderResult.getSize(); i++) {
+            if (joinLineitemOrderResult.get(i) == 1) {
+                updatedLineitem.add(this.filteredLineitem.get(i));
+            }
+        }
+
+        System.out.println("Final Join Result: " + updatedLineitem.size());
+    }
+
     private byte[] applyFilter(ByteArray filterResult, List<InternalRow> table, StructType tableSchema) {
         ArrayList<InternalRow> filteredRows = new ArrayList<>();
         for (int i = 0; i < table.size(); i++) {
@@ -166,16 +267,27 @@ public class SPJA extends Operator {
         );
     }
 
+    private List<InternalRow> applyFilter(ByteArray filterResult, List<InternalRow> table) {
+        ArrayList<InternalRow> filteredRows = new ArrayList<>();
+        for (int i = 0; i < table.size(); i++) {
+            if (filterResult.get(i) == 1) {
+                filteredRows.add(table.get(i));
+            }
+        }
+
+        return filteredRows;
+    }
     private void runFilter() {
         this.filtersExecutionPlan.execute();
-        this.filteredLineitem = this.applyFilter(this.filterLineitemResults, this.lineitem, this.lineitemSchema);
-        this.filteredOrders = this.applyFilter(this.filterOrdersResults, this.orders, this.ordersSchema);
-        this.filteredCustomer = this.applyFilter(this.filterCustomerResults, this.customer, this.customerSchema);
+        this.filteredLineitem = this.applyFilter(this.filterLineitemResults, this.lineitem);
+        this.filteredOrders = this.applyFilter(this.filterOrdersResults, this.orders);
+        this.filteredCustomer = this.applyFilter(this.filterCustomerResults, this.customer);
     }
 
     public void run() {
         long start = System.nanoTime();
         this.runFilter();
+        this.runJoins();
         executionTime = System.nanoTime() - start;
 
         System.out.println("Results: ");
