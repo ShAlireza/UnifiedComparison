@@ -120,7 +120,7 @@ __kernel void aggregation(__global long *_kernel_context, __constant uchar *_con
   
   int value = *((__global int *)(lineitem + startingPoint + 0));
 
-  atom_add(result + 6, value);
+  atom_add(result + 3, value);
 
   return;
 }
