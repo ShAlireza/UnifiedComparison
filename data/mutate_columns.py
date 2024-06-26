@@ -3,7 +3,7 @@ import csv
 keys = {}
 key = 0
 
-with open("customer.tbl.original", mode='r') as file:
+with open("customer.tbl", mode='r') as file:
     csv_reader = csv.reader(file, delimiter='|')
     header = next(csv_reader)
     rows = []
