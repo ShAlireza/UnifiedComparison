@@ -89,7 +89,8 @@ setup_tpch_dbgen () {
 }
 
 setup_tpch_tables () {
-  if [ ! -f $(pwd)"/data/lineitem.tbl" ] || [ ! -f $(pwd)"/data/supplier.tbl" ]; then
+  # if [ ! -f $(pwd)"/data/lineitem.tbl" ] || [ ! -f $(pwd)"/data/supplier.tbl" ]; then
+    rm -f data/*.tbl
     cd $TPCH_DBGEN_FOLDER
     ./dbgen -s $SF -f
     cd ..
@@ -98,7 +99,7 @@ setup_tpch_tables () {
     bash add_column_names.sh
     bash mutate_columns.py
     cd ..
-  fi
+  # fi
 }
 
 setup_tornadovm () {
