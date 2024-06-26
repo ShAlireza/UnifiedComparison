@@ -98,7 +98,7 @@ setup_tpch_tables () {
     mv $TPCH_DBGEN_FOLDER/*.tbl data/
     cd data/
     bash add_column_names.sh
-    bash mutate_columns.py
+    python3 mutate_columns.py
     cd ..
   # fi
 }
