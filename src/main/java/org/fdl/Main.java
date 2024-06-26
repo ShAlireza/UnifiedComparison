@@ -271,6 +271,8 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        System.out.println(DateParser.stringToDate(UTF8String.fromString("1998-12-01")));
+
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String operatorName = args[1];
 
@@ -287,7 +289,6 @@ public class Main {
             schemas.put(tableName, readSchema(tableName).getProjectedSchema());
         }
 
-        System.out.println(DateParser.stringToDate(UTF8String.fromString("1998-12-01")));
 
         Process p = null;
         if (!runCPU) {
