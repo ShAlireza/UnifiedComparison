@@ -287,6 +287,8 @@ public class Main {
             schemas.put(tableName, readSchema(tableName).getProjectedSchema());
         }
 
+        System.out.println(DateParser.stringToDate(UTF8String.fromString("1998-12-01")));
+
         Process p = null;
         if (!runCPU) {
             p = runNvidiaSMI(new String[]{
@@ -429,8 +431,6 @@ public class Main {
             default:
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }
-
-        System.out.println(DateParser.stringToDate(UTF8String.fromString("1998-12-01")));
 
         /*
             Run different operator examples for lineitem and supplier tables.
