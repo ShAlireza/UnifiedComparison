@@ -19,7 +19,7 @@ __kernel void aggregation(__global long *_kernel_context, __constant uchar *_con
     int returnflag = *((__global int *)(lineitem + startingPoint + 4 * 4));
     int linestatus = *((__global int *)(lineitem + startingPoint + 5 * 4));
 
-    int resultIndex = 10 * returnflag + 5 * linestatus;
+    int resultIndex = 10 * returnflag + 5 * linestatus + 3;
     
     atom_add(result + resultIndex + 0, quantity);
     atom_add(result + resultIndex + 1, (long)extendedprice);
