@@ -3,6 +3,7 @@ package org.fdl.operators.groupby;
 import org.apache.arrow.flatbuf.Int;
 import org.apache.hadoop.yarn.webapp.hamlet2.Hamlet;
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.Config;
 import org.fdl.operators.Operator;
 import org.fdl.operators.filter.Filter;
 import org.jetbrains.annotations.NotNull;
@@ -121,7 +122,7 @@ public class GroupBy extends Operator {
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, inputs)
                 .prebuiltTask("t0",
                         "reduceGroupBy",
-                        "/root/Ported-Spark/reduce.cl",
+                        Config.getInstance().getKernelsDir() + "/reduce.cl",
                         new Object[]{inputs, reduceGroupByResults},
                         new Access[]{Access.READ_ONLY, Access.READ_WRITE},
                         device,
