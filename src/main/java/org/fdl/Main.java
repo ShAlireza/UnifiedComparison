@@ -55,13 +55,12 @@ public class Main {
         }
     }
 
-    public static Schema readSchema(String tableName) {
-        return new Schema("configs/" + tableName + "Config.yaml");
+    public static Schema readSchema(String tableName, String operatorName) {
+        return new Schema("configs/" + operatorName + "/" + tableName + "Config.yaml");
     }
 
-    public static ArrayList<InternalRow> materializeData(String tableName) {
-        Schema lineitemSchema = readSchema(tableName);
-        StructType outputSchema = lineitemSchema.getOutputSchema();
+    public static ArrayList<InternalRow> materializeData(String tableName, String operatorName) {
+        Schema lineitemSchema = readSchema(tableName, operatorName);
 
         StructType inputSchema = lineitemSchema.getInputSchema();
         StructType requiredSchema = lineitemSchema.getProjectedSchema();
@@ -285,7 +284,7 @@ public class Main {
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String operatorName = args[1];
 
-        RunConfig runConfig = loadRunConfig("runconfig.yaml");
+        RunConfig runConfig = loadRunConfig("configs/" + operatorName + "/" + "runconfig.yaml");
         System.out.println(runConfig);
 
         HashMap<String, ArrayList<InternalRow>> data = new HashMap<>();
@@ -294,8 +293,8 @@ public class Main {
 
         for (String tableName : runConfig.getTables()) {
             System.out.println(tableName);
-            data.put(tableName, materializeData(tableName));
-            schemas.put(tableName, readSchema(tableName).getProjectedSchema());
+            data.put(tableName, materializeData(tableName, operatorName));
+            schemas.put(tableName, readSchema(tableName, operatorName).getProjectedSchema());
         }
 
 
