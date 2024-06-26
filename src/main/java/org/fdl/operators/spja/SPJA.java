@@ -31,7 +31,7 @@ public class SPJA extends Operator {
     private long executionTime;
     private TornadoExecutionPlan filtersExecutionPlan;
     private TornadoExecutionPlan joinsExecutionPlan;
-    private IntArray results;
+    private LongArray results;
     private ByteArray filterLineitemResults;
     private ByteArray filterOrdersResults;
     private ByteArray filterCustomerResults;
@@ -84,8 +84,6 @@ public class SPJA extends Operator {
         ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
 
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
-
-        IntArray results = IntArray.fromElements(0);
 
         ByteArray filterLineitemResults = new ByteArray(this.lineitem.size());
         ByteArray filterOrdersResults = new ByteArray(this.orders.size());
@@ -149,7 +147,6 @@ public class SPJA extends Operator {
         }
 
         this.filtersExecutionPlan.withWarmUp();
-        this.results = results;
         this.filterLineitemResults = filterLineitemResults;
         this.filterOrdersResults = filterOrdersResults;
         this.filterCustomerResults = filterCustomerResults;
@@ -157,6 +154,8 @@ public class SPJA extends Operator {
 
     private void runJoins() {
         TornadoDevice device = this.getDevice();
+
+        long start = System.nanoTime();
 
         byte[] ordersBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(this.filteredOrders, this.ordersSchema, 0)
@@ -174,6 +173,8 @@ public class SPJA extends Operator {
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
 
         ByteArray joinCustomerOrderResult = new ByteArray(this.filteredOrders.size());
+
+        this.tornadoDataGenerationTime += (System.nanoTime() - start);
 
         TaskGraph joinCustomerOrdersTG = new TaskGraph("s3")
                 .transferToDevice(
@@ -197,11 +198,14 @@ public class SPJA extends Operator {
 
             tempExecutionPlan.withWarmUp();
 
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += (System.nanoTime() - start);
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
+        start = System.nanoTime();
         ArrayList<InternalRow> updatedOrders = new ArrayList<>();
         for (int i = 0; i < joinCustomerOrderResult.getSize(); i++) {
             if (joinCustomerOrderResult.get(i) == 1) {
@@ -209,17 +213,14 @@ public class SPJA extends Operator {
             }
         }
 
-        System.out.println("First join result: " + updatedOrders.size());
-//        this.validateJoinResult(
-//                this.filteredOrders, this.filteredCustomer, 1, 0, updatedOrders.size()
-//        );
-
         byte[] updatedOrdersBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedOrders, this.ordersSchema, 0)
         );
         ByteArray updatedOrdersByteArray = ByteArray.fromArray(updatedOrdersBytes);
 
         ByteArray joinLineitemOrderResult = new ByteArray(this.filteredLineitem.size());
+
+        tornadoDataGenerationTime += (System.nanoTime() - start);
 
         TaskGraph joinLineitemOrdersTG = new TaskGraph("s4")
                 .transferToDevice(
@@ -243,11 +244,14 @@ public class SPJA extends Operator {
 
             tempExecutionPlan.withWarmUp();
 
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += (System.nanoTime() - start);
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
+        start = System.nanoTime();
         ArrayList<InternalRow> updatedLineitem = new ArrayList<>();
         for (int i = 0; i < joinLineitemOrderResult.getSize(); i++) {
             if (joinLineitemOrderResult.get(i) == 1) {
@@ -255,17 +259,13 @@ public class SPJA extends Operator {
             }
         }
 
-        System.out.println("Final Join Result: " + updatedLineitem.size());
-
-//        this.validateJoinResult(
-//                this.filteredLineitem, updatedOrders, 0, 0, updatedLineitem.size()
-//        );
-
         byte[] updatedLineitemBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedLineitem, this.lineitemSchema, 0)
         );
         ByteArray updatedLineitemByteArray = ByteArray.fromArray(updatedLineitemBytes);
         LongArray aggregationResult = LongArray.fromElements(0);
+
+        tornadoDataGenerationTime += (System.nanoTime() - start);
 
         TaskGraph aggregationTG = new TaskGraph("s5")
                 .transferToDevice(
@@ -289,26 +289,14 @@ public class SPJA extends Operator {
 
             tempExecutionPlan.withWarmUp();
 
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += (System.nanoTime() - start);
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
-        System.out.println("Final result: " + aggregationResult.get(0));
-        validateAggregation(updatedLineitem, aggregationResult.get(0));
-    }
-
-    private byte[] applyFilter(ByteArray filterResult, List<InternalRow> table, StructType tableSchema) {
-        ArrayList<InternalRow> filteredRows = new ArrayList<>();
-        for (int i = 0; i < table.size(); i++) {
-            if (filterResult.get(i) == 1) {
-                filteredRows.add(table.get(i));
-            }
-        }
-
-        return Utils.mergeByteArrays(
-                Utils.rowsToByteArray(filteredRows, tableSchema, 0)
-        );
+        this.results = aggregationResult;
     }
 
     private List<InternalRow> applyFilter(ByteArray filterResult, List<InternalRow> table) {
@@ -323,24 +311,21 @@ public class SPJA extends Operator {
     }
 
     private void runFilter() {
+
+        long start = System.nanoTime();
         this.filtersExecutionPlan.execute();
+        this.executionTime += (System.nanoTime() - start);
+
+        start = System.nanoTime();
         this.filteredLineitem = this.applyFilter(this.filterLineitemResults, this.lineitem);
         this.filteredOrders = this.applyFilter(this.filterOrdersResults, this.orders);
         this.filteredCustomer = this.applyFilter(this.filterCustomerResults, this.customer);
+        this.tornadoDataGenerationTime += (System.nanoTime() - start);
     }
 
     public void run() {
-        long start = System.nanoTime();
         this.runFilter();
         this.runJoins();
-        executionTime = System.nanoTime() - start;
-
-        System.out.println("Results: ");
-        System.out.println(this.results.get(0));
-
-        validateLineitemFilter();
-        validateOrdersFilter();
-        validateCustomerFilter();
     }
 
     public void validateJoinResult(List<InternalRow> firstTable, List<InternalRow> secondTable, int firstKey, int secondKey, int tornadoResult) {
@@ -432,5 +417,9 @@ public class SPJA extends Operator {
     @Override
     public Iterator<InternalRow> iterator() {
         return null;
+    }
+
+    public LongArray getResults() {
+        return results;
     }
 }

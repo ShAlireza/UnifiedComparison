@@ -49,6 +49,10 @@ public class SPJARunner {
         spja.run();
         long totalTime = System.nanoTime() - start;
 
+        spja.validateLineitemFilter();
+        spja.validateOrdersFilter();
+        spja.validateCustomerFilter();
+
         System.out.println("Total SPJA time: " + totalTime);
         System.out.println("Total TornadoVM Data Generation time: " + spja.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + spja.getExecutionTime());
