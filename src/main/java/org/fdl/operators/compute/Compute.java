@@ -121,6 +121,7 @@ public class Compute extends Operator {
             }
         }
 
+        System.out.println();
         System.out.println("Tornado output: ");
         for (int i = 0; i < this.results.getSize(); i++) {
             System.out.print(this.results.get(i));
