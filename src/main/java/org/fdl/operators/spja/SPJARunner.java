@@ -56,5 +56,7 @@ public class SPJARunner {
         System.out.println("Total SPJA time: " + totalTime);
         System.out.println("Total TornadoVM Data Generation time: " + spja.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + spja.getExecutionTime());
+
+        System.out.println("SPJA Final Result: " + spja.getResults().get(0));
     }
 }
