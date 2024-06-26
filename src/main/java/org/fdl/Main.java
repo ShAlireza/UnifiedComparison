@@ -8,6 +8,7 @@ import org.apache.spark.sql.execution.datasources.PartitionedFile;
 import org.apache.spark.sql.types.*;
 import org.apache.spark.unsafe.types.UTF8String;
 import org.fdl.operators.aggregation.AggregationRunner;
+import org.fdl.operators.compute.ComputeRunner;
 import org.fdl.operators.filter.FilterRunner;
 import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
@@ -229,6 +230,14 @@ public class Main {
         spjaRunner.run(runCPU);
     }
 
+    public static void runComputeQuery(List<InternalRow> lineitem, StructType lineitemSchema, boolean runCPU) {
+        ComputeRunner computeRunner = new ComputeRunner(
+                lineitem,
+                lineitemSchema
+        );
+
+        computeRunner.run(runCPU);
+    }
 
     public static Process runNvidiaSMI(String[] metrics, int interval) {
         Process p = null;
@@ -425,6 +434,13 @@ public class Main {
                         data.get("lineitem"),
                         schemas.get("customer"),
                         schemas.get("orders"),
+                        schemas.get("lineitem"),
+                        runCPU
+                );
+                break;
+            case "compute":
+                runComputeQuery(
+                        data.get("lineitem"),
                         schemas.get("lineitem"),
                         runCPU
                 );
