@@ -30,6 +30,7 @@ OPERATORS=(
   "nestedloopjoin lineitem supplier 1 0"
   "sortmergejoin supplier lineitem 0 1"
   "hashjoin supplier lineitem 0 1 100000"
+  "spja"
 )
 
 RUN_CPU=true
