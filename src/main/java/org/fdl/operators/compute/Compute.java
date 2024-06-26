@@ -111,6 +111,7 @@ public class Compute extends Operator {
             }
         }
 
+        System.out.println("CPU validated output: ");
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < 5; k++) {
@@ -120,10 +121,13 @@ public class Compute extends Operator {
             }
         }
 
+        System.out.println("Tornado output: ");
         for (int i = 0; i < this.results.getSize(); i++) {
             System.out.print(this.results.get(i));
             System.out.print(" ");
         }
+
+        System.out.println();
     }
 
 
