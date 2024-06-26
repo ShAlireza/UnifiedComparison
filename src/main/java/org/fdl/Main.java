@@ -430,6 +430,8 @@ public class Main {
                 throw new IllegalStateException("Unexpected value: " + operatorName);
         }
 
+        System.out.println(DateParser.stringToDate(UTF8String.fromString("1998-12-01")));
+
         /*
             Run different operator examples for lineitem and supplier tables.
         */
@@ -445,12 +447,6 @@ public class Main {
 //        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
 //                1, 100000, runCPU);
 
-        ProcessHandle currentProcess = ProcessHandle.current();
-
-        // Get the PID of the current process
-        long pid = currentProcess.pid();
-
-//        p.waitFor(6, TimeUnit.SECONDS);
         endNvidiaSMI(p);
     }
 }
