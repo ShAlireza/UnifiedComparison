@@ -106,6 +106,7 @@ public class Project extends Operator {
            for (int j = 0; j < projectSize; j++) {
                bytes[j] = output.get(i * projectSize + j);
            }
+           Utils.reverseByteArray(bytes);
            ByteBuffer wrapped = ByteBuffer.wrap(bytes); // big-endian by default
            long num = wrapped.getInt(); // 1
            System.out.println(num);
