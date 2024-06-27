@@ -19,10 +19,18 @@ import java.util.Iterator;
 import java.util.List;
 
 public class Memory extends Operator {
-
     private final List<InternalRow> part;
+    private final List<InternalRow> supplier;
     private final List<InternalRow> lineitem;
+    private final List<InternalRow> partsupp;
+    private final List<InternalRow> orders;
+    private final List<InternalRow> nation;
+    private final StructType partSchema;
+    private final StructType supplierSchema;
     private final StructType lineitemSchema;
+    private final StructType partsuppSchema;
+    private final StructType ordersSchema;
+    private final StructType nationSchema;
     private long executionTime;
     private TornadoExecutionPlan executionPlan;
     private LongArray results;
@@ -30,14 +38,32 @@ public class Memory extends Operator {
 
     public Memory(
             List<InternalRow> part,
+            List<InternalRow> supplier,
             List<InternalRow> lineitem,
+            List<InternalRow> partsupp,
+            List<InternalRow> orders,
+            List<InternalRow> nation,
+            StructType partSchema,
+            StructType supplierSchema,
             StructType lineitemSchema,
+            StructType partsuppSchema,
+            StructType ordersSchema,
+            StructType nationSchema,
             boolean runCPU
     ) {
         this.part = part;
+        this.supplier = supplier;
         this.lineitem = lineitem;
+        this.partsupp = partsupp;
+        this.orders = orders;
+        this.nation = nation;
 
+        this.partSchema = partSchema;
+        this.supplierSchema = supplierSchema;
         this.lineitemSchema = lineitemSchema;
+        this.partsuppSchema = partsuppSchema;
+        this.ordersSchema = ordersSchema;
+        this.nationSchema = nationSchema;
 
         this.runCPU = runCPU;
 
@@ -48,12 +74,39 @@ public class Memory extends Operator {
     private void tornadoSetup() {
         long start = System.nanoTime();
 
+        byte[] partBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.part, this.partSchema, 0)
+        );
+
+        byte[] supplierBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.supplier, this.supplierSchema, 0)
+        );
+
         byte[] lineitemBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(this.lineitem, this.lineitemSchema, 0)
         );
 
+        byte[] partsuppBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.partsupp, this.partsuppSchema, 0)
+        );
+
+        byte[] ordersBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.orders, this.ordersSchema, 0)
+        );
+
+        byte[] nationBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(this.nation, this.nationSchema, 0)
+        );
+
+        ByteArray partByteArray = ByteArray.fromArray(partBytes);
+        ByteArray supplierByteArray = ByteArray.fromArray(supplierBytes);
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
-        LongArray result = new LongArray(5 * 6);
+
+        ByteArray partsuppByteArray = ByteArray.fromArray(partsuppBytes);
+        ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
+        ByteArray nationByteArray = ByteArray.fromArray(nationBytes);
+
+        LongArray result = new LongArray(1);
 
         this.tornadoDataGenerationTime = System.nanoTime() - start;
 
