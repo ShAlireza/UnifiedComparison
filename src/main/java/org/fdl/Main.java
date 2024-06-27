@@ -14,6 +14,7 @@ import org.fdl.operators.filter.expression.FilterExpression;
 import org.fdl.operators.filter.expression.GreaterFilter;
 import org.fdl.operators.groupby.GroupByRunner;
 import org.fdl.operators.hashjoin.HashJoinRunner;
+import org.fdl.operators.memory.MemoryRunner;
 import org.fdl.operators.nestedloopjoin.NestedLoopJoinRunner;
 import org.fdl.operators.project.ProjectRunner;
 import org.fdl.operators.scan.ScanRunner;
@@ -238,6 +239,32 @@ public class Main {
         computeRunner.run(runCPU);
     }
 
+    public static void runMemoryQuery(
+            List<InternalRow> part, StructType partSchema,
+            List<InternalRow> supplier, StructType supplierSchema,
+            List<InternalRow> lineitem, StructType lineitemSchema,
+            List<InternalRow> partsupp, StructType partsuppSchema,
+            List<InternalRow> orders, StructType ordersSchema,
+            List<InternalRow> nation, StructType nationSchema,
+            boolean runCPU
+    ) {
+        MemoryRunner memoryRunner = new MemoryRunner(
+                part,
+                supplier,
+                lineitem,
+                partsupp,
+                orders,
+                nation,
+                partSchema,
+                supplierSchema,
+                lineitemSchema,
+                partsuppSchema,
+                ordersSchema,
+                nationSchema
+        );
+
+        memoryRunner.run(runCPU);
+    }
     public static Process runNvidiaSMI(String[] metrics, int interval) {
         Process p = null;
         try {
@@ -297,6 +324,8 @@ public class Main {
             schemas.put(tableName, readSchema(tableName, operatorName).getProjectedSchema());
         }
 
+        System.out.println("Part table row Size: ");
+        System.out.println(Utils.getRowSize(data.get("part").get(0), schemas.get("part")));
 
         Process p = null;
         if (!runCPU) {
@@ -441,6 +470,17 @@ public class Main {
                 runComputeQuery(
                         data.get("lineitem"),
                         schemas.get("lineitem"),
+                        runCPU
+                );
+                break;
+            case "memory":
+                runMemoryQuery(
+                        data.get("part"), schemas.get("part"),
+                        data.get("supplier"), schemas.get("supplier"),
+                        data.get("lineitem"), schemas.get("lineitem"),
+                        data.get("partsupp"), schemas.get("partsupp"),
+                        data.get("orders"), schemas.get("orders"),
+                        data.get("nation"), schemas.get("nation"),
                         runCPU
                 );
                 break;

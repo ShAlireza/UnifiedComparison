@@ -35,6 +35,7 @@ public class Memory extends Operator {
     private TornadoExecutionPlan executionPlan;
     private LongArray results;
     private long tornadoDataGenerationTime;
+    private ByteArray filterPartResults;
 
     public Memory(
             List<InternalRow> part,
@@ -106,9 +107,9 @@ public class Memory extends Operator {
         ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
         ByteArray nationByteArray = ByteArray.fromArray(nationBytes);
 
-        LongArray result = new LongArray(1);
+        ByteArray filterPartResults = new ByteArray(this.part.size());
 
-        this.tornadoDataGenerationTime = System.nanoTime() - start;
+        this.tornadoDataGenerationTime += System.nanoTime() - start;
 
         TornadoDevice device = this.getDevice();
 
@@ -118,13 +119,13 @@ public class Memory extends Operator {
                         lineitemByteArray
                 )
                 .prebuiltTask("t0",
-                        "aggregation",
-                        Config.getInstance().getKernelsDir() + "/compute.cl",
-                        new Object[]{lineitemByteArray, result},
+                        "filterPart",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{partByteArray, filterPartResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{lineitem.size()})
-                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
+                        new int[]{this.part.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, filterPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         taskGraph.snapshot()
@@ -136,7 +137,7 @@ public class Memory extends Operator {
         }
 
         this.executionPlan.withWarmUp();
-        this.results = result;
+        this.filterPartResults = filterPartResults;
     }
 
 
@@ -147,43 +148,22 @@ public class Memory extends Operator {
     }
 
 
-    public void validate() {
-        long[][][] results = new long[3][2][5];
-        for (InternalRow row : this.lineitem) {
-            if (row.getInt(6) <= 10561 - 90) {
-                int quantity = row.getInt(0);
-                float extendedprice = row.getFloat(1);
-                float discount = row.getFloat(2);
-                float tax = row.getFloat(3);
-                int returnflag = row.getInt(4);
-                int linestatus = row.getInt(5);
+    public void validateFilterPart() {
+        int count = 0;
 
-                results[returnflag][linestatus][0] += quantity;
-                results[returnflag][linestatus][1] += (long)extendedprice;
-                results[returnflag][linestatus][2] += (long)(extendedprice * (1 - discount));
-                results[returnflag][linestatus][3] += (long)(extendedprice * (1 - discount) * (1 + tax));
-                results[returnflag][linestatus][4] += 1;
+        for (InternalRow row: this.part) {
+            if (row.getString(1).contains("green")) {
+                count++;
             }
         }
 
-        System.out.println("CPU validated output: ");
-        for (int i = 0; i < 3; i++) {
-            for (int j = 0; j < 2; j++) {
-                for (int k = 0; k < 5; k++) {
-                    System.out.print(results[i][j][k]);
-                    System.out.print(" ");
-                }
-            }
+        int tornadoCount = 0;
+        for (int i = 0; i < this.filterPartResults.getSize(); i++) {
+            tornadoCount += this.filterPartResults.get(i);
         }
 
-        System.out.println();
-        System.out.println("Tornado output: ");
-        for (int i = 0; i < this.results.getSize(); i++) {
-            System.out.print(this.results.get(i));
-            System.out.print(" ");
-        }
-
-        System.out.println();
+        System.out.println("CPU Filter Part result: " + count);
+        System.out.println("Tornado Filter Part result: " + tornadoCount);
     }
 
 

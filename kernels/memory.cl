@@ -1,16 +1,32 @@
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+__kernel void filterPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *part, __global uchar *results)
 {
 
   int index = get_global_id(0);
-  int rowSize = 4 * 4;
+  int rowSize = 4 + 55;
+
+  int pattern_length = 5;
 
   int startingPoint = index * rowSize + 24;
   
-  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+  char *name = (__global char *)(lineitem + startingPoint + 4);
 
-  if (value > 9204) {
+  int found;
+  for (int i = 0; i <= 55 - pattern_length; i++) {
+      found = 1;
+      for (int j = 0; j < pattern_length; j++) {
+          if (name[i + j] != pattern[j]) {
+              found = 0;
+              break;
+          }
+      }
+      if (found) {
+        break;
+      }
+  }
+
+  if (found) {
     results[index + 24] = 1;
   } else {
     results[index + 24] = 0;
@@ -19,49 +35,6 @@ __kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_
   return;
 }
 
-
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
-{
-
-  int index = get_global_id(0);
-  int rowSize = 4 * 2;
-
-  int startingPoint = index * rowSize + 24;
-  
-  int value = *((__global int *)(customer + startingPoint + 4));
-
-  if (value == 0) {
-    results[index + 24] = 1;
-  } else {
-    results[index + 24] = 0;
-  }
-
-  return;
-}
-
-
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
-{
-
-  int index = get_global_id(0);
-  int rowSize = 4 * 3;
-
-  int startingPoint = index * rowSize + 24;
-  
-  int value = *((__global int *)(orders + startingPoint + 2 * 4));
-
-  if (value < 9204) {
-    results[index + 24] = 1;
-  } else {
-    results[index + 24] = 0;
-  }
-
-  return;
-}
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable

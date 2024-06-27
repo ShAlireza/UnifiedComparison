@@ -76,9 +76,10 @@ public class MemoryRunner {
         long totalTime = System.nanoTime() - start;
 
 
-        memory.validate();
         System.out.println("Total Compute time: " + totalTime);
         System.out.println("Total TornadoVM Data Generation time: " + memory.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + memory.getExecutionTime());
+
+        memory.validateFilterPart();
     }
 }
