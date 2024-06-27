@@ -11,7 +11,7 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
 
   int startingPoint = index * rowSize + 24;
   
-  char *name = (__global char *)(lineitem + startingPoint + 4);
+  char *name = (__global char *)(part + startingPoint + 4);
 
   int found;
   for (int i = 0; i <= 55 - pattern_length; i++) {
