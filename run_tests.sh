@@ -32,6 +32,7 @@ OPERATORS=(
   "hashjoin supplier lineitem 0 1 100000"
   "spja"
   "compute"
+  "memory"
 )
 
 RUN_CPU=true
