@@ -152,7 +152,7 @@ public class Memory extends Operator {
         int count = 0;
 
         for (InternalRow row: this.part) {
-            if (row.getString(1).contains("g")) {
+            if (row.getString(1).contains("gr")) {
                 count++;
             }
         }
