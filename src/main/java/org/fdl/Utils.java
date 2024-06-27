@@ -44,28 +44,33 @@ public class Utils {
             ByteBuffer buffer = ByteBuffer.allocate(Integer.BYTES);
             buffer.putInt(row.getInt(fieldNumber));
             fieldBytes = buffer.array();
+            reverseByteArray(fieldBytes);
         } else if (dataType == DataTypes.LongType) {
             ByteBuffer buffer = ByteBuffer.allocate(Long.BYTES);
             buffer.putLong(row.getLong(fieldNumber));
             fieldBytes = buffer.array();
+            reverseByteArray(fieldBytes);
         } else if (dataType == DataTypes.DoubleType) {
             ByteBuffer buffer = ByteBuffer.allocate(Double.BYTES);
             buffer.putDouble(row.getDouble(fieldNumber));
             fieldBytes = buffer.array();
+            reverseByteArray(fieldBytes);
         } else if (dataType == DataTypes.FloatType) {
             ByteBuffer buffer = ByteBuffer.allocate(Float.BYTES);
             buffer.putFloat(row.getFloat(fieldNumber));
             fieldBytes = buffer.array();
+            reverseByteArray(fieldBytes);
         } else if (dataType == DataTypes.DateType) {
             ByteBuffer buffer = ByteBuffer.allocate(Integer.BYTES);
             buffer.putInt(row.getInt(fieldNumber));
             fieldBytes = buffer.array();
+            reverseByteArray(fieldBytes);
         }
         else {
             fieldBytes = row.getBinary(fieldNumber);
         }
 
-        return reverseByteArray(fieldBytes);
+        return fieldBytes;
     }
 
     public static List<byte[]> rowToByteArray(InternalRow row, StructType schema, int fieldToBringFirst) {
