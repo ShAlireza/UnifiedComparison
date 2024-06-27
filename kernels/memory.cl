@@ -27,11 +27,7 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
       }
   }
 
-  if (found) {
-    results[index + 24] = 1;
-  } else {
-    results[index + 24] = 0;
-  }
+  results[index + 24] = found;
 
   return;
 }
