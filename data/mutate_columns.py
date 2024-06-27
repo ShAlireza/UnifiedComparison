@@ -64,9 +64,33 @@ def update_lineitem():
     print(keys)
 
 
+def update_part():
+    max_length = 0
+    with open("part.tbl", mode='r') as file:
+        csv_reader = csv.reader(file, delimiter='|')
+        header = next(csv_reader)
+        rows = []
+        for row in csv_reader:
+            if len(row[1]) > max_length:
+                max_length = len(row[1])
+
+            rows.append(row)
+    
+    
+    with open("part.tbl", mode='w', newline='') as file:
+        csv_writer = csv.writer(file, delimiter='|')
+        csv_writer.writerow(header)
+        csv_writer.writerows(rows)
+
+
+    print(max_length)
+
+
+
 def main():
     update_customer()
     update_lineitem()
+    update_part()
 
 
 if __name__ == "__main__":
