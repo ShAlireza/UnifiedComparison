@@ -7,6 +7,7 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
   int rowSize = 4 + 55;
 
   int pattern_length = 5;
+  const char pattern[] = "green";
 
   int startingPoint = index * rowSize + 24;
   
