@@ -149,7 +149,7 @@ public class Memory extends Operator {
         taskGraph = new TaskGraph("s1")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
-                        lineitemByteArray
+                        lineitemByteArray, updatedPartBytes
                 )
                 .prebuiltTask("t0",
                         "joinLineitemPart",
