@@ -144,17 +144,19 @@ public class Memory extends Operator {
                 Utils.rowsToByteArray(updatedPart, this.partSchema, 0)
         );
 
+        ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
+
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
         taskGraph = new TaskGraph("s1")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
-                        lineitemByteArray, updatedPartBytes
+                        lineitemByteArray, updatedPartByteArray
                 )
                 .prebuiltTask("t0",
                         "joinLineitemPart",
                         Config.getInstance().getKernelsDir() + "/memory.cl",
-                        new Object[]{lineitemByteArray, updatedPartBytes, joinLineitemPartResults},
+                        new Object[]{lineitemByteArray, updatedPartByteArray, joinLineitemPartResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.part.size()})
