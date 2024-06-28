@@ -69,8 +69,6 @@ public class Memory extends Operator {
         this.nationSchema = nationSchema;
 
         this.runCPU = runCPU;
-
-        this.tornadoSetup();
     }
 
 
@@ -195,7 +193,7 @@ public class Memory extends Operator {
 
     public void run() {
         long start = System.nanoTime();
-        this.executionPlan.execute();
+        this.tornadoSetup();
         this.executionTime = System.nanoTime() - start;
     }
 
