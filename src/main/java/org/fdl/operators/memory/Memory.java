@@ -159,7 +159,7 @@ public class Memory extends Operator {
                         new Object[]{lineitemByteArray, updatedPartByteArray, joinLineitemPartResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{this.part.size()})
+                        new int[]{this.lineitem.size(), updatedPart.size()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
