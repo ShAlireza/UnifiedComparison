@@ -142,6 +142,9 @@ public class Memory extends Operator {
         this.filterPartResults = filterPartResults;
 
         List<InternalRow> updatedPart = this.applyFilter(this.part, this.filterPartResults);
+        byte[] updatedPartBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(updatedPart, this.partSchema, 0)
+        );
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
@@ -153,7 +156,7 @@ public class Memory extends Operator {
                 .prebuiltTask("t0",
                         "joinLineitemPart",
                         Config.getInstance().getKernelsDir() + "/memory.cl",
-                        new Object[]{lineitemByteArray, partByteArray, joinLineitemPartResults},
+                        new Object[]{lineitemByteArray, updatedPartBytes, joinLineitemPartResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{this.part.size()})
