@@ -106,16 +106,15 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
 }
 
 
-
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global int *result)
 {
     int lineitemIndex = get_global_id(0);
     int ordersIndex = get_global_id(1);
 
-    int lineitemRowSize = 4 * 4;
-    int ordersRowSize = 4 * 3;
+    int lineitemRowSize = 4 * 6;
+    int ordersRowSize = 4 * 2;
 
     int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
     int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
@@ -124,35 +123,113 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
     int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
 
     if (lineitemValue == orderValue) {
+        result[lineitemIndex + 6] = ordersIndex;
+    }
+
+    return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *partsupp, __global float *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partsuppIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partsuppRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partsuppStartingPoint = partsuppIndex * partsuppRowSize + 24;
+  
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+    int partsuppPartkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
+    int partsuppSuppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
+    float partsuppSupplycost = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
+
+    if (lineitemPartkey == partsuppPartkey && lineitemSuppkey == partsuppSuppkey) {
+        result[lineitemIndex + 6] = partsuppSupplycost;
+    }
+
+    return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *part, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partRowSize = 4 + 55;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partStartingPoint = partIndex * partRowSize + 24;
+  
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+    int partPartkey = *((__global int *)(part + partStartingPoint + 0));
+
+    if (lineitemPartkey == partPartkey) {
         result[lineitemIndex + 24] = 1;
     }
 
     return;
 }
 
+
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+__kernel void joinLineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *supplier, __global int *result)
 {
-    int customerIndex = get_global_id(0);
-    int ordersIndex = get_global_id(1);
+    int lineitemIndex = get_global_id(0);
+    int supplierIndex = get_global_id(1);
 
-    int customerRowSize = 4 * 2;
-    int ordersRowSize = 4 * 3;
+    int lineitemRowSize = 4 * 6;
+    int supplierRowSize = 4 * 2;
 
-    int customerStartingPoint = customerIndex * customerRowSize + 24;
-    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int supplierStartingPoint = supplierIndex * supplierRowSize + 24;
   
-    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
-    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
 
-    if (customerValue == orderValue) {
-        result[ordersIndex + 24] = 1;
+    int supplierSuppkey = *((__global int *)(supplier + supplierStartingPoint + 0));
+
+    if (lineitemSuppkey == supplierSuppkey) {
+        result[lineitemIndex + 6] = supplierIndex;
     }
 
     return;
 }
 
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinSupplierNation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *supplier, __global uchar *nation, __global int *result)
+{
+    int supplierIndex = get_global_id(0);
+    int nationIndex = get_global_id(1);
+
+    int supplierRowSize = 4 * 2;
+    int nationRowSize = 4 * 1;
+
+    int supplierStartingPoint = supplierIndex * supplierRowSize + 24;
+    int nationStartingPoint = nationIndex * nationRowSize + 24;
+  
+    int supplierNationkey = *((__global int *)(supplier + supplierStartingPoint + 4));
+    int nationNationkey = *((__global int *)(nation + nationStartingPoint + 0));
+
+    if (supplierNationkey == nationNationkey) {
+        result[supplierIndex + 6] = nationIndex;
+    }
+
+    return;
+}
 
 __kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
 {
