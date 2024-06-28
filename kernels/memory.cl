@@ -85,7 +85,7 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
 
   // Searching phase
   while (p <= m - pattern_length) {
-    while (q < pattern_length && pattern[q] == str[p + q]) {
+    while (q < pattern_length && pattern[q] == name[p + q]) {
       q++;
     }
     if (q == pattern_length) {
