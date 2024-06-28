@@ -15,6 +15,8 @@ import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -138,6 +140,18 @@ public class Memory extends Operator {
 
         this.executionPlan.withWarmUp();
         this.filterPartResults = filterPartResults;
+    }
+
+
+    public List<InternalRow> applyFilter(List<InternalRow> table, ByteArray filterResults) {
+        ArrayList<InternalRow> filteredRows = new ArrayList<>();
+        for (int i = 0; i < table.size(); i++) {
+            if (filterResults.get(i) == 1) {
+                filteredRows.add(table.get(i));
+            }
+        }
+
+        return filteredRows;
     }
 
 
