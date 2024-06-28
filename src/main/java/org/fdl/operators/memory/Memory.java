@@ -177,6 +177,7 @@ public class Memory extends Operator {
            count += joinLineitemPartResults.get(i);
         }
 
+        System.out.println("Updated Part Size: " + updatedPart.size());
         System.out.println("Join lineitem and part result: " + count);
     }
 
