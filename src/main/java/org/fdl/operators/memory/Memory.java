@@ -133,13 +133,48 @@ public class Memory extends Operator {
                         taskGraph.snapshot()
                 ).withDevice(device)
         ) {
-            this.executionPlan = tempExecutionPlan;
+           tempExecutionPlan.withWarmUp();
+           tempExecutionPlan.execute();
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
-        this.executionPlan.withWarmUp();
         this.filterPartResults = filterPartResults;
+
+        List<InternalRow> updatedPart = this.applyFilter(this.part, this.filterPartResults);
+
+        ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
+
+        taskGraph = new TaskGraph("s1")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        lineitemByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinLineitemPart",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{lineitemByteArray, partByteArray, joinLineitemPartResults},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{this.part.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        taskGraph.snapshot()
+                ).withDevice(device)
+        ) {
+            tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        int count = 0;
+        for (int i = 0; i < joinLineitemPartResults.getSize(); i++) {
+           count += joinLineitemPartResults.get(i);
+        }
+
+        System.out.println("Join lineitem and part result: " + count);
     }
 
 
