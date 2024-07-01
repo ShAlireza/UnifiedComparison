@@ -145,6 +145,9 @@ public class Memory extends Operator {
         );
 
         ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
+        System.out.println("Updated part table sizes: ");
+        System.out.println(updatedPart.size());
+        System.out.println(updatedPartByteArray.getSize());
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
