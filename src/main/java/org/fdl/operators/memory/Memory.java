@@ -16,6 +16,7 @@ import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
+import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
@@ -239,10 +240,36 @@ public class Memory extends Operator {
             e.printStackTrace();
         }
 
-        System.out.println("Join lineitem and orders result: ");
+        FloatArray joinLineitemPartsuppResult = new FloatArray(updatedLineitem.size());
+
+        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s3")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        updatedLineitemByteArray, partsuppByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinLineitemPartsupp",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitem.size(), this.partsupp.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        joinLineitemPartsuppTG.snapshot()
+                ).withDevice(device)
+        ) {
+            tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
         for (int i = 0; i < 10; i++) {
-            System.out.println(updatedLineitem.get(i).getInt(0));
-            System.out.println(joinLineitemOrdersResult.get(i));
+            System.out.println(updatedLineitem.get(i).getInt(1));
+            System.out.println(updatedLineitem.get(i).getInt(2));
+            System.out.println(joinLineitemPartsuppResult.get(i));
         }
     }
 

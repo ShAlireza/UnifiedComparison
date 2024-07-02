@@ -306,8 +306,7 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println((Integer)(DateParser.stringToDate(UTF8String.fromString("1978-12-31")).get()) / 365);
-        System.out.println(DateParser.stringToDate(UTF8String.fromString("1970-01-01")));
+        System.out.println(DateParser.stringToDate(UTF8String.fromString("1996-01-02")));
 
         boolean runCPU = Boolean.parseBoolean(args[0]);
         String operatorName = args[1];
