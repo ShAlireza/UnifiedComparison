@@ -199,9 +199,10 @@ __kernel void joinLineitemSupplier(__global long *_kernel_context, __constant uc
     int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
 
     int supplierSuppkey = *((__global int *)(supplier + supplierStartingPoint + 0));
+    int supplierNationkey = *((__global int *)(supplier + supplierStartingPoint + 4));
 
     if (lineitemSuppkey == supplierSuppkey) {
-        result[lineitemIndex + 6] = supplierIndex;
+        result[lineitemIndex + 6] = supplierNationkey;
     }
 
     return;

@@ -16,6 +16,7 @@ import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.exceptions.TornadoExecutionPlanException;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
+import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.lang.reflect.Array;
@@ -153,16 +154,6 @@ public class Memory extends Operator {
         );
 
         ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
-        System.out.println("Updated part table sizes: ");
-        System.out.println(updatedPart.size());
-        System.out.println(updatedPartByteArray.getSize());
-
-        for (int i = 0; i < 4; i++) {
-            System.out.println(updatedPartByteArray.get(i));
-        }
-        for (int i = 4; i < 4 + 4; i++) {
-            System.out.println(updatedPartByteArray.get(i));
-        }
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
@@ -190,13 +181,42 @@ public class Memory extends Operator {
             e.printStackTrace();
         }
 
-        int count = 0;
-        for (int i = 0; i < joinLineitemPartResults.getSize(); i++) {
-           count += joinLineitemPartResults.get(i);
+        List<InternalRow> updatedLineitem = this.applyFilter(this.lineitem, joinLineitemPartResults);
+        byte[] updatedLineitemBytes = Utils.mergeByteArrays(
+                Utils.rowsToByteArray(updatedLineitem, this.lineitemSchema, 0)
+        );
+
+        ByteArray updatedLineitemByteArray = ByteArray.fromArray(updatedLineitemBytes);
+        IntArray joinLineitemSupplier = new IntArray(updatedLineitem.size());
+
+        TaskGraph joinLineitemSupplierTG = new TaskGraph("s2")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                       updatedLineitemByteArray, supplierByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinLineitemSupplier",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{updatedLineitemByteArray, supplierByteArray, joinLineitemSupplier},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitem.size(), this.supplier.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemSupplier);
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        joinLineitemPartTG.snapshot()
+                ).withDevice(device)
+        ) {
+            tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
         }
 
-        System.out.println("Updated Part Size: " + updatedPart.size());
-        System.out.println("Join lineitem and part result: " + count);
+        System.out.println("Join lineitem and supplier output: ");
+        for (int i = 0; i < 10; i++) {
+            System.out.println(joinLineitemSupplier.get(i));
+        }
     }
 
 
