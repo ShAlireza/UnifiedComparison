@@ -121,9 +121,10 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
   
     int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
     int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+    int orderdate = *((__global int *)(orders + ordersStartingPoint + 4));
 
     if (lineitemValue == orderValue) {
-        result[lineitemIndex + 6] = ordersIndex;
+        result[lineitemIndex + 6] = orderdate;
     }
 
     return;
