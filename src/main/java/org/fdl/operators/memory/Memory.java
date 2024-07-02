@@ -161,7 +161,7 @@ public class Memory extends Operator {
         TaskGraph joinLineitemPartTG = new TaskGraph("s1")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
-                        lineitemByteArray, updatedPartByteArray
+                        updatedPartByteArray, lineitemByteArray
                 )
                 .prebuiltTask("t0",
                         "joinLineitemPart",
@@ -176,7 +176,6 @@ public class Memory extends Operator {
                         joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
-            tempExecutionPlan.freeDeviceMemory();
             tempExecutionPlan.withWarmUp();
             tempExecutionPlan.execute();
         } catch (TornadoExecutionPlanException e) {
