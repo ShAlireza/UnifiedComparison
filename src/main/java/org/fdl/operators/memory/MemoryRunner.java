@@ -80,6 +80,8 @@ public class MemoryRunner {
         System.out.println("Total TornadoVM Data Generation time: " + memory.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + memory.getExecutionTime());
 
+        System.out.println("Memory result: " + memory.getResults().get(0));
+
         memory.validateFilterPart();
     }
 }

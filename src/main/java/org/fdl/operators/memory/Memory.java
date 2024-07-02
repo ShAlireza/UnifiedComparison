@@ -137,13 +137,18 @@ public class Memory extends Operator {
                 ).withDevice(device)
         ) {
            tempExecutionPlan.withWarmUp();
+
+           start = System.nanoTime();
            tempExecutionPlan.execute();
+           this.executionTime += System.nanoTime() - start;
+
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
         this.filterPartResults = filterPartResults;
 
+        start = System.nanoTime();
         List<InternalRow> updatedPart = this.applyFilter(this.part, this.filterPartResults);
         byte[] updatedPartBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedPart, new StructType(new StructField[]{new StructField(
@@ -157,6 +162,8 @@ public class Memory extends Operator {
         ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
+
+        this.tornadoDataGenerationTime += System.nanoTime() - start;
 
         TaskGraph joinLineitemPartTG = new TaskGraph("s1")
                 .transferToDevice(
@@ -177,11 +184,16 @@ public class Memory extends Operator {
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
+
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
+
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
+        start = System.nanoTime();
         List<InternalRow> updatedLineitem = this.applyFilter(this.lineitem, joinLineitemPartResults);
         byte[] updatedLineitemBytes = Utils.mergeByteArrays(
                 Utils.rowsToByteArray(updatedLineitem, this.lineitemSchema, 0)
@@ -189,6 +201,7 @@ public class Memory extends Operator {
 
         ByteArray updatedLineitemByteArray = ByteArray.fromArray(updatedLineitemBytes);
         IntArray joinLineitemSupplier = new IntArray(updatedLineitem.size());
+        this.tornadoDataGenerationTime += System.nanoTime() - start;
 
         TaskGraph joinLineitemSupplierTG = new TaskGraph("s2")
                 .transferToDevice(
@@ -209,7 +222,11 @@ public class Memory extends Operator {
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
+
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
+
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
@@ -235,7 +252,11 @@ public class Memory extends Operator {
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
+
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
+
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
@@ -261,16 +282,46 @@ public class Memory extends Operator {
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
+
+            start = System.nanoTime();
             tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
+
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
 
-        for (int i = 0; i < 10; i++) {
-            System.out.println(updatedLineitem.get(i).getInt(1));
-            System.out.println(updatedLineitem.get(i).getInt(2));
-            System.out.println(joinLineitemPartsuppResult.get(i));
+        LongArray aggregationResult = LongArray.fromElements(0);
+
+        TaskGraph aggregationTG = new TaskGraph("s4")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        joinLineitemPartsuppResult
+                )
+                .prebuiltTask("t0",
+                        "aggregation",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{joinLineitemPartsuppResult, aggregationResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{joinLineitemPartsuppResult.getSize()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, aggregationResult);
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        aggregationTG.snapshot()
+                ).withDevice(device)
+        ) {
+            tempExecutionPlan.withWarmUp();
+
+            start = System.nanoTime();
+            tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
+
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
         }
+
+        this.results = aggregationResult;
     }
 
 
@@ -287,9 +338,7 @@ public class Memory extends Operator {
 
 
     public void run() {
-        long start = System.nanoTime();
         this.tornadoSetup();
-        this.executionTime = System.nanoTime() - start;
     }
 
 

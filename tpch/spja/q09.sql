@@ -1,6 +1,4 @@
 SELECT
-  nation,
-  o_year,
   sum(amount) AS sum_profit
 FROM (
        SELECT
@@ -23,7 +21,4 @@ FROM (
          AND s.nationkey = n.nationkey
          AND p.name LIKE '%green%'
      ) AS profit
-GROUP BY
-  nation,
-  o_year
 ;
