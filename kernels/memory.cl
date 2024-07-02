@@ -166,7 +166,7 @@ __kernel void joinLineitemPart(__global long *_kernel_context, __constant uchar 
     int partIndex = get_global_id(1);
 
     int lineitemRowSize = 4 * 6;
-    int partRowSize = 4 + 55;
+    int partRowSize = 4;
 
     int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
     int partStartingPoint = partIndex * partRowSize + 24;
