@@ -204,7 +204,7 @@ public class Memory extends Operator {
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemSupplier);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        joinLineitemPartTG.snapshot()
+                        joinLineitemSupplierTG.snapshot()
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
