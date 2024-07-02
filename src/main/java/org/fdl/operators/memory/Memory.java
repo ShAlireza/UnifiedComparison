@@ -176,6 +176,7 @@ public class Memory extends Operator {
                         joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
+            tempExecutionPlan.freeDeviceMemory();
             tempExecutionPlan.withWarmUp();
             tempExecutionPlan.execute();
         } catch (TornadoExecutionPlanException e) {
