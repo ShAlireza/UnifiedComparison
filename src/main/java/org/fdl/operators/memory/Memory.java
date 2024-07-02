@@ -213,10 +213,36 @@ public class Memory extends Operator {
             e.printStackTrace();
         }
 
-        System.out.println("Join lineitem and supplier output: ");
+        IntArray joinLineitemOrdersResult = new IntArray(updatedLineitem.size());
+
+        TaskGraph joinLineitemOrdersTG = new TaskGraph("s3")
+                .transferToDevice(
+                        DataTransferMode.EVERY_EXECUTION,
+                        updatedLineitemByteArray, ordersByteArray
+                )
+                .prebuiltTask("t0",
+                        "joinLineitemOrders",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{updatedLineitemByteArray, ordersByteArray, joinLineitemOrdersResult},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitem.size(), this.orders.size()})
+                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrdersResult);
+        try (
+                TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        joinLineitemOrdersTG.snapshot()
+                ).withDevice(device)
+        ) {
+            tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.execute();
+        } catch (TornadoExecutionPlanException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("Join lineitem and orders result: ");
         for (int i = 0; i < 10; i++) {
-            System.out.println(updatedLineitem.get(i).getInt(2));
-            System.out.println(joinLineitemSupplier.get(i));
+            System.out.println(updatedLineitem.get(i).getInt(0));
+            System.out.println(joinLineitemOrdersResult.get(i));
         }
     }
 
