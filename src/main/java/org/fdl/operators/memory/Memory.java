@@ -149,6 +149,10 @@ public class Memory extends Operator {
         System.out.println(updatedPart.size());
         System.out.println(updatedPartByteArray.getSize());
 
+        for (int i = 0; i < 4; i++) {
+            System.out.println(updatedPartByteArray.get(i));
+        }
+
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
         TaskGraph joinLineitemPartTG = new TaskGraph("s1")
