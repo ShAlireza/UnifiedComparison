@@ -152,6 +152,9 @@ public class Memory extends Operator {
         for (int i = 0; i < 4; i++) {
             System.out.println(updatedPartByteArray.get(i));
         }
+        for (int i = 59; i < 4 + 59; i++) {
+            System.out.println(updatedPartByteArray.get(i));
+        }
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
