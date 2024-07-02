@@ -215,6 +215,7 @@ public class Memory extends Operator {
 
         System.out.println("Join lineitem and supplier output: ");
         for (int i = 0; i < 10; i++) {
+            System.out.println(updatedLineitem.get(i).getInt(2));
             System.out.println(joinLineitemSupplier.get(i));
         }
     }
