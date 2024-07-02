@@ -205,6 +205,10 @@ public class Utils {
         throw new Exception("Device with type " + deviceType + " not found!");
     }
 
+    public static TornadoDevice getDevice(TornadoRuntimeInterface runtime, int backendIndex, int deviceIndex) {
+        return runtime.getBackend(backendIndex).getDevice(deviceIndex);
+    }
+
     public static TornadoBackend getBackend(
             TornadoRuntimeInterface runtime,
             TornadoVMBackendType backendType
