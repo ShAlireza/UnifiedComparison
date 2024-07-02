@@ -80,7 +80,7 @@ public class Utils {
         byte[] fieldBytes = Utils.fieldToByteArray(row, fieldToBringFirst, dataType);
         bytes.add(fieldBytes);
 
-        for (int i = 0; i < row.numFields(); i++) {
+        for (int i = 0; i < schema.length(); i++) {
             if (i == fieldToBringFirst) {
                 continue;
             }
