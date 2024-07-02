@@ -151,7 +151,7 @@ public class Memory extends Operator {
 
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
-        taskGraph = new TaskGraph("s1")
+        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
                         lineitemByteArray, updatedPartByteArray
@@ -166,7 +166,7 @@ public class Memory extends Operator {
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        taskGraph.snapshot()
+                        joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
