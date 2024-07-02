@@ -147,8 +147,8 @@ __kernel void joinLineitemPartsupp(__global long *_kernel_context, __constant uc
     int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
     int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
     int lineitemQuantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
-    float lineitemExtendedprice = *((__global int *)(lineitem + lineitemStartingPoint + 4 * 4));
-    float lineitemDiscount = *((__global int *)(lineitem + lineitemStartingPoint + 5 * 4));
+    float lineitemExtendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
+    float lineitemDiscount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
 
     int partsuppPartkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
     int partsuppSuppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
