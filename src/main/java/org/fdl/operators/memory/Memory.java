@@ -1,6 +1,9 @@
 package org.fdl.operators.memory;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.apache.spark.sql.types.DataTypes;
+import org.apache.spark.sql.types.Metadata;
+import org.apache.spark.sql.types.StructField;
 import org.apache.spark.sql.types.StructType;
 import org.fdl.Config;
 import org.fdl.Utils;
@@ -141,7 +144,12 @@ public class Memory extends Operator {
 
         List<InternalRow> updatedPart = this.applyFilter(this.part, this.filterPartResults);
         byte[] updatedPartBytes = Utils.mergeByteArrays(
-                Utils.rowsToByteArray(updatedPart, this.partSchema, 0)
+                Utils.rowsToByteArray(updatedPart, new StructType(new StructField[]{new StructField(
+                        "partkey",
+                        DataTypes.IntegerType,
+                        true,
+                        Metadata.empty()
+                )}), 0)
         );
 
         ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
@@ -152,7 +160,7 @@ public class Memory extends Operator {
         for (int i = 0; i < 4; i++) {
             System.out.println(updatedPartByteArray.get(i));
         }
-        for (int i = 59; i < 4 + 59; i++) {
+        for (int i = 4; i < 4 + 4; i++) {
             System.out.println(updatedPartByteArray.get(i));
         }
 
