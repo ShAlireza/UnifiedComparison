@@ -324,8 +324,8 @@ public class Main {
             schemas.put(tableName, readSchema(tableName, operatorName).getProjectedSchema());
         }
 
-        System.out.println("Part table row Size: ");
-        System.out.println(Utils.getRowSize(data.get("part").get(0), schemas.get("part")));
+        //System.out.println("Part table row Size: ");
+        //System.out.println(Utils.getRowSize(data.get("part").get(0), schemas.get("part")));
 
         Process p = null;
         if (!runCPU) {

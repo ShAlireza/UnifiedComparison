@@ -216,7 +216,8 @@ do
     echo "Epoch $epoch for operator ${inputs[0]}"
     tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]} > $OPERATOR_OUTPUT_DIR/run${epoch}.log
     if [ $DEVICE = "gpu" ]; then
-      mv gpu.metrics $OPERATOR_OUTPUT_DIR/run${epoch}.gpu.metrics
+#      mv gpu.metrics $OPERATOR_OUTPUT_DIR/run${epoch}.gpu.metrics
+echo "test"
     fi
   done
 done
