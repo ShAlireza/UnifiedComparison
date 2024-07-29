@@ -62,20 +62,6 @@ usage () {
    echo
 }
 
-run_info () {
-  # Display variables and run info
-  echo
-  echo "Tests will run with the following arguments: " 
-  echo "============================"
-  echo "DEVICE: $DEVICE"
-  echo "SCALE_FACTOR: $SF"
-  echo "Epochs: $EPOCHS"
-  echo "RUN_CPU: $RUN_CPU"
-  echo "JVM_OPTIONS: $JVM_OPTIONS"
-  echo "TESTS_RESULTS_DIR: $TESTS_RESULTS_DIR"
-  echo "============================"
-  echo
-}
 
 
 setup_spark () {
@@ -148,7 +134,7 @@ setup () {
   setup_ported_spark
 }
 
-while getopts "d:s:e:h:f:i" opt; do
+while getopts "d:s:e:f:i:h" opt; do
   case $opt in
     d)
       DEVICE=$OPTARG
@@ -163,7 +149,8 @@ while getopts "d:s:e:h:f:i" opt; do
       FPGA_BOARD=$OPTARG
       ;;
     i)
-      DEVICE_ID=$OPTARG
+      echo $OPTARG
+      DEVICE_ID="$OPTARG"
       ;;
     h)
       usage
@@ -202,6 +189,20 @@ mkdir $TESTS_RESULTS_DIR
 JVM_OPTIONS="-Ds0.t0.device=${DEVICE_ID} -Dtornado.fpga.conf.file=$PROJECT_ROOT/fpga_config/${FPGA_BOARD}.conf -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8"
 
 
+run_info () {
+  # Display variables and run info
+  echo
+  echo "Tests will run with the following arguments: " 
+  echo "============================"
+  echo "DEVICE: $DEVICE"
+  echo "SCALE_FACTOR: $SF"
+  echo "Epochs: $EPOCHS"
+  echo "RUN_CPU: $RUN_CPU"
+  echo "JVM_OPTIONS: $JVM_OPTIONS"
+  echo "TESTS_RESULTS_DIR: $TESTS_RESULTS_DIR"
+  echo "============================"
+  echo
+}
 
 run_info
 
