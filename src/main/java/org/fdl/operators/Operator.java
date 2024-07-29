@@ -30,7 +30,7 @@ public abstract class Operator implements Iterable<InternalRow>, Runnable {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        deviceType = TornadoDeviceType.FPGA;
+        deviceType = TornadoDeviceType.ALL;
 
         try {
             device = Utils.getDevice(
