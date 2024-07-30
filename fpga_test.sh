@@ -186,9 +186,12 @@ fi
 TESTS_RESULTS_DIR="tests_${DEVICE}_${CURRENT_DATETIME}_${FPGA_BOARD}_${DEVICE_ID}"
 mkdir $TESTS_RESULTS_DIR
 
-JVM_OPTIONS="-Ds0.t0.device=${DEVICE_ID} -Dtornado.fpga.conf.file=$PROJECT_ROOT/fpga_config/${FPGA_BOARD}.conf -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8"
+JVM_OPTIONS="-Ds0.t0.device=${DEVICE_ID} \
+-Dtornado.recover.bailout=False \
+-Dtornado.partial.unroll.factor=32 \
+-Dtornado.fpga.conf.file=$PROJECT_ROOT/fpga_config/${FPGA_BOARD}.conf -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8"
 
-
+#  -Dopencl.usedriver.schedule=false -Dtornado.precompiled.binary=./tornadoFilter.xclbin,s0.t0.device=${DEVICE_ID}
 run_info () {
   # Display variables and run info
   echo
