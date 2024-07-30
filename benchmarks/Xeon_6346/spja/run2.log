@@ -1,0 +1,993 @@
+Some(9497)
+RunConfig{tables=[lineitem, customer, orders]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 10284589277
+Data Materialization Time: 11155588938
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+customer
+Input Column Types: [{name=custkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=mktsegment, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/customer.tbl Materialization time: 121807290
+Data Materialization Time: 132273940
+Input Column Types: [{name=custkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=mktsegment, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+orders
+Input Column Types: [{name=orderkey, type=int}, {name=custkey, type=int}, {name=orderstatus, type=string}, {name=totalprice, type=double}, {name=orderdate, type=date}, {name=orderpriority, type=string}, {name=clerk, type=string}, {name=shippriority, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/orders.tbl Materialization time: 1798305012
+Data Materialization Time: 1807356298
+Input Column Types: [{name=orderkey, type=int}, {name=custkey, type=int}, {name=orderstatus, type=string}, {name=totalprice, type=double}, {name=orderdate, type=date}, {name=orderpriority, type=string}, {name=clerk, type=string}, {name=shippriority, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "9378197",
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1236805",
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "618031",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "31415529",
+        "COPY_OUT_TIME": "2228614",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "212364",
+        "COPY_IN_TIME": "8233760",
+        "TOTAL_KERNEL_TIME": "1012144",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19343",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "6001239",
+        "TOTAL_COPY_IN_SIZE_BYTES": "102020703",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "1012144"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "4016466",
+        "COPY_OUT_TIME": "167012",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "91586",
+        "COPY_IN_TIME": "2606096",
+        "TOTAL_KERNEL_TIME": "178165",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7934",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "1500024",
+        "TOTAL_COPY_IN_SIZE_BYTES": "19500048",
+        "s1.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "178165"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1865101",
+        "COPY_OUT_TIME": "66814",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "41402",
+        "COPY_IN_TIME": "845892",
+        "TOTAL_KERNEL_TIME": "90736",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9743",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "150024",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1350048",
+        "s2.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "90736"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "817469",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "624830981",
+        "COPY_OUT_TIME": "72615",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "157401",
+        "COPY_IN_TIME": "2985068",
+        "TOTAL_KERNEL_TIME": "617037975",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9640",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "727329",
+        "TOTAL_COPY_IN_SIZE_BYTES": "9696173",
+        "s3.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "617037975"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s4": {
+        "TOTAL_BYTE_CODE_GENERATION": "635847",
+    }
+}
+
+{
+    "s4": {
+        "TOTAL_TASK_GRAPH_TIME": "11643754655",
+        "COPY_OUT_TIME": "254822",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "94555",
+        "COPY_IN_TIME": "3445473",
+        "TOTAL_KERNEL_TIME": "11636803063",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9126",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "3241800",
+        "TOTAL_COPY_IN_SIZE_BYTES": "56875776",
+        "s4.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "11636803063"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterLineitem(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 3 * 4));
+
+  if (value > 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 2;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(customer + startingPoint + 4));
+
+  if (value == 0) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *orders, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 3;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(orders + startingPoint + 2 * 4));
+
+  if (value < 9204) {
+    results[index + 24] = 1;
+  } else {
+    results[index + 24] = 0;
+  }
+
+  return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 4;
+    int ordersRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinCustomerOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *customer, __global uchar *orders, __global uchar *result)
+{
+    int customerIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int customerRowSize = 4 * 2;
+    int ordersRowSize = 4 * 3;
+
+    int customerStartingPoint = customerIndex * customerRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+  
+    int customerValue = *((__global int *)(customer + customerStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (customerValue == orderValue) {
+        result[ordersIndex + 24] = 1;
+    }
+
+    return;
+}
+
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 4;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int value = *((__global int *)(lineitem + startingPoint + 0));
+  
+  float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+  float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+
+  atom_add(result + 3, (long)(extendedprice * (1 - discount)));
+
+  return;
+}
+
+
+
+{
+    "s5": {
+        "TOTAL_BYTE_CODE_GENERATION": "928680",
+    }
+}
+
+{
+    "s5": {
+        "TOTAL_TASK_GRAPH_TIME": "5622198",
+        "COPY_OUT_TIME": "1963",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "91681",
+        "COPY_IN_TIME": "469708",
+        "TOTAL_KERNEL_TIME": "688562",
+        "TOTAL_DISPATCH_KERNEL_TIME": "14585",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
+        "TOTAL_COPY_IN_SIZE_BYTES": "488360",
+        "s5.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/spja.cl",
+            "DEVICE_ID": "0:8",
+            "DEVICE": "Intel(R) Xeon(R) Gold 6346 CPU @ 3.10GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "688562"
+        }
+    }
+}
+
+Tornado Lineitem Filter Results: 3241776
+CPU Lineitem Filter Results: 3241776
+Tornado Orders Filter Results: 727305
+CPU Orders Filter Results: 727305
+Tornado Customer Filter Results: 30142
+CPU Customer Filter Results: 30142
+Total SPJA time: 34199023942
+Total TornadoVM Data Generation time: 3380106973
+Total TornadoVM execution time: 12314555536
+SPJA Final Result: 1115256049

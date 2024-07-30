@@ -1,0 +1,87 @@
+Some(9497)
+RunConfig{tables=[lineitem, part]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 11042808853
+Data Materialization Time: 11957437142
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+part
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/part.tbl Materialization time: 174271869
+Data Materialization Time: 186530594
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+SMI Command: nvidia-smi --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used,power.draw, --format=csv -lms 1 -f gpu.metrics
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 7;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int shipdate = *((__global int *)(lineitem + startingPoint + 6 * 4));
+
+  if (shipdate <= 10561 - 90) {
+
+    int quantity = *((__global int *)(lineitem + startingPoint + 0 * 4));
+    float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+    float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+    float tax = *((__global float *)(lineitem + startingPoint + 3 * 4));
+    int returnflag = *((__global int *)(lineitem + startingPoint + 4 * 4));
+    int linestatus = *((__global int *)(lineitem + startingPoint + 5 * 4));
+
+    int resultIndex = 10 * returnflag + 5 * linestatus + 3;
+    
+    atom_add(result + resultIndex + 0, quantity);
+    atom_add(result + resultIndex + 1, (long)extendedprice);
+    atom_add(result + resultIndex + 2, (long)(extendedprice * (1 - discount)));
+    atom_add(result + resultIndex + 3, (long)(extendedprice * (1 - discount) * (1 + tax)));
+    atom_add(result + resultIndex + 4, 1);
+  }
+
+    return;
+}
+
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "7929486",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "107890361",
+        "COPY_IN_TIME": "21368256",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "287648",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9664",
+        "TOTAL_KERNEL_TIME": "28684288",
+        "COPY_OUT_TIME": "3072",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "264",
+        "TOTAL_COPY_IN_SIZE_BYTES": "168034308",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/hongshi/dbms/Ported-Spark/kernels/compute.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "78446",
+            "TASK_KERNEL_TIME": "28684288"
+        }
+    }
+}
+
+CPU validated output: 
+74476040 111700337660 106116781894 110365588906 2920374 991417 1487486265 1413062925 1469629860 38854 0 0 0 0 0 37719753 56567336145 53740559326 55888881908 1478870 0 0 0 0 0 37734107 56585849573 53757523491 55908328540 1478493 
+Tornado output: 
+74476040 111700337660 106116781894 110365588906 2920374 991417 1487486265 1413062925 1469629860 38854 0 0 0 0 0 37719753 56567336145 53740559326 55888881908 1478870 0 0 0 0 0 37734107 56585849573 53757523491 55908328540 1478493 
+Total Compute time: 19509998026
+Total TornadoVM Data Generation time: 2257189042
+Total TornadoVM execution time: 109248496
