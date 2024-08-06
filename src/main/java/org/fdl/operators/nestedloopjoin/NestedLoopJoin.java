@@ -1,6 +1,7 @@
 package org.fdl.operators.nestedloopjoin;
 
 import org.apache.spark.sql.catalyst.InternalRow;
+import org.fdl.Config;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
 import scala.Int;
@@ -77,7 +78,7 @@ public class NestedLoopJoin extends Operator {
 //                .task("t0", NestedLoopJoin::tornadoJoin, firstKeys, secondKeys, firstSize, secondSize, result)
                 .prebuiltTask("t0",
                         "tornadoJoin",
-                        "/root/Ported-Spark/kernels/nestedloopjoin.cl",
+                        Config.getInstance().getKernelsDir() + "/nestedloopjoin.cl",
                         new Object[] {firstKeys, secondKeys, result},
                         new Access[] {Access.READ_ONLY, Access.READ_ONLY, Access.READ_WRITE},
                         device,
