@@ -30,7 +30,7 @@ public class Aggregation extends Operator {
     private TornadoExecutionPlan executionPlan;
     private LongArray result;
     private long tornadoDataGenerationTime;
-    private int finalResult;
+    private long finalResult;
 
     public Aggregation(List<InternalRow> listInput, int key, boolean runCPU) {
         this.listInput = listInput;
@@ -54,7 +54,7 @@ public class Aggregation extends Operator {
         TornadoDevice device = getDevice();
 
         for (int i = 0; i < this.listInput.size(); i++) {
-            input.set(i, this.listInput.get(i).getInt(0));
+            input.set(i, this.listInput.get(i).getInt(this.key));
         }
 
 //        int localGroupSizeX = (int) device.getDeviceMaxWorkgroupDimensions()[0];
