@@ -2,6 +2,8 @@ package org.fdl;
 
 public class Config {
     private String kernelsDir;
+    private int backendIndex;
+    private int deviceIndex;
     private static Config config = null;
 
     private Config() {
@@ -17,9 +19,19 @@ public class Config {
 
     private void init() {
         kernelsDir = System.getenv("KERNELS_DIR");
+        backendIndex = Integer.parseInt(System.getenv("BACKEND_INDEX"));
+        deviceIndex = Integer.parseInt(System.getenv("DEVICE_INDEX"));
     }
 
     public String getKernelsDir() {
         return kernelsDir;
+    }
+
+    public int getBackendIndex() {
+        return backendIndex;
+    }
+
+    public int getDeviceIndex() {
+        return deviceIndex;
     }
 }
