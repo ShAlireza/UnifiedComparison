@@ -89,7 +89,7 @@ public class HashJoin extends Operator {
         TaskGraph insertTaskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, firstTableByteKeyValues, firstTableSize, hashTable)
                 .prebuiltTask("t0",
-                        "gpu_hashtable_insert_spark",
+                        "hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, firstTableByteKeyValues, firstTableSize},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
@@ -100,7 +100,7 @@ public class HashJoin extends Operator {
         TaskGraph joinTaskGraph = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, secondTableByteKeyValues, secondTableSize, hashTable)
                 .prebuiltTask("t1",
-                        "gpu_hashtable_join_spark",
+                        "hashtable_join_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, secondTableByteKeyValues, secondTableSize, queryResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},

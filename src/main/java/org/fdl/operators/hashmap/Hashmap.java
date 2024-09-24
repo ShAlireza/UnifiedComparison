@@ -81,7 +81,7 @@ public class Hashmap {
         TaskGraph insertTaskGraph = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, byteTableKeyValues, numberOfKVs, hashTable)
                 .prebuiltTask("t0",
-                        "gpu_hashtable_insert_spark",
+                        "hashtable_insert_spark",
                         Config.getInstance().getKernelsDir() + "/hash.cl",
                         new Object[]{hashTable, byteTableKeyValues, numberOfKVs},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
