@@ -187,17 +187,7 @@ public class Sort extends Operator {
             mergeGridScheduler.setWorkerGrid("s2.merge-" + pass, mergeWorker);
             reorderGridScheduler.setWorkerGrid("s3.reorder-" + pass, reorderWorker);
 
-            TornadoDevice device = null;
-            TornadoDeviceType deviceType = this.runCPU ? TornadoDeviceType.CPU : TornadoDeviceType.GPU;
-            try {
-                device = Utils.getDevice(
-                        TornadoRuntime.getTornadoRuntime(),
-                        TornadoVMBackendType.OPENCL,
-                        deviceType
-                );
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            TornadoDevice device = this.getDevice();
 
             IntArray sizeArray = IntArray.fromElements(size);
             IntArray passArray = IntArray.fromElements(pass);
