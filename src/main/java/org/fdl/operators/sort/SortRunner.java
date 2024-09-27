@@ -55,5 +55,6 @@ public class SortRunner {
         System.out.println("Total Sort time: " + sortTime);
         System.out.println("Total TornadoVM Data Generation time: " + sort.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + sort.getExecutionTime());
+        System.out.println("Total Sort Kernel Time: " + sort.getTotalKernelTime());
     }
 }
