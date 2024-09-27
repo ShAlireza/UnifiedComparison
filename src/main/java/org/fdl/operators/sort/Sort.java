@@ -8,6 +8,8 @@ import org.fdl.Config;
 import org.fdl.Utils;
 import org.fdl.operators.Operator;
 import org.jetbrains.annotations.NotNull;
+
+import scala.concurrent.impl.ExecutionContextImpl;
 import uk.ac.manchester.tornado.api.*;
 import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
@@ -24,100 +26,100 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class Sort extends Operator {
-    private final List<InternalRow> inputs;
-    private final StructType schema;
-    private scala.collection.Iterator<InternalRow> sortedIterator;
-    private boolean needToSort;
-    private long executionTime;
-    final private int key;
-    private int groups;
-    private int items;
-    private TornadoExecutionPlan executionPlan;
-    private final List<UnsafeRow> outputRow;
-    private short bits;
-    private short totalBits;
-    private short histosplit;
-    private int radix;
-    private int sortResultIndex;
-    private IntArray finalPermutation;
-    private long totalKernelTime;
-    private long tornadoDataGenerationTime;
+  private final List<InternalRow> inputs;
+  private final StructType schema;
+  private scala.collection.Iterator<InternalRow> sortedIterator;
+  private boolean needToSort;
+  private long executionTime;
+  final private int key;
+  private int groups;
+  private int items;
+  private TornadoExecutionPlan executionPlan;
+  private final List<UnsafeRow> outputRow;
+  private short bits;
+  private short totalBits;
+  private short histosplit;
+  private int radix;
+  private int sortResultIndex;
+  private IntArray finalPermutation;
+  private long totalKernelTime;
+  private long tornadoDataGenerationTime;
 
-    public Sort(List<InternalRow> inputs, StructType schema, int key, boolean runCPU) {
-        this.inputs = inputs;
-        this.schema = schema;
-        this.needToSort = true;
-        this.key = key;
-//        this.sorter = sorter.createSorter();
-        this.runCPU = runCPU;
-        this.outputRow = new ArrayList<>();
+  public Sort(List<InternalRow> inputs, StructType schema, int key, boolean runCPU) {
+    this.inputs = inputs;
+    this.schema = schema;
+    this.needToSort = true;
+    this.key = key;
+    // this.sorter = sorter.createSorter();
+    this.runCPU = runCPU;
+    this.outputRow = new ArrayList<>();
 
-        this.bits = 8;
-        this.totalBits = 32;
-        this.histosplit = 256;
-        this.radix = 1 << this.bits;
+    this.bits = 8;
+    this.totalBits = 32;
+    this.histosplit = 256;
+    this.radix = 1 << this.bits;
 
-        this.groups = 128;
-        this.items = 16;
-        this.sortResultIndex = 0;
+    this.groups = 128;
+    this.items = 16;
+    this.sortResultIndex = 0;
+  }
+
+  public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
+    int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+
+    int group = context.groupIdx;
+    int item = context.localIdx;
+    int i_g = context.globalIdx;
+
+    for (int i = 0; i < 256; i++) {
+      localHistograms[i * 4 + item] = 0;
     }
+    context.localBarrier();
 
-    public static void histogram(KernelContext context, IntArray keys, int length, int pass, IntArray globalHistograms) {
-        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+    int size = length / (128 * 4);
+    int start = i_g * size;
 
-        int group = context.groupIdx;
-        int item = context.localIdx;
-        int i_g = context.globalIdx;
-
-        for (int i = 0; i < 256; i++) {
-            localHistograms[i * 4 + item] = 0;
-        }
-        context.localBarrier();
-
-        int size = length / (128 * 4);
-        int start = i_g * size;
-
-        for (int i = start; i < start + size; i++) {
-            int key = keys.get(i);
-            int digit = ((key >> (pass * 8)) & (256 - 1));
-            localHistograms[digit * 4 + item] += 1;
-        }
-        context.localBarrier();
-
-        for (int i = 0; i < 256; i++) {
-            globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
-        }
+    for (int i = start; i < start + size; i++) {
+      int key = keys.get(i);
+      int digit = ((key >> (pass * 8)) & (256 - 1));
+      localHistograms[digit * 4 + item] += 1;
     }
+    context.localBarrier();
 
-    public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
-                               IntArray histograms, int pass, IntArray keysOut, IntArray permutationOut) {
-        int[] localHistograms = context.allocateIntLocalArray(256 * 4);
-
-        // 4 * 128
-        int item = context.localIdx;
-        int group = context.groupIdx;
-
-        int size = length / (128 * 4);
-        int start = context.globalIdx * size;
-
-        for (int i = 0; i < 256; ++i) {
-            localHistograms[i * 4 + item] = histograms.get(i * 128 * 4 + 4 * group + item);
-        }
-        context.localBarrier();
-
-        for (int i = start; i < start + size; i++) {
-            int key = keysIn.get(i);
-            int digit = ((key >> (pass * 8)) & (256 - 1));
-            int newPosition = localHistograms[digit * 4 + item];
-
-            localHistograms[digit * 4 + item] = newPosition + 1;
-
-            keysOut.set(newPosition, key);
-            permutationOut.set(newPosition, permutationIn.get(i));
-        }
+    for (int i = 0; i < 256; i++) {
+      globalHistograms.set(i * 128 * 4 + 4 * group + item, localHistograms[i * 4 + item]);
     }
+  }
 
-    public void tornadoSetup() {
+  public static void reorder(KernelContext context, IntArray keysIn, IntArray permutationIn, int length,
+      IntArray histograms, int pass, IntArray keysOut, IntArray permutationOut) {
+    int[] localHistograms = context.allocateIntLocalArray(256 * 4);
+
+    // 4 * 128
+    int item = context.localIdx;
+    int group = context.groupIdx;
+
+    int size = length / (128 * 4);
+    int start = context.globalIdx * size;
+
+    for (int i = 0; i < 256; ++i) {
+      localHistograms[i * 4 + item] = histograms.get(i * 128 * 4 + 4 * group + item);
+    }
+    context.localBarrier();
+
+    for (int i = start; i < start + size; i++) {
+      int key = keysIn.get(i);
+      int digit = ((key >> (pass * 8)) & (256 - 1));
+      int newPosition = localHistograms[digit * 4 + item];
+
+      localHistograms[digit * 4 + item] = newPosition + 1;
+
+      keysOut.set(newPosition, key);
+      permutationOut.set(newPosition, permutationIn.get(i));
+    }
+  }
+
+  public void tornadoSetup() {
         long start = System.nanoTime();
 
         int passes = this.totalBits / this.bits;
@@ -251,24 +253,96 @@ public class Sort extends Operator {
             gridSchedulersMap.put("s2", mergeGridScheduler);
             gridSchedulersMap.put("s3", reorderGridScheduler);
 
-            try (
-                    TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
-                            histogramTaskGraph.snapshot(),
-                            scanTaskGraph.snapshot(),
-                            mergeTaskGraph.snapshot(),
-                            reorderTaskGraph.snapshot())
-                            .withGridScheduler(gridSchedulersMap)
-                            .withProfiler(ProfilerMode.CONSOLE)
-                            .withDevice(device);
-            ) {
-                long startTime = System.nanoTime();
-                globalExecutionPlan.withWarmUp();
-                TornadoExecutionResult result = globalExecutionPlan.execute();
+            // try (
+                    // TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
+                    //         histogramTaskGraph.snapshot(),
+                    //         scanTaskGraph.snapshot(),
+                    //         mergeTaskGraph.snapshot(),
+                    //         reorderTaskGraph.snapshot())
+                    //         .withGridScheduler(gridSchedulersMap)
+                    //         .withProfiler(ProfilerMode.CONSOLE)
+                    //         .withDevice(device);
+            // ) {
+                // long startTime = System.nanoTime();
+                // globalExecutionPlan.withWarmUp();
+                // TornadoExecutionResult result = globalExecutionPlan.execute();
 
-                this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-                executionTime += System.nanoTime() - startTime;
+                // this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+                // executionTime += System.nanoTime() - startTime;
+            // } catch (TornadoExecutionPlanException e) {
+                // e.printStackTrace();
+            // }
+            TornadoExecutionPlan first = new TornadoExecutionPlan(
+                histogramTaskGraph.snapshot())
+              .withGridScheduler(histogramGridScheduler)
+              .withProfiler(ProfilerMode.CONSOLE)
+              .withDevice(device)
+
+            long startTime = System.nanoTime();
+            first.withWarmUp();
+            TornadoExecutionResult result = first.execute();
+            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+            this.executionTime += System.nanoTime() - startTime;
+
+            try {
+              first.close()
             } catch (TornadoExecutionPlanException e) {
-                e.printStackTrace();
+              e.printStackTrace()
+            }
+
+            TornadoExecutionPlan second = new TornadoExecutionPlan(
+              scanTaskGraph.snapshot())
+              .withGridScheduler(scanGridScheduler)
+              .withProfiler(ProfilerMode.CONSOLE)
+              .withDevice(device)
+
+            startTime = System.nanoTime();
+            second.withWarmUp();
+            TornadoExecutionResult result = second.execute();
+            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+            this.executionTime += System.nanoTime() - startTime;
+
+            try {
+              second.close()
+            } catch (TornadoExecutionPlanException e) {
+              e.printStackTrace()
+            }
+
+
+            TornadoExecutionPlan third = new TornadoExecutionPlan(
+                mergeTaskGraph.snapshot()
+              .withGridScheduler(mergeGridScheduler)
+              .withProfiler(ProfilerMode.CONSOLE)
+              .withDevice(device)
+
+            startTime = System.nanoTime();
+            third.withWarmUp();
+            TornadoExecutionResult result = third.execute();
+            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+            this.executionTime += System.nanoTime() - startTime;
+
+            try {
+              third.close()
+            } catch (TornadoExecutionPlanException e) {
+              e.printStackTrace()
+            }
+
+            TornadoExecutionPlan fourth = new TornadoExecutionPlan(
+                reorderTaskGraph.snapshot())
+              .withGridScheduler(reorderGridScheduler)
+              .withProfiler(ProfilerMode.CONSOLE)
+              .withDevice(device)
+
+            startTime = System.nanoTime();
+            fourth.withWarmUp();
+            TornadoExecutionResult result = fourth.execute();
+            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+            this.executionTime += System.nanoTime() - startTime;
+            
+            try {
+              fourth.close()
+            } catch (TornadoExecutionPlanException e) {
+              e.printStackTrace()
             }
 
             // Swap
@@ -304,69 +378,69 @@ public class Sort extends Operator {
 //        System.out.println("Total Kernel Time: " + totalKernelTime);
     }
 
-    public long getTornadoDataGenerationTime() {
-        return tornadoDataGenerationTime;
+  public long getTornadoDataGenerationTime() {
+    return tornadoDataGenerationTime;
+  }
+
+  public List<UnsafeRow> getOutputRow() {
+    return outputRow;
+  }
+
+  @Override
+  public void forEach(Consumer<? super InternalRow> action) {
+    super.forEach(action);
+  }
+
+  @Override
+  public Spliterator<InternalRow> spliterator() {
+    return super.spliterator();
+  }
+
+  @Override
+  public void run() {
+    tornadoSetup();
+  }
+
+  public long getExecutionTime() {
+    return executionTime;
+  }
+
+  public long getTotalKernelTime() {
+    return totalKernelTime;
+  }
+
+  public List<InternalRow> getMaterializedResult() {
+    Iterator<InternalRow> results = this.iterator();
+    ArrayList<InternalRow> listResults = new ArrayList<>();
+    try {
+      while (results.hasNext()) {
+        listResults.add(results.next());
+      }
+    } catch (NoSuchElementException exception) {
+      System.out.println(exception.getMessage());
     }
 
-    public List<UnsafeRow> getOutputRow() {
-        return outputRow;
+    return listResults;
+  }
+
+  @Override
+  public @NotNull Iterator<InternalRow> iterator() {
+    this.sortResultIndex = 0;
+    return new Sort.SortIterator();
+  }
+
+  private class SortIterator implements Iterator<InternalRow> {
+    @Override
+    public boolean hasNext() {
+      return sortResultIndex < inputs.size();
     }
 
     @Override
-    public void forEach(Consumer<? super InternalRow> action) {
-        super.forEach(action);
+    public InternalRow next() {
+      if (sortResultIndex < inputs.size()) {
+        return inputs.get(finalPermutation.get(sortResultIndex++));
+      }
+      throw new NoSuchElementException("from sort operator");
     }
-
-    @Override
-    public Spliterator<InternalRow> spliterator() {
-        return super.spliterator();
-    }
-
-    @Override
-    public void run() {
-        tornadoSetup();
-    }
-
-    public long getExecutionTime() {
-        return executionTime;
-    }
-
-    public long getTotalKernelTime() {
-        return totalKernelTime;
-    }
-
-    public List<InternalRow> getMaterializedResult() {
-        Iterator<InternalRow> results = this.iterator();
-        ArrayList<InternalRow> listResults = new ArrayList<>();
-        try {
-            while (results.hasNext()) {
-                listResults.add(results.next());
-            }
-        } catch (NoSuchElementException exception) {
-            System.out.println(exception.getMessage());
-        }
-
-        return listResults;
-    }
-
-    @Override
-    public @NotNull Iterator<InternalRow> iterator() {
-        this.sortResultIndex = 0;
-        return new Sort.SortIterator();
-    }
-
-    private class SortIterator implements Iterator<InternalRow> {
-        @Override
-        public boolean hasNext() {
-            return sortResultIndex < inputs.size();
-        }
-
-        @Override
-        public InternalRow next() {
-            if (sortResultIndex < inputs.size()) {
-                return inputs.get(finalPermutation.get(sortResultIndex++));
-            }
-            throw new NoSuchElementException("from sort operator");
-        }
-    }
+  }
 }
