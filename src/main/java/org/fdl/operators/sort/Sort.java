@@ -253,97 +253,97 @@ public class Sort extends Operator {
             gridSchedulersMap.put("s2", mergeGridScheduler);
             gridSchedulersMap.put("s3", reorderGridScheduler);
 
-            // try (
-                    // TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
-                    //         histogramTaskGraph.snapshot(),
-                    //         scanTaskGraph.snapshot(),
-                    //         mergeTaskGraph.snapshot(),
-                    //         reorderTaskGraph.snapshot())
-                    //         .withGridScheduler(gridSchedulersMap)
-                    //         .withProfiler(ProfilerMode.CONSOLE)
-                    //         .withDevice(device);
-            // ) {
-                // long startTime = System.nanoTime();
-                // globalExecutionPlan.withWarmUp();
-                // TornadoExecutionResult result = globalExecutionPlan.execute();
-
-                // this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-                // executionTime += System.nanoTime() - startTime;
-            // } catch (TornadoExecutionPlanException e) {
-                // e.printStackTrace();
-            // }
-            TornadoExecutionPlan first = new TornadoExecutionPlan(
-                histogramTaskGraph.snapshot())
-              .withGridScheduler(histogramGridScheduler)
-              .withProfiler(ProfilerMode.CONSOLE)
-              .withDevice(device);
-
-            long startTime = System.nanoTime();
-            first.withWarmUp();
-            TornadoExecutionResult result = first.execute();
-            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-            this.executionTime += System.nanoTime() - startTime;
-
-            try {
-              first.close();
-            } catch (TornadoExecutionPlanException e) {
-              e.printStackTrace();
-            }
-
-            TornadoExecutionPlan second = new TornadoExecutionPlan(
-              scanTaskGraph.snapshot())
-              .withGridScheduler(scanGridScheduler)
-              .withProfiler(ProfilerMode.CONSOLE)
-              .withDevice(device);
-
-            startTime = System.nanoTime();
-            second.withWarmUp();
-            result = second.execute();
-            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-            this.executionTime += System.nanoTime() - startTime;
-
-            try {
-              second.close();
-            } catch (TornadoExecutionPlanException e) {
-              e.printStackTrace();
-            }
-
-
-            TornadoExecutionPlan third = new TornadoExecutionPlan(
-                mergeTaskGraph.snapshot())
-              .withGridScheduler(mergeGridScheduler)
-              .withProfiler(ProfilerMode.CONSOLE)
-              .withDevice(device);
-
-            startTime = System.nanoTime();
-            third.withWarmUp();
-            result = third.execute();
-            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-            this.executionTime += System.nanoTime() - startTime;
-
-            try {
-              third.close();
-            } catch (TornadoExecutionPlanException e) {
-              e.printStackTrace();
-            }
-
-            TornadoExecutionPlan fourth = new TornadoExecutionPlan(
-                reorderTaskGraph.snapshot())
-              .withGridScheduler(reorderGridScheduler)
-              .withProfiler(ProfilerMode.CONSOLE)
-              .withDevice(device);
-
-            startTime = System.nanoTime();
-            fourth.withWarmUp();
-            result = fourth.execute();
-            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
-            this.executionTime += System.nanoTime() - startTime;
-            
-            try {
-              fourth.close();
-            } catch (TornadoExecutionPlanException e) {
-              e.printStackTrace();
-            }
+             try (
+                     TornadoExecutionPlan globalExecutionPlan = new TornadoExecutionPlan(
+                             histogramTaskGraph.snapshot(),
+                             scanTaskGraph.snapshot(),
+                             mergeTaskGraph.snapshot(),
+                             reorderTaskGraph.snapshot())
+                             .withGridScheduler(gridSchedulersMap)
+                             .withProfiler(ProfilerMode.CONSOLE)
+                             .withDevice(device);
+             ) {
+                 long startTime = System.nanoTime();
+                 globalExecutionPlan.withWarmUp();
+                 TornadoExecutionResult result = globalExecutionPlan.execute();
+//
+                 this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+                 executionTime += System.nanoTime() - startTime;
+             } catch (TornadoExecutionPlanException e) {
+                 e.printStackTrace();
+             }
+//            TornadoExecutionPlan first = new TornadoExecutionPlan(
+//                histogramTaskGraph.snapshot())
+//              .withGridScheduler(histogramGridScheduler)
+//              .withProfiler(ProfilerMode.CONSOLE)
+//              .withDevice(device);
+//
+//            long startTime = System.nanoTime();
+//            first.withWarmUp();
+//            TornadoExecutionResult result = first.execute();
+//            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+//            this.executionTime += System.nanoTime() - startTime;
+//
+//            try {
+//              first.close();
+//            } catch (TornadoExecutionPlanException e) {
+//              e.printStackTrace();
+//            }
+//
+//            TornadoExecutionPlan second = new TornadoExecutionPlan(
+//              scanTaskGraph.snapshot())
+//              .withGridScheduler(scanGridScheduler)
+//              .withProfiler(ProfilerMode.CONSOLE)
+//              .withDevice(device);
+//
+//            startTime = System.nanoTime();
+//            second.withWarmUp();
+//            result = second.execute();
+//            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+//            this.executionTime += System.nanoTime() - startTime;
+//
+//            try {
+//              second.close();
+//            } catch (TornadoExecutionPlanException e) {
+//              e.printStackTrace();
+//            }
+//
+//
+//            TornadoExecutionPlan third = new TornadoExecutionPlan(
+//                mergeTaskGraph.snapshot())
+//              .withGridScheduler(mergeGridScheduler)
+//              .withProfiler(ProfilerMode.CONSOLE)
+//              .withDevice(device);
+//
+//            startTime = System.nanoTime();
+//            third.withWarmUp();
+//            result = third.execute();
+//            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+//            this.executionTime += System.nanoTime() - startTime;
+//
+//            try {
+//              third.close();
+//            } catch (TornadoExecutionPlanException e) {
+//              e.printStackTrace();
+//            }
+//
+//            TornadoExecutionPlan fourth = new TornadoExecutionPlan(
+//                reorderTaskGraph.snapshot())
+//              .withGridScheduler(reorderGridScheduler)
+//              .withProfiler(ProfilerMode.CONSOLE)
+//              .withDevice(device);
+//
+//            startTime = System.nanoTime();
+//            fourth.withWarmUp();
+//            result = fourth.execute();
+//            this.totalKernelTime += result.getProfilerResult().getDeviceKernelTime();
+//            this.executionTime += System.nanoTime() - startTime;
+//
+//            try {
+//              fourth.close();
+//            } catch (TornadoExecutionPlanException e) {
+//              e.printStackTrace();
+//            }
 
             // Swap
             IntArray temp = keysIn;
