@@ -69,7 +69,6 @@ run_info () {
   echo
 }
 
-
 setup_spark () {
   if [ ! -d $(pwd)"/spark" ]; then
     if [ ! -f $SPARK_FOLDER_NAME".tgz" ]; then
@@ -92,7 +91,7 @@ setup_tpch_dbgen () {
 }
 
 setup_tpch_tables () {
-  # if [ ! -f $(pwd)"/data/lineitem.tbl" ] || [ ! -f $(pwd)"/data/supplier.tbl" ]; then
+  if [ ! -f $(pwd)"/.tpch.cfg" ] || [ $(cat $(pwd)"/.tpch.cfg") != $SF ]; then
     rm -f data/*.tbl
     cd $TPCH_DBGEN_FOLDER
     ./dbgen -s $SF -f
@@ -102,7 +101,9 @@ setup_tpch_tables () {
     bash add_column_names.sh
     python3 mutate_columns.py
     cd ..
-  # fi
+
+    echo $SF > $(pwd)"/.tpch.cfg"
+  fi
 }
 
 setup_tornadovm () {
@@ -214,7 +215,7 @@ do
   for ((epoch = 1; epoch <= $EPOCHS; epoch++))
   do
     echo "Epoch $epoch for operator ${inputs[0]}"
-    tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms30g -Xmx30g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]} > $OPERATOR_OUTPUT_DIR/run${epoch}.log
+    tornado --printKernel --enableProfiler console --jvm="-Dtornado.fpga.conf.file=$PROJECT_ROOT/aws-fpga.conf -Dtornado.recover.bailout=False -Xms80g -Xmx80g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Dtornado.device.memory=80GB" --classpath $TORNADO_CLASSPATH  org.fdl.Main $RUN_CPU ${inputs[@]} > $OPERATOR_OUTPUT_DIR/run${epoch}.log
     if [ $DEVICE = "gpu" ]; then
 #      mv gpu.metrics $OPERATOR_OUTPUT_DIR/run${epoch}.gpu.metrics
 echo "test"
