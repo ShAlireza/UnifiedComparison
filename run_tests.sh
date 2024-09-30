@@ -183,7 +183,7 @@ if [ $DEVICE != "cpu" ]; then
 
 fi
 
-TESTS_RESULTS_DIR="tests_${DEVICE}_$CURRENT_DATETIME"
+TESTS_RESULTS_DIR="tests_${DEVICE}_${SF}_$CURRENT_DATETIME"
 mkdir $TESTS_RESULTS_DIR
 
 run_info
