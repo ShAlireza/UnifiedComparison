@@ -153,6 +153,7 @@ public class Utils {
         for (byte[] byteArray : byteArrays) {
             for (int i = 0; i < byteArray.length / 4; i++) {
                 System.arraycopy(byteArray, i * 4, extractedNumber, 0, 4);
+                reverseByteArray(extractedNumber);
                 ByteBuffer wrapped = ByteBuffer.wrap(extractedNumber);
                 result[currentIndex] = wrapped.getInt();
                 currentIndex += 1;
