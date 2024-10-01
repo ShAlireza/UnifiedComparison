@@ -151,10 +151,12 @@ public class Utils {
         byte[] extractedNumber = new byte[4];
         int currentIndex = 0;
         for (byte[] byteArray : byteArrays) {
-            System.arraycopy(byteArray, 0, extractedNumber, 0, byteArray.length);
-            ByteBuffer wrapped = ByteBuffer.wrap(extractedNumber);
-            result[currentIndex] = wrapped.getInt();
-            currentIndex += 1;
+            for (int i = 0; i < byteArray.length / 4; i++) {
+                System.arraycopy(byteArray, i * 4, extractedNumber, 0, 4);
+                ByteBuffer wrapped = ByteBuffer.wrap(extractedNumber);
+                result[currentIndex] = wrapped.getInt();
+                currentIndex += 1;
+            }
         }
 
         return result;
