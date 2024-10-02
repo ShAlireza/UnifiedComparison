@@ -145,7 +145,23 @@ public class Utils {
 
         return result;
     }
+    public static int[] mergeByteArraysToIntArray(List<byte[]> byteArrays) {
+        long totalLength = byteArrays.stream().mapToLong(array -> array.length).sum() / 4;
+        int[] result = new int[(int)totalLength];
+        byte[] extractedNumber = new byte[4];
+        int currentIndex = 0;
+        for (byte[] byteArray : byteArrays) {
+            for (int i = 0; i < byteArray.length / 4; i++) {
+                System.arraycopy(byteArray, i * 4, extractedNumber, 0, 4);
+                reverseByteArray(extractedNumber);
+                ByteBuffer wrapped = ByteBuffer.wrap(extractedNumber);
+                result[currentIndex] = wrapped.getInt();
+                currentIndex += 1;
+            }
+        }
 
+        return result;
+    }
     public static byte[] mergeByteArrays(List<byte[]> byteArrays, int[] startAndEndings) {
         int totalLength = byteArrays.stream().mapToInt(array -> array.length).sum();
         byte[] result = new byte[totalLength];
