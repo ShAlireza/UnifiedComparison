@@ -1,0 +1,1632 @@
+Some(9497)
+RunConfig{tables=[lineitem, supplier]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 25726886038
+Data Materialization Time: 26381171363
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+supplier
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/supplier.tbl Materialization time: 44345162
+Data Materialization Time: 56579854
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "5799765",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1211383",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "758882",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1311323",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "16834662",
+        "TOTAL_KERNEL_TIME": "240721",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "150141",
+        "COPY_OUT_TIME": "267561",
+        "TOTAL_DISPATCH_KERNEL_TIME": "25250",
+        "COPY_IN_TIME": "864082",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "240721"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2138105",
+        "TOTAL_KERNEL_TIME": "277361",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "105490",
+        "COPY_OUT_TIME": "310531",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9130",
+        "COPY_IN_TIME": "627271",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "268271"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9090"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1607854",
+        "TOTAL_KERNEL_TIME": "132480",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "48831",
+        "COPY_OUT_TIME": "315611",
+        "TOTAL_DISPATCH_KERNEL_TIME": "3640",
+        "COPY_IN_TIME": "630311",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "132480"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "4371501",
+        "TOTAL_KERNEL_TIME": "288860",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "131281",
+        "COPY_OUT_TIME": "484141",
+        "TOTAL_DISPATCH_KERNEL_TIME": "18010",
+        "COPY_IN_TIME": "1997045",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "288860"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "698532",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "881302",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "648451",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1184204",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "2695537",
+        "TOTAL_KERNEL_TIME": "213861",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "134040",
+        "COPY_OUT_TIME": "307071",
+        "TOTAL_DISPATCH_KERNEL_TIME": "4060",
+        "COPY_IN_TIME": "1025702",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "213861"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2172906",
+        "TOTAL_KERNEL_TIME": "274551",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "80710",
+        "COPY_OUT_TIME": "283600",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9790",
+        "COPY_IN_TIME": "824092",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "260071"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14480"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1644444",
+        "TOTAL_KERNEL_TIME": "148150",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "63790",
+        "COPY_OUT_TIME": "290421",
+        "TOTAL_DISPATCH_KERNEL_TIME": "30740",
+        "COPY_IN_TIME": "642121",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "148150"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "3906640",
+        "TOTAL_KERNEL_TIME": "300480",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "189221",
+        "COPY_OUT_TIME": "459771",
+        "TOTAL_DISPATCH_KERNEL_TIME": "5840",
+        "COPY_IN_TIME": "1974904",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "300480"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "650192",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "805862",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "743231",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1085363",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "2197086",
+        "TOTAL_KERNEL_TIME": "201631",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "89281",
+        "COPY_OUT_TIME": "265561",
+        "TOTAL_DISPATCH_KERNEL_TIME": "27450",
+        "COPY_IN_TIME": "835412",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "201631"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2140826",
+        "TOTAL_KERNEL_TIME": "280051",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "69540",
+        "COPY_OUT_TIME": "283300",
+        "TOTAL_DISPATCH_KERNEL_TIME": "17050",
+        "COPY_IN_TIME": "837942",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "271201"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "8850"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1601254",
+        "TOTAL_KERNEL_TIME": "138710",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "51160",
+        "COPY_OUT_TIME": "258371",
+        "TOTAL_DISPATCH_KERNEL_TIME": "24200",
+        "COPY_IN_TIME": "682291",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "138710"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "3046528",
+        "TOTAL_KERNEL_TIME": "242660",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "70631",
+        "COPY_OUT_TIME": "451101",
+        "TOTAL_DISPATCH_KERNEL_TIME": "21240",
+        "COPY_IN_TIME": "1526583",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "242660"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "658902",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "740691",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "638261",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1124153",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "4411841",
+        "TOTAL_KERNEL_TIME": "145590",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "161041",
+        "COPY_OUT_TIME": "319360",
+        "TOTAL_DISPATCH_KERNEL_TIME": "21910",
+        "COPY_IN_TIME": "1458474",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "145590"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2475726",
+        "TOTAL_KERNEL_TIME": "421991",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "69250",
+        "COPY_OUT_TIME": "286001",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12730",
+        "COPY_IN_TIME": "800241",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "413601"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "8390"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1667784",
+        "TOTAL_KERNEL_TIME": "124050",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "40970",
+        "COPY_OUT_TIME": "288881",
+        "TOTAL_DISPATCH_KERNEL_TIME": "4540",
+        "COPY_IN_TIME": "731162",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "124050"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "3095338",
+        "TOTAL_KERNEL_TIME": "242810",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "73961",
+        "COPY_OUT_TIME": "434330",
+        "TOTAL_DISPATCH_KERNEL_TIME": "4410",
+        "COPY_IN_TIME": "1496304",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "242810"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "833372",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "629261",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "428941",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "863772",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "17048473",
+        "TOTAL_KERNEL_TIME": "4521221",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "143390",
+        "COPY_OUT_TIME": "270710",
+        "TOTAL_DISPATCH_KERNEL_TIME": "13640",
+        "COPY_IN_TIME": "11084778",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "4521221"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2080775",
+        "TOTAL_KERNEL_TIME": "272501",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "75660",
+        "COPY_OUT_TIME": "300001",
+        "TOTAL_DISPATCH_KERNEL_TIME": "24750",
+        "COPY_IN_TIME": "742152",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "263161"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9340"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1935365",
+        "TOTAL_KERNEL_TIME": "131330",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "46730",
+        "COPY_OUT_TIME": "327581",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7080",
+        "COPY_IN_TIME": "884342",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "131330"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "68797504",
+        "TOTAL_KERNEL_TIME": "16060130",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "150950",
+        "COPY_OUT_TIME": "18393486",
+        "TOTAL_DISPATCH_KERNEL_TIME": "5530",
+        "COPY_IN_TIME": "32241971",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "16060130"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1072263",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "769402",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "503501",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "972072",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "16622172",
+        "TOTAL_KERNEL_TIME": "4834853",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "125441",
+        "COPY_OUT_TIME": "286450",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11920",
+        "COPY_IN_TIME": "10455316",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "4834853"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2175125",
+        "TOTAL_KERNEL_TIME": "266990",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "163970",
+        "COPY_OUT_TIME": "302091",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12570",
+        "COPY_IN_TIME": "693181",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "257320"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9670"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1439204",
+        "TOTAL_KERNEL_TIME": "91680",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "40420",
+        "COPY_OUT_TIME": "313161",
+        "TOTAL_DISPATCH_KERNEL_TIME": "5640",
+        "COPY_IN_TIME": "537641",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "91680"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "76137803",
+        "TOTAL_KERNEL_TIME": "21763465",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "129491",
+        "COPY_OUT_TIME": "18867009",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8230",
+        "COPY_IN_TIME": "33892026",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "21763465"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1106063",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "781152",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "518971",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "975382",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "16329361",
+        "TOTAL_KERNEL_TIME": "4927943",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "125930",
+        "COPY_OUT_TIME": "294961",
+        "TOTAL_DISPATCH_KERNEL_TIME": "32100",
+        "COPY_IN_TIME": "10174345",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "4927943"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "2155346",
+        "TOTAL_KERNEL_TIME": "276491",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "123880",
+        "COPY_OUT_TIME": "341601",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11490",
+        "COPY_IN_TIME": "654431",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "265031"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "11460"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1421263",
+        "TOTAL_KERNEL_TIME": "95810",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "53400",
+        "COPY_OUT_TIME": "340211",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10730",
+        "COPY_IN_TIME": "497882",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "95810"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "67235440",
+        "TOTAL_KERNEL_TIME": "13595454",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "142491",
+        "COPY_OUT_TIME": "18076695",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7760",
+        "COPY_IN_TIME": "33932095",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "13595454"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1024743",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "667582",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "423101",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "964062",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "16639882",
+        "TOTAL_KERNEL_TIME": "5279293",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "96710",
+        "COPY_OUT_TIME": "299740",
+        "TOTAL_DISPATCH_KERNEL_TIME": "15770",
+        "COPY_IN_TIME": "10225037",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/histogram.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "5279293"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_TASK_GRAPH_TIME": "1975435",
+        "TOTAL_KERNEL_TIME": "268250",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "65800",
+        "COPY_OUT_TIME": "299791",
+        "TOTAL_DISPATCH_KERNEL_TIME": "26340",
+        "COPY_IN_TIME": "572382",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "258980"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/scan.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "9270"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_TASK_GRAPH_TIME": "1801855",
+        "TOTAL_KERNEL_TIME": "85350",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "57060",
+        "COPY_OUT_TIME": "314871",
+        "TOTAL_DISPATCH_KERNEL_TIME": "13450",
+        "COPY_IN_TIME": "480831",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/merge.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "85350"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_TASK_GRAPH_TIME": "69949757",
+        "TOTAL_KERNEL_TIME": "14301446",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "140980",
+        "COPY_OUT_TIME": "18161516",
+        "TOTAL_DISPATCH_KERNEL_TIME": "30940",
+        "COPY_IN_TIME": "35300600",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/reorder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "14301446"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_extended_atomics : enable
+__kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *firstKeys, __global int *firstTableSize, __global int *secondKeys, __global int *secondTableSize, __global int *sumAndCount)
+{
+    int localItems = 24 * 1024 / 4;
+
+    int localSize = get_local_size(0);
+
+    int localId = get_local_id(0);
+    int globalId = get_global_id(0);
+
+    __local int localData[24 * 1024 / 4];
+
+    int size = localItems / localSize;
+
+
+    for (int i = 0; i < size; i++) {
+        localData[localId * size + i] = secondKeys[globalId * size + i + 6];
+    }
+
+    for (int i = 0; i < size; i++) {
+        int key = localData[localId * size + i];
+
+        int left = 0 + 6;
+        int right = firstTableSize[0 + 6] - 1 + 6;
+
+        while (left <= right) {
+            int mid = left + (right - left) / 2;
+            int midKey = firstKeys[mid];
+
+            if (midKey == key) {
+                atomic_add(sumAndCount + 6, key);
+                atomic_add(sumAndCount + 1 + 6, 1);
+                break;
+            }
+
+            if (midKey < key) {
+                left = mid + 1;
+            }
+            else {
+                right = mid - 1;
+            }
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1012552",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_TASK_GRAPH_TIME": "947362168",
+        "TOTAL_KERNEL_TIME": "936663781",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "235151",
+        "COPY_OUT_TIME": "8060",
+        "TOTAL_DISPATCH_KERNEL_TIME": "7300",
+        "COPY_IN_TIME": "7900430",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
+        "TOTAL_COPY_IN_SIZE_BYTES": "120204744",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark/kernels/sortMergeJoin.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "AMD EPYC 9254 24-Core Processor",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "936663781"
+        }
+    }
+}
+
+Sum: -1593890203    Count: 29999795
+First table sort kernel time: 3673957
+Second table sort kernel time: 86772207
+SortMergeJoin time: 947908130
