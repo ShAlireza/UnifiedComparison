@@ -1,0 +1,1633 @@
+Some(9497)
+RunConfig{tables=[lineitem, supplier]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 40564604179
+Data Materialization Time: 41570648399
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+supplier
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/supplier.tbl Materialization time: 62803843
+Data Materialization Time: 76932702
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=double}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+SMI Command: nvidia-smi --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used,power.draw, --format=csv -lms 1 -f gpu.metrics
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "14825950",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "2573969",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1711835",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "3437081",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "38912",
+        "COPY_OUT_TIME": "303200",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "596800",
+        "COPY_IN_TIME": "333824",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11264",
+        "TOTAL_TASK_GRAPH_TIME": "118909919",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "71614",
+            "TASK_KERNEL_TIME": "38912"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "64512",
+        "COPY_OUT_TIME": "476416",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "308576",
+        "COPY_IN_TIME": "178880",
+        "TOTAL_DISPATCH_KERNEL_TIME": "22784",
+        "TOTAL_TASK_GRAPH_TIME": "24354744",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "71614",
+            "TASK_KERNEL_TIME": "44032"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "71614",
+            "TASK_KERNEL_TIME": "20480"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "22528",
+        "COPY_OUT_TIME": "476192",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "298464",
+        "COPY_IN_TIME": "155584",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12448",
+        "TOTAL_TASK_GRAPH_TIME": "13755007",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "71614",
+            "TASK_KERNEL_TIME": "22528"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "47104",
+        "COPY_OUT_TIME": "495392",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1081600",
+        "COPY_IN_TIME": "292736",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12224",
+        "TOTAL_TASK_GRAPH_TIME": "18378859",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "71614",
+            "TASK_KERNEL_TIME": "47104"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "5100171",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "4735922",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "3257953",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "5701561",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "38912",
+        "COPY_OUT_TIME": "316640",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "337920",
+        "COPY_IN_TIME": "185856",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12224",
+        "TOTAL_TASK_GRAPH_TIME": "22842941",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "38912"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "51200",
+        "COPY_OUT_TIME": "476416",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "248256",
+        "COPY_IN_TIME": "171328",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19744",
+        "TOTAL_TASK_GRAPH_TIME": "20262749",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "36864"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "23552",
+        "COPY_OUT_TIME": "476032",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "334912",
+        "COPY_IN_TIME": "235680",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10144",
+        "TOTAL_TASK_GRAPH_TIME": "16696041",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "23552"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "48128",
+        "COPY_OUT_TIME": "495360",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "606272",
+        "COPY_IN_TIME": "305344",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10816",
+        "TOTAL_TASK_GRAPH_TIME": "17001873",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "48128"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "4634259",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "5138090",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "2962425",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "5980995",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "28672",
+        "COPY_OUT_TIME": "335200",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "343264",
+        "COPY_IN_TIME": "184576",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10336",
+        "TOTAL_TASK_GRAPH_TIME": "18010386",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "28672"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "51200",
+        "COPY_OUT_TIME": "333824",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "239648",
+        "COPY_IN_TIME": "175008",
+        "TOTAL_DISPATCH_KERNEL_TIME": "20000",
+        "TOTAL_TASK_GRAPH_TIME": "20769868",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "73133",
+            "TASK_KERNEL_TIME": "34816"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81277",
+            "TASK_KERNEL_TIME": "16384"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "17408",
+        "COPY_OUT_TIME": "333728",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "222176",
+        "COPY_IN_TIME": "182016",
+        "TOTAL_DISPATCH_KERNEL_TIME": "12448",
+        "TOTAL_TASK_GRAPH_TIME": "12836982",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81277",
+            "TASK_KERNEL_TIME": "17408"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "33792",
+        "COPY_OUT_TIME": "351456",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "431776",
+        "COPY_IN_TIME": "232640",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9312",
+        "TOTAL_TASK_GRAPH_TIME": "19170257",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81277",
+            "TASK_KERNEL_TIME": "33792"
+        }
+    }
+}
+
+__kernel void histogram(
+     __global long *_kernel_context, 
+     __constant uchar *_constant_region, 
+     __local uchar *_local_region, 
+     __global int *_atomics, 
+     __global int *keys,
+     __global int *length,
+     __global int *pass,
+     __global int *global_histograms
+) {
+    __local int histograms[256 * 16];
+
+    const uint group  = get_group_id (0);
+    const uint item   = get_local_id (0);
+    const uint i_g    = get_global_id(0);
+
+    for (int i = 0; i < 256; ++i) {
+        histograms[i * 16 + item] = 0;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    const int size = length[0 + 6] / ( 128 * 16 );
+    const int start = i_g * size;
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keys[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        ++histograms[digit * 16 + item]; // (0 -> 255)
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = 0; i < 256; ++i) {
+        global_histograms[i * 128 * 16 + 16 * group + item + 6] = histograms[i * 16 + item];
+    }
+
+    return;
+}
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "3088804",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void scan(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *input, __global int *sum)
+{
+    __local int temp[256 * 128 * 16 / 256];
+
+    const int gid2  = get_global_id(0) << 1;
+    const int group = get_group_id(0);
+    const int item  = get_local_id(0);
+    const int n     = get_local_size(0) << 1;
+
+    temp[2 * item]     = input[gid2 + 6];
+    temp[2 * item + 1] = input[gid2 + 1 + 6];
+
+    // parallel prefix sum (algorithm of Blelloch 1990)
+    int decale = 1;
+    // up sweep phase
+    for (int d = n >> 1; d > 0; d >>= 1) {
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            temp[bi] += temp[ai];
+        }
+        decale <<= 1;
+    }
+
+    // store the last element in the global sum vector
+    // (maybe used in the next step for constructing the global scan)
+    // clear the last element
+    if (item == 0) {
+        sum[group + 6] = temp[n - 1];
+        temp[n - 1] = 0;
+    }
+
+    // down sweep phase
+    for (int d = 1; d < n; d <<= 1) {
+        decale >>= 1;
+        barrier(CLK_LOCAL_MEM_FENCE);
+        if (item < d) {
+            const int ai = decale * ((item << 1) + 1) - 1;
+            const int bi = decale * ((item << 1) + 2) - 1;
+            const int t = temp[ai];
+            temp[ai] = temp[bi];
+            temp[bi] += t;
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    input[gid2 + 6]     = temp[ item << 1 ];
+    input[gid2 + 1 + 6] = temp[(item << 1) + 1];
+
+    return;
+}
+
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "3670376",
+    }
+}
+
+// #pragma OPENCL EXTENSION cl_khr_fp64 : enable
+// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void merge(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *sum, __global int *histogram)
+{
+    const int s = sum[ get_group_id(0) + 6];
+    const uint gid2 = get_global_id(0) << 1;
+
+    histogram[gid2 + 6]     += s;
+    histogram[gid2 + 1 + 6] += s;
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "2443575",
+    }
+}
+
+__kernel void reorder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics,
+    __global int *keysIn, 
+    __global int *permutationIn,
+    __global int *length,
+    __global int *histograms,
+    __global int *pass,
+    __global int *keysOut,
+    __global int *permutationOut
+) {
+    __local int local_histograms[256 * 16];
+
+    const int item = get_local_id(0);
+    const int group = get_group_id(0);
+
+    const int size = length[0 + 6] / (128 * 16);
+    const int start = get_global_id(0) * size;
+
+    for (int i = 0; i < 256; ++i) {
+        local_histograms[i * 16 + item] = histograms[i * 128 * 16 + 16 * group + item + 6];
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int i = start; i < start + size; ++i) {
+        const int key = keysIn[i + 6];
+        const int digit = ((key >> (pass[0 + 6] * 8)) & (256 - 1));
+        const int newPosition = local_histograms[digit * 16 + item];
+
+        local_histograms[digit * 16 + item] = newPosition + 1;
+
+        // Global memory
+        keysOut       [newPosition + 6] = key;
+        permutationOut[newPosition + 6] = permutationIn[i + 6];
+    }
+}
+
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "4577578",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "25600",
+        "COPY_OUT_TIME": "266272",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "410400",
+        "COPY_IN_TIME": "246304",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9504",
+        "TOTAL_TASK_GRAPH_TIME": "15290638",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2302056",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81277",
+            "TASK_KERNEL_TIME": "25600"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "41984",
+        "COPY_OUT_TIME": "272448",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "207456",
+        "COPY_IN_TIME": "172160",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19744",
+        "TOTAL_TASK_GRAPH_TIME": "22629878",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81277",
+            "TASK_KERNEL_TIME": "29696"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81601",
+            "TASK_KERNEL_TIME": "12288"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "16384",
+        "COPY_OUT_TIME": "265408",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "211648",
+        "COPY_IN_TIME": "172320",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9696",
+        "TOTAL_TASK_GRAPH_TIME": "22927104",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81601",
+            "TASK_KERNEL_TIME": "16384"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "29696",
+        "COPY_OUT_TIME": "284608",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "444096",
+        "COPY_IN_TIME": "218336",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11232",
+        "TOTAL_TASK_GRAPH_TIME": "22656206",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2916528",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2506824",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "81601",
+            "TASK_KERNEL_TIME": "29696"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1656679",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1566250",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "1103520",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "2697791",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "1434624",
+        "COPY_OUT_TIME": "189248",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "544992",
+        "COPY_IN_TIME": "23297376",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8512",
+        "TOTAL_TASK_GRAPH_TIME": "88931678",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "87354",
+            "TASK_KERNEL_TIME": "1434624"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "46080",
+        "COPY_OUT_TIME": "183168",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "236224",
+        "COPY_IN_TIME": "205760",
+        "TOTAL_DISPATCH_KERNEL_TIME": "17952",
+        "TOTAL_TASK_GRAPH_TIME": "21503980",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "87354",
+            "TASK_KERNEL_TIME": "35840"
+        }, 
+        "s1.scan2-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "87354",
+            "TASK_KERNEL_TIME": "10240"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "19456",
+        "COPY_OUT_TIME": "183808",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "215200",
+        "COPY_IN_TIME": "213088",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9504",
+        "TOTAL_TASK_GRAPH_TIME": "13934963",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "87354",
+            "TASK_KERNEL_TIME": "19456"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "16687104",
+        "COPY_OUT_TIME": "44879552",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "997216",
+        "COPY_IN_TIME": "71723072",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10240",
+        "TOTAL_TASK_GRAPH_TIME": "178024147",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "90068",
+            "TASK_KERNEL_TIME": "16687104"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1292862",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1322137",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "882486",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1838116",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "1426432",
+        "COPY_OUT_TIME": "169216",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "545536",
+        "COPY_IN_TIME": "18555360",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9568",
+        "TOTAL_TASK_GRAPH_TIME": "41889358",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "101528",
+            "TASK_KERNEL_TIME": "1426432"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "40960",
+        "COPY_OUT_TIME": "185408",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "357024",
+        "COPY_IN_TIME": "226272",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19904",
+        "TOTAL_TASK_GRAPH_TIME": "22552127",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89745",
+            "TASK_KERNEL_TIME": "26624"
+        }, 
+        "s1.scan2-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89745",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "15360",
+        "COPY_OUT_TIME": "216256",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "293696",
+        "COPY_IN_TIME": "242304",
+        "TOTAL_DISPATCH_KERNEL_TIME": "14208",
+        "TOTAL_TASK_GRAPH_TIME": "17355631",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89745",
+            "TASK_KERNEL_TIME": "15360"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "16694272",
+        "COPY_OUT_TIME": "31550816",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1420992",
+        "COPY_IN_TIME": "91445728",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9984",
+        "TOTAL_TASK_GRAPH_TIME": "188239566",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89151",
+            "TASK_KERNEL_TIME": "16694272"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1295299",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1263503",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "894066",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1782428",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "1432576",
+        "COPY_OUT_TIME": "143552",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "610816",
+        "COPY_IN_TIME": "21700480",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9120",
+        "TOTAL_TASK_GRAPH_TIME": "41937092",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "95829",
+            "TASK_KERNEL_TIME": "1432576"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "37888",
+        "COPY_OUT_TIME": "156544",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "293312",
+        "COPY_IN_TIME": "247712",
+        "TOTAL_DISPATCH_KERNEL_TIME": "19328",
+        "TOTAL_TASK_GRAPH_TIME": "20157577",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "95829",
+            "TASK_KERNEL_TIME": "26624"
+        }, 
+        "s1.scan2-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "95829",
+            "TASK_KERNEL_TIME": "11264"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "15360",
+        "COPY_OUT_TIME": "157216",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "384864",
+        "COPY_IN_TIME": "242240",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9376",
+        "TOTAL_TASK_GRAPH_TIME": "17341118",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "95829",
+            "TASK_KERNEL_TIME": "15360"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "14244864",
+        "COPY_OUT_TIME": "28966752",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1567808",
+        "COPY_IN_TIME": "91162784",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10240",
+        "TOTAL_TASK_GRAPH_TIME": "182269087",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-2": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89475",
+            "TASK_KERNEL_TIME": "14244864"
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1051792",
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1080350",
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_BYTE_CODE_GENERATION": "850739",
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_BYTE_CODE_GENERATION": "1527039",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "1420288",
+        "COPY_OUT_TIME": "156960",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "757120",
+        "COPY_IN_TIME": "23256192",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9728",
+        "TOTAL_TASK_GRAPH_TIME": "53348681",
+        "TOTAL_COPY_IN_SIZE_BYTES": "122101864",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2097176",
+        "s0.histogram-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/histogram.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "88225",
+            "TASK_KERNEL_TIME": "1420288"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "44032",
+        "COPY_OUT_TIME": "165024",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "421824",
+        "COPY_IN_TIME": "258464",
+        "TOTAL_DISPATCH_KERNEL_TIME": "20096",
+        "TOTAL_TASK_GRAPH_TIME": "21070253",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2099272",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s1.scan-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "88225",
+            "TASK_KERNEL_TIME": "29696"
+        }, 
+        "s1.scan2-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/scan.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "88225",
+            "TASK_KERNEL_TIME": "14336"
+        }
+    }
+}
+
+{
+    "s2": {
+        "TOTAL_KERNEL_TIME": "17408",
+        "COPY_OUT_TIME": "159392",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "274208",
+        "COPY_IN_TIME": "234656",
+        "TOTAL_DISPATCH_KERNEL_TIME": "11072",
+        "TOTAL_TASK_GRAPH_TIME": "12851973",
+        "TOTAL_COPY_IN_SIZE_BYTES": "2098224",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2098224",
+        "s2.merge-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/merge.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "88225",
+            "TASK_KERNEL_TIME": "17408"
+        }
+    }
+}
+
+{
+    "s3": {
+        "TOTAL_KERNEL_TIME": "14320640",
+        "COPY_OUT_TIME": "30727424",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "1577184",
+        "COPY_IN_TIME": "91800320",
+        "TOTAL_DISPATCH_KERNEL_TIME": "9600",
+        "TOTAL_TASK_GRAPH_TIME": "188249486",
+        "TOTAL_COPY_IN_SIZE_BYTES": "482115760",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "242106440",
+        "s3.reorder-3": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/reorder.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "90068",
+            "TASK_KERNEL_TIME": "14320640"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_global_int32_extended_atomics : enable
+__kernel void sortMergeJoin(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global int *firstKeys, __global int *firstTableSize, __global int *secondKeys, __global int *secondTableSize, __global int *sumAndCount)
+{
+    int localItems = 40 * 1024 / 4;
+
+    int localSize = get_local_size(0);
+
+    int localId = get_local_id(0);
+    int globalId = get_global_id(0);
+
+    __local int localData[40 * 1024 / 4];
+
+    int size = localItems / localSize;
+
+
+    for (int i = 0; i < size; i++) {
+        localData[localId * size + i] = secondKeys[globalId * size + i + 6];
+    }
+
+    for (int i = 0; i < size; i++) {
+        int key = localData[localId * size + i];
+
+        int left = 0 + 6;
+        int right = firstTableSize[0 + 6] - 1 + 6;
+
+        while (left <= right) {
+            int mid = left + (right - left) / 2;
+            int midKey = firstKeys[mid];
+
+            if (midKey == key) {
+                atomic_add(sumAndCount + 6, key);
+                atomic_add(sumAndCount + 1 + 6, 1);
+                break;
+            }
+
+            if (midKey < key) {
+                left = mid + 1;
+            }
+            else {
+                right = mid - 1;
+            }
+        }
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1218540",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "2754560",
+        "COPY_OUT_TIME": "3040",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "248064",
+        "COPY_IN_TIME": "12377280",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8736",
+        "TOTAL_TASK_GRAPH_TIME": "37890167",
+        "TOTAL_COPY_IN_SIZE_BYTES": "120212936",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/home/alireza/Ported-Spark-Latest/kernels/sortMergeJoin.cl",
+            "DEVICE_ID": "0:2",
+            "DEVICE": "NVIDIA A100-SXM4-80GB",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "89745",
+            "TASK_KERNEL_TIME": "2754560"
+        }
+    }
+}
+
+Sum: -1593890203    Count: 29999795
+First table sort kernel time: 579584
+Second table sort kernel time: 67897344
+SortMergeJoin time: 38073620
