@@ -146,8 +146,8 @@ public class Utils {
         return result;
     }
     public static int[] mergeByteArraysToIntArray(List<byte[]> byteArrays) {
-        int totalLength = byteArrays.stream().mapToInt(array -> array.length).sum() / 4;
-        int[] result = new int[totalLength];
+        long totalLength = byteArrays.stream().mapToLong(array -> array.length).sum() / 4;
+        int[] result = new int[(int)totalLength];
         byte[] extractedNumber = new byte[4];
         int currentIndex = 0;
         for (byte[] byteArray : byteArrays) {
