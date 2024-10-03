@@ -216,6 +216,7 @@ for operator in operators:
         height=7,
         font_scale=1.7
     )
+    plt.close()
 
     generate_price_figure(
         data=pd.read_csv(
@@ -226,3 +227,4 @@ for operator in operators:
         height=7,
         font_scale=1.7
     )
+    plt.close()
