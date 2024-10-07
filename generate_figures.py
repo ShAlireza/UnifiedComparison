@@ -47,7 +47,7 @@ def generate_performance_figure(
     )
 
     sns.despine(left=True)
-    ax.set(xlabel="Scale Factor", ylabel="Time (s)")
+    ax.set(xlabel="Scale Factor", ylabel="Log Time")
     ax.get_legend().set_title("")
     ax.figure.set_figwidth(width)
     ax.figure.set_figheight(height)
@@ -62,6 +62,17 @@ def generate_performance_figure(
             bar.set_facecolor(colors[color_index % len(colors)])
         color_index += 1
 
+    # for p in ax.patches:
+    #     ax.annotate(
+    #         format(p.get_height(), '.9f'),
+    #         (p.get_x() + p.get_width() / 2., p.get_height()),
+    #         ha='center',
+    #         va='center',
+    #         xytext=(0, 9),
+    #         textcoords='offset points',
+    #         fontsize=10
+    #     )
+
     legend_handles = [
         Patch(facecolor=colors[i % len(colors)],
               hatch=hatches[i], label=device)
@@ -72,7 +83,9 @@ def generate_performance_figure(
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
 
-    ax.get_figure().savefig(figure_dir + "/performance.png", dpi=400)
+    ax.set_yscale("log")
+
+    ax.get_figure().savefig(figure_dir + "/performance.pdf", dpi=400)
 
 
 def generate_price_figure(
@@ -99,7 +112,7 @@ def generate_price_figure(
         edgecolor="white"
     )
     sns.despine(left=True)
-    ax.set(xlabel="Scale Factor", ylabel="Time per Price (s/$)")
+    ax.set(xlabel="Scale Factor", ylabel="Log Time per Price")
     ax.get_legend().set_title("")
 
     ax.figure.set_figwidth(width)
@@ -116,6 +129,17 @@ def generate_price_figure(
             bar.set_facecolor(colors[color_index % len(colors)])
         color_index += 1
 
+    # for p in ax.patches:
+    #     ax.annotate(
+    #         format(p.get_height(), '.9f'),
+    #         (p.get_x() + p.get_width() / 2., p.get_height()),
+    #         ha='center',
+    #         va='center',
+    #         xytext=(0, 9),
+    #         textcoords='offset points',
+    #         fontsize=10
+    #     )
+
     legend_handles = [
         Patch(facecolor=colors[i % len(colors)],
               hatch=hatches[i], label=device)
@@ -125,6 +149,8 @@ def generate_price_figure(
     ax.legend(handles=legend_handles, title="")
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
+
+    ax.set_yscale("log")
 
     ax.get_figure().savefig(figure_dir + "/price.pdf", dpi=400)
 
@@ -179,6 +205,17 @@ def generate_power_figure(
         for i, device in enumerate(data['device'].unique())
     ]
 
+    # for p in ax.patches:
+    #     ax.annotate(
+    #         format(p.get_height(), '.9f'),
+    #         (p.get_x() + p.get_width() / 2., p.get_height()),
+    #         ha='center',
+    #         va='center',
+    #         xytext=(0, 9),
+    #         textcoords='offset points',
+    #         fontsize=10
+    #     )
+
     ax.legend(handles=legend_handles, title="")
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
@@ -213,7 +250,8 @@ def find_avg_power_usage(dir_path):
 
 
 devices = [
-    Device("amd_epyc_9254", "cpu", 2000),
+    # Device("amd_epyc_9254", "cpu", 2000),
+    Device("intel_xeon_silver_4314", "cpu", 1150),
     Device("fpga", "fpga", 12000),
     Device("a100_v2", "gpu", 19500)
 ]
