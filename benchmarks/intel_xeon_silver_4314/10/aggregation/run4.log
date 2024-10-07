@@ -1,0 +1,80 @@
+Some(9497)
+RunConfig{tables=[lineitem]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 56509214113
+Data Materialization Time: 57384543569
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+In padding util function
+base size: 59986052
+remainder: 4
+divisor: 128
+size: 59986176
+New padded size: 59986176
+Max threads: 128
+Number of workgroups: 468642
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void sum(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global long *inputs, __global long *results)
+{
+  int index = get_global_id(0);
+
+  atom_add(results + 3, inputs[index + 3]);
+
+  return;
+}
+
+__kernel void reductionSum(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global long *inputs, __global long *results)
+{
+  uint local_id = get_local_id(0);
+  uint group_size = get_local_size(0);
+
+  __local long local_sums[2048];
+
+  local_sums[local_id] = inputs[get_global_id(0) + 3];
+
+  for (uint stride = group_size/2; stride>0; stride /=2) {
+      barrier(CLK_LOCAL_MEM_FENCE);
+      if (local_id < stride)
+        local_sums[local_id] += local_sums[local_id + stride];
+  }
+
+  barrier(CLK_GLOBAL_MEM_FENCE);
+
+  if (local_id == 0)
+    results[get_group_id(0) + 3] = local_sums[0];
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "8893196",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_DISPATCH_KERNEL_TIME": "98534",
+        "TOTAL_TASK_GRAPH_TIME": "161649389",
+        "COPY_IN_TIME": "42046132",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "351959",
+        "COPY_OUT_TIME": "257601",
+        "TOTAL_KERNEL_TIME": "90602933",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "3749160",
+        "TOTAL_COPY_IN_SIZE_BYTES": "483638592",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/users/alish/Ported-Spark/kernels/aggregation.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "90602933"
+        }
+    }
+}
+
+Aggregation execution time: 183261266
+Aggregation total execution time: 7837225190
+Aggregation Tornado Data Generation time: 7632916408
+2999640263777 == 2999640263777

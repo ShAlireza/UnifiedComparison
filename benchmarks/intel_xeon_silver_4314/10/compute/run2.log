@@ -1,0 +1,86 @@
+Some(9497)
+RunConfig{tables=[lineitem, part]}
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 94867942939
+Data Materialization Time: 95755548053
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+part
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/part.tbl Materialization time: 1642516876
+Data Materialization Time: 1653027110
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global long *result)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 * 7;
+
+  int startingPoint = index * rowSize + 24;
+  
+  int shipdate = *((__global int *)(lineitem + startingPoint + 6 * 4));
+
+  if (shipdate <= 10561 - 90) {
+
+    int quantity = *((__global int *)(lineitem + startingPoint + 0 * 4));
+    float extendedprice = *((__global float *)(lineitem + startingPoint + 1 * 4));
+    float discount = *((__global float *)(lineitem + startingPoint + 2 * 4));
+    float tax = *((__global float *)(lineitem + startingPoint + 3 * 4));
+    int returnflag = *((__global int *)(lineitem + startingPoint + 4 * 4));
+    int linestatus = *((__global int *)(lineitem + startingPoint + 5 * 4));
+
+    int resultIndex = 10 * returnflag + 5 * linestatus + 3;
+    
+    atom_add(result + resultIndex + 0, quantity);
+    atom_add(result + resultIndex + 1, (long)extendedprice);
+    atom_add(result + resultIndex + 2, (long)(extendedprice * (1 - discount)));
+    atom_add(result + resultIndex + 3, (long)(extendedprice * (1 - discount) * (1 + tax)));
+    atom_add(result + resultIndex + 4, 1);
+  }
+
+    return;
+}
+
+
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "10110788",
+    }
+}
+
+{
+    "s0": {
+        "COPY_OUT_TIME": "1755",
+        "TOTAL_TASK_GRAPH_TIME": "5152051468",
+        "COPY_IN_TIME": "115180819",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "357196",
+        "TOTAL_KERNEL_TIME": "5010029930",
+        "TOTAL_DISPATCH_KERNEL_TIME": "10528",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "264",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1679609744",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/users/alish/Ported-Spark/kernels/compute.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "5010029930"
+        }
+    }
+}
+
+CPU validated output: 
+743124873 1114288401896 1058566465309 1100922475571 29144351 9851614 14767254482 14028614540 14590298366 385998 0 0 0 0 0 377732830 566423998199 538103576559 559627403011 14808183 0 0 0 0 0 377518399 566058673644 537751759787 559269293018 14804077 
+Tornado output: 
+743124873 1114288401896 1058566465309 1100922475571 29144351 9851614 14767254482 14028614540 14590298366 385998 0 0 0 0 0 377732830 566423998199 538103576559 559627403011 14808183 0 0 0 0 0 377518399 566058673644 537751759787 559269293018 14804077 
+Total Compute time: 27650345859
+Total TornadoVM Data Generation time: 16028444938
+Total TornadoVM execution time: 5153589244
