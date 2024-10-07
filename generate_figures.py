@@ -2,7 +2,6 @@ import os
 import re
 import sys
 import csv
-import math
 
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -36,13 +35,6 @@ def generate_performance_figure(
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
 
-    max_time = data["kernel_time"].max()
-
-    max_y_range = 0
-    y_ticks_step = 50
-
-    while max_y_range <= max_time:
-        max_y_range += y_ticks_step
     ax = sns.barplot(
         data=data,
         x="sf",
@@ -80,7 +72,7 @@ def generate_performance_figure(
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
 
-    ax.get_figure().savefig(figure_dir + "/performance.png")
+    ax.get_figure().savefig(figure_dir + "/performance.png", dpi=400)
 
 
 def generate_price_figure(
@@ -95,12 +87,6 @@ def generate_price_figure(
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
     data["time_per_price"] = data["kernel_time"] / data["price"]
     data["price_per_time"] = data["price"] / data["kernel_time"]
-
-    max_time = data["kernel_time"].max()
-    max_y_range = 0
-    y_ticks_step = 50
-    while max_y_range <= max_time:
-        max_y_range += y_ticks_step
 
     ax = sns.barplot(
         data=data,
@@ -140,7 +126,64 @@ def generate_price_figure(
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
 
-    ax.get_figure().savefig(figure_dir + "/price.png")
+    ax.get_figure().savefig(figure_dir + "/price.pdf", dpi=400)
+
+
+def generate_power_figure(
+        data: pd.DataFrame,
+        width,
+        height,
+        font_scale=1.5
+):
+    sns.set_theme(style="whitegrid")
+    sns.set_context("paper", font_scale=font_scale)
+    data["device"] = data["device"].apply(str.upper)
+    data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
+    data["power"] = data["power"].apply(lambda x: x / 10**3)
+    data["time_per_power"] = data["kernel_time"] / data["power"]
+    data["power_per_time"] = data["power"] / data["kernel_time"]
+
+    ax = sns.barplot(
+        data=data,
+        x="sf",
+        # y="time_per_power",
+        y="power",
+        hue="device",
+        errorbar="sd",
+        palette="dark",
+        alpha=0.9,
+        edgecolor="white"
+    )
+    sns.despine(left=True)
+    # ax.set(xlabel="Scale Factor", ylabel="Time per Power (s/W)")
+    ax.set(xlabel="Scale Factor", ylabel="Power usage (W)")
+    ax.get_legend().set_title("")
+
+    ax.figure.set_figwidth(width)
+    ax.figure.set_figheight(height)
+
+    hatches = ["///", "\\\\", "*"]
+
+    colors = sns.color_palette("dark")
+
+    color_index = 0
+    for bars, hatch in zip(ax.containers, hatches):
+        for bar in bars:
+            bar.set_hatch(hatch)
+            bar.set_facecolor(colors[color_index % len(colors)])
+        color_index += 1
+
+    legend_handles = [
+        Patch(facecolor=colors[i % len(colors)],
+              hatch=hatches[i], label=device)
+        for i, device in enumerate(data['device'].unique())
+    ]
+
+    ax.legend(handles=legend_handles, title="")
+
+    sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
+
+    ax.get_figure().savefig(figure_dir + "/power.pdf", dpi=400)
 
 
 def find_avg_kernel_time(dir_path):
@@ -155,6 +198,17 @@ def find_avg_kernel_time(dir_path):
                     # Add the number to the total sum
                     total_sum += int(match.group(1))
 
+    return total_sum / 3
+
+
+def find_avg_power_usage(dir_path):
+    total_sum = 0
+    for i in range(3, 6):
+        with open(dir_path + f"/run{i}.log", 'r') as file:
+            for line in file:
+                match = re.search(r'\s*"POWER_USAGE_mW"\s*:\s*"(\d+)"', line)
+                if match:
+                    total_sum += int(match.group(1))
     return total_sum / 3
 
 
@@ -190,16 +244,20 @@ for operator in operators:
 
     for device in devices:
         for sf in scale_factors:
-            avg = 0
+            avg_time = 0
             if device.group == "fpga":
-                avg = 0
+                avg_time = 0
             else:
-                avg = find_avg_kernel_time(
+                avg_time = find_avg_kernel_time(
+                    dir_path=benchmarks_path + "/" +
+                    device.name + "/" + sf + "/" + operator
+                )
+                avg_power = find_avg_power_usage(
                     dir_path=benchmarks_path + "/" +
                     device.name + "/" + sf + "/" + operator
                 )
             results[operator].append(
-                [sf, device.group, int(avg), device.price]
+                [sf, device.group, int(avg_time), device.price, avg_power]
             )
 
 for operator in operators:
@@ -210,7 +268,7 @@ for operator in operators:
     generate_performance_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
-            names=["sf", "device", "kernel_time", "price"]
+            names=["sf", "device", "kernel_time", "price", "power"]
         ),
         width=14,
         height=7,
@@ -221,7 +279,18 @@ for operator in operators:
     generate_price_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
-            names=["sf", "device", "kernel_time", "price"]
+            names=["sf", "device", "kernel_time", "price", "power"]
+        ),
+        width=14,
+        height=7,
+        font_scale=1.7
+    )
+    plt.close()
+
+    generate_power_figure(
+        data=pd.read_csv(
+            figure_dir + "/results.csv",
+            names=["sf", "device", "kernel_time", "price", "power"]
         ),
         width=14,
         height=7,
