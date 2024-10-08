@@ -17,4 +17,6 @@ def find_total_energy(dir_path, index):
 benchmarks_path = sys.argv[1]
 index = int(sys.argv[2])
 
-find_total_energy(benchmarks_path, index)
+result = find_total_energy(benchmarks_path, index)
+
+print(result)
