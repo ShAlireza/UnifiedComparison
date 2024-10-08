@@ -291,7 +291,7 @@ public class Main {
 //                    "bash",
 //                    "-c",
 //                    command.toString()});
-            ProcessBuilder processBuilder = new ProcessBuilder("pcm-power", "0.01");
+            ProcessBuilder processBuilder = new ProcessBuilder("pcm-power", "0.1");
             File outputFile = new File("cpu.metrics");
             processBuilder.redirectOutput(outputFile);
             p = processBuilder.start();
