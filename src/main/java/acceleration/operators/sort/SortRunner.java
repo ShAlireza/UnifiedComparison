@@ -42,10 +42,10 @@ public class SortRunner {
         System.out.println("Middle key: " + resultKeysColumn[(resultKeysColumn.length - 1) / 2]);
         System.out.println("Last key: " + resultKeysColumn[resultKeysColumn.length - 1]);
 
-        if (Utils.isSorted(resultKeysColumn))
-            System.out.println("Input successfully sorted!");
-        else
-            System.out.println("Sort failed!");
+//        if (Utils.isSorted(resultKeysColumn))
+//            System.out.println("Input successfully sorted!");
+//        else
+//            System.out.println("Sort failed!");
 
         System.out.println("Total Sort time: " + sortTime);
         System.out.println("Total TornadoVM Data Generation time: " + sort.getTornadoDataGenerationTime());

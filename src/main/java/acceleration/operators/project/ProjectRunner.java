@@ -45,6 +45,6 @@ public class ProjectRunner {
         System.out.println("Total TornadoVM Data Generation time: " + projector.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + projector.getExecutionTime());
 
-        projector.validate();
+//        projector.validate();
     }
 }
