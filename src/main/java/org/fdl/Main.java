@@ -300,8 +300,10 @@ public class Main {
     }
 
     public static void endProcess(Process p) {
-        if (p != null)
+        if (p != null) {
+            System.out.println("Destroying process");
             p.destroyForcibly();
+        }
     }
 
     public static RunConfig loadRunConfig(String filename) {
@@ -516,6 +518,8 @@ public class Main {
 //        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
 //                1, 100000, runCPU);
 
+        System.out.println("Process command: " + p.info().command());
+        System.out.println("Process number: " + p.pid());
         endProcess(p);
     }
 }
