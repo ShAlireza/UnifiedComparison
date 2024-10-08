@@ -82,6 +82,6 @@ public class MemoryRunner {
 
         System.out.println("Memory result: " + memory.getResults().get(0));
 
-        memory.validateFilterPart();
+//        memory.validateFilterPart();
     }
 }

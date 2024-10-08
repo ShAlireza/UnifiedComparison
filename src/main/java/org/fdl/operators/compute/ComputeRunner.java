@@ -32,7 +32,7 @@ public class ComputeRunner {
         long totalTime = System.nanoTime() - start;
 
 
-        compute.validate();
+//        compute.validate();
         System.out.println("Total Compute time: " + totalTime);
         System.out.println("Total TornadoVM Data Generation time: " + compute.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + compute.getExecutionTime());

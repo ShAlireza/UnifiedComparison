@@ -165,7 +165,7 @@ def generate_power_figure(
     sns.set_context("paper", font_scale=font_scale)
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
-    data["power"] = data["power"].apply(lambda x: x / 10**3)
+    data["power"] = data["power"].apply(lambda x: x / (10**3 * 10**9))
     data["time_per_power"] = data["kernel_time"] / data["power"]
     data["power_per_time"] = data["power"] / data["kernel_time"]
 
@@ -181,8 +181,7 @@ def generate_power_figure(
         edgecolor="white"
     )
     sns.despine(left=True)
-    # ax.set(xlabel="Scale Factor", ylabel="Time per Power (s/W)")
-    ax.set(xlabel="Scale Factor", ylabel="Power usage (W)")
+    ax.set(xlabel="Scale Factor", ylabel="Log Power usage (J)")
     ax.get_legend().set_title("")
 
     ax.figure.set_figwidth(width)
@@ -220,6 +219,8 @@ def generate_power_figure(
 
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
 
+    ax.set_yscale("log")
+
     ax.get_figure().savefig(figure_dir + "/power.pdf", dpi=400)
 
 
@@ -242,10 +243,14 @@ def find_avg_power_usage(dir_path):
     total_sum = 0
     for i in range(3, 6):
         with open(dir_path + f"/run{i}.log", 'r') as file:
+            power_usage = 0
             for line in file:
                 match = re.search(r'\s*"POWER_USAGE_mW"\s*:\s*"(\d+)"', line)
                 if match:
-                    total_sum += int(match.group(1))
+                    power_usage = int(match.group(1))
+                match = re.search(r'TASK_KERNEL_TIME"\s*:\s*"(\d+)"', line)
+                if match:
+                    total_sum += power_usage * int(match.group(1))
     return total_sum / 3
 
 

@@ -96,12 +96,15 @@ public class NestedLoopJoin extends Operator {
         this.result = result;
     }
 
+    public IntArray getResult() {
+        return result;
+    }
+
     public void run() {
         long s = System.nanoTime();
         executionPlan.execute();
         long e = System.nanoTime();
 
-        System.out.println("Final result: " + result.get(0));
         this.executionTime = (e - s);
     }
 

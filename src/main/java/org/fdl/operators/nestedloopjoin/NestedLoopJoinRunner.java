@@ -45,5 +45,6 @@ public class NestedLoopJoinRunner {
         System.out.println("Total Join time: " + joinTime);
         System.out.println("Total TornadoVM execution time: " + joiner.getExecutionTime());
         System.out.println("Total TornadoVM Data Generation time: " + joiner.getTornadoDataGenerationTime());
+        System.out.println("Final result: " + joiner.getResult().get(0));
     }
 }
