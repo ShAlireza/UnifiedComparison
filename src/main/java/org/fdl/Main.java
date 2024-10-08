@@ -301,7 +301,7 @@ public class Main {
 
     public static void endProcess(Process p) {
         if (p != null)
-            p.destroy();
+            p.destroyForcibly();
     }
 
     public static RunConfig loadRunConfig(String filename) {
