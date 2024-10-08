@@ -22,16 +22,11 @@ import org.fdl.operators.scanfilter.ScanFilterRunner;
 import org.fdl.operators.sort.SortRunner;
 import org.fdl.operators.sortmergejoin.SortMergeJoinRunner;
 import org.fdl.operators.spja.SPJARunner;
-import org.fdl.partitioner.Partitioner;
 import org.yaml.snakeyaml.Yaml;
 
 
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 
 //
 public class Main {
@@ -264,6 +259,7 @@ public class Main {
 
         memoryRunner.run(runCPU);
     }
+
     public static Process runNvidiaSMI(String[] metrics, int interval) {
         Process p = null;
         try {
@@ -287,7 +283,23 @@ public class Main {
         return p;
     }
 
-    public static void endNvidiaSMI(Process p) {
+    public static Process runIntelPCM() {
+        Process p = null;
+        try {
+            StringBuilder command = new StringBuilder("pcm-power 0.1 > cpu.metrics");
+            System.out.println("PCM Command: " + command.toString());
+            p = Runtime.getRuntime().exec(new String[]{
+                    "bash",
+                    "-c",
+                    command.toString()});
+        } catch (IOException e) {
+            System.out.println("Intel PCM execution failed: " + e.getMessage());
+        }
+
+        return p;
+    }
+
+    public static void endProcess(Process p) {
         if (p != null)
             p.destroy();
     }
@@ -344,6 +356,8 @@ public class Main {
                     "memory.used",
                     "power.draw"
             }, 1);
+        } else {
+            p = runIntelPCM();
         }
         switch (operatorName) {
             case "scan": {
@@ -502,6 +516,6 @@ public class Main {
 //        runHashJoinOperator(supplierRecords, lineitemRecords, supplierSchema, lineitemSchema, 0,
 //                1, 100000, runCPU);
 
-        endNvidiaSMI(p);
+        endProcess(p);
     }
 }
