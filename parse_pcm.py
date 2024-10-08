@@ -1,4 +1,5 @@
 import re
+import sys
 
 
 def find_total_energy(dir_path, index):
@@ -13,4 +14,7 @@ def find_total_energy(dir_path, index):
     return total_sum
 
 
-find_total_energy(".", 3)
+benchmarks_path = sys.argv[1]
+index = int(sys.argv[2])
+
+find_total_energy(benchmarks_path, index)
