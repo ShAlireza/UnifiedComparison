@@ -6,7 +6,7 @@ def find_total_energy(dir_path):
 
     total_sum = 0
     for i in range(3, 6):
-        with open(dir_path + f"/run{index}.cpu.metrics", 'r') as file:
+        with open(dir_path + f"/run{i}.cpu.metrics", 'r') as file:
             for line in file:
                 match = re.search(r'Consumed Joules:\s*(\d+[.]\d+)', line)
                 if match:
