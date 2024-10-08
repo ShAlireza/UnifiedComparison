@@ -1,4 +1,4 @@
-This code tries to run spark generated classes without using Spark!
+A unified comparison between CPU, GPU, and FPGA hardware for data analytics.
 
 ## Environment Setup
 
