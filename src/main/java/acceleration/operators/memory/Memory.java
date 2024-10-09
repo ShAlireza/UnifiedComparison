@@ -227,8 +227,9 @@ public class Memory extends Operator {
             e.printStackTrace();
         }
         System.out.println("Part filter size: " + updatedPartSize.get(0));
-        for (int i = 0; i < 4 * 8; i++) {
-            System.out.println(updatedPartHashMap.get(i));
+        for (int i = 0; i < updatedPartHashMapSize; i++) {
+           if (updatedPartHashMap.get(i) != -1)
+                System.out.println(updatedPartHashMap.get(i));
         }
 
         start = System.nanoTime();
