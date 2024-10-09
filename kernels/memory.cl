@@ -91,11 +91,11 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
   return;
 }
 
-__kernel void hashtable_insert_part(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global int* keys, __global int *numkvs, __global uint *mask) {
+__kernel void hashtable_insert_part(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* part, __global int *numkvs, __global uint *mask) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
-
-        int key = keys[threadid + 6];
+        int partStartingPoint = threadid * partRowSize + 24;
+        int key = *((__global int *)(part + partStartingPoint + 0));
 
         int pos = first_slot((long)key, mask[0 + 6]);
 
