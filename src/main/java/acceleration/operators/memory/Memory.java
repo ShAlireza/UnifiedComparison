@@ -176,7 +176,7 @@ public class Memory extends Operator {
 
         this.tornadoDataGenerationTime += System.nanoTime() - start;
 
-        TaskGraph insertPartTG = new TaskGraph("s1")
+        TaskGraph insertPartTG = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, updatedPartByteArray, updatedPartSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t0",
                         "hashtable_insert_part",
@@ -187,7 +187,7 @@ public class Memory extends Operator {
                         new int[]{updatedPartSize.get(0)})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, updatedPartHashMap);
 
-        TaskGraph joinLineitemPartTG = new TaskGraph("s2")
+        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, lineitemByteArray, lineitemSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t1",
                         "hashtable_join_lineitemPart",
@@ -213,8 +213,8 @@ public class Memory extends Operator {
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        insertPartTG.snapshot()
-//                        joinLineitemPartTG.snapshot()
+                        insertPartTG.snapshot(),
+                        joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
@@ -265,7 +265,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-//            tempExecutionPlan.execute();
+            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -295,7 +295,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-//            tempExecutionPlan.execute();
+            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -325,7 +325,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-//            tempExecutionPlan.execute();
+            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -355,7 +355,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-//            tempExecutionPlan.execute();
+            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
