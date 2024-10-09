@@ -213,8 +213,8 @@ public class Memory extends Operator {
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-//                        insertPartTG.snapshot(),
-                        joinLineitemPartTG.snapshot()
+                        insertPartTG.snapshot()
+//                        joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
             tempExecutionPlan.withWarmUp();
@@ -227,6 +227,8 @@ public class Memory extends Operator {
             e.printStackTrace();
         }
         System.out.println("Part filter size: " + updatedPartSize.get(0));
+        System.out.println("HashMap size: " + updatedPartHashMapSize);
+        System.out.println("HashMap mask: " + updatedPartHashMask.get(0));
         for (int i = 0; i < updatedPartHashMapSize; i++) {
            if (updatedPartHashMap.get(i) != -1)
                 System.out.println(updatedPartHashMap.get(i));
