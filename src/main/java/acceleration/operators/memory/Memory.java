@@ -176,7 +176,7 @@ public class Memory extends Operator {
 
         this.tornadoDataGenerationTime += System.nanoTime() - start;
 
-        TaskGraph insertPartTG = new TaskGraph("s0")
+        TaskGraph insertPartTG = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, updatedPartByteArray, updatedPartSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t0",
                         "hashtable_insert_part",
@@ -187,7 +187,7 @@ public class Memory extends Operator {
                         new int[updatedPartSize.get(0)])
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, updatedPartHashMap);
 
-        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
+        TaskGraph joinLineitemPartTG = new TaskGraph("s2")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, lineitemByteArray, lineitemSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t1",
                         "hashtable_join_lineitemPart",
