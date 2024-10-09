@@ -226,6 +226,10 @@ public class Memory extends Operator {
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
         }
+        System.out.println("Part filter size: " + updatedPartSize.get(0));
+        for (int i = 0; i < 4 * 8; i++) {
+            System.out.println(updatedPartHashMap.get(i));
+        }
 
         start = System.nanoTime();
         List<InternalRow> updatedLineitem = this.applyFilter(this.lineitem, joinLineitemPartResults);
