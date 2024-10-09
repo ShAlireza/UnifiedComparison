@@ -108,7 +108,7 @@ __kernel void hashtable_insert_part(__global long *_kernel_context, __constant u
             return;
           }
 
-          pos = next_slot(pos);
+          pos = next_slot(pos, mask[0 + 6]);
         }
 
     }
@@ -118,7 +118,7 @@ __kernel void hashtable_join_lineitemPart(__global long *_kernel_context, __cons
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int lineitemRowSize = 4 * 6;
-        int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
         int key = *((__global int *)(lineitem + lineitemStartingPoint + 4));
 
         int pos = first_slot((long) key, mask[0 + 6]);
@@ -131,7 +131,7 @@ __kernel void hashtable_join_lineitemPart(__global long *_kernel_context, __cons
             if (hashtable[pos / 2 + 3].key == kEmpty) {
                 return;
             }
-            pos = next_slot(pos);
+            pos = next_slot(pos, mask[0 + 6]);
         }
     }
 }
