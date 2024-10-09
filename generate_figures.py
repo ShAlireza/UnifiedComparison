@@ -165,7 +165,7 @@ def generate_power_figure(
     sns.set_context("paper", font_scale=font_scale)
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
-    data["power"] = data["power"].apply(lambda x: x / (10**3 * 10**9))
+    # data["power"] = data["power"].apply(lambda x: x / (10**3 * 10**9))
     data["time_per_power"] = data["kernel_time"] / data["power"]
     data["power_per_time"] = data["power"] / data["kernel_time"]
 
@@ -251,30 +251,42 @@ def find_avg_power_usage(dir_path):
                 match = re.search(r'TASK_KERNEL_TIME"\s*:\s*"(\d+)"', line)
                 if match:
                     total_sum += power_usage * int(match.group(1))
+    return total_sum / (3 * 10**9 * 10 ** 3)
+
+
+def find_avg_power_usage_cpu(dir_path):
+    total_sum = 0
+    for i in range(3, 6):
+        with open(dir_path + f"/run{i}.cpu.metrics", 'r') as file:
+            for line in file:
+                match = re.search(r'Consumed Joules:\s*(\d+[.]\d+)', line)
+                if match:
+                    total_sum += float(match.group(1))
+
     return total_sum / 3
 
 
 devices = [
     # Device("amd_epyc_9254", "cpu", 2000),
-    Device("intel_xeon_silver_4314", "cpu", 1150),
+    Device("intel_xeon_silver_4314_power", "cpu", 1150),
     Device("fpga", "fpga", 12000),
     Device("a100_v2", "gpu", 19500)
 ]
 
 scale_factors = ["1", "5", "10"]
 operators = [
-    "aggregation",
-    "compute",
+    # "aggregation",
+    # "compute",
     "filter",
-    "groupby",
-    "hashjoin",
-    "memory",
-    "nestedloopjoin",
+    # "groupby",
+    # "hashjoin",
+    # "memory",
+    # "nestedloopjoin",
     "project",
-    "scan",
-    "sort",
-    "sortmergejoin",
-    "spja"
+    # "scan",
+    # "sort",
+    # "sortmergejoin",
+    # "spja"
 ]
 
 benchmarks_path = sys.argv[1]
@@ -289,16 +301,23 @@ for operator in operators:
         for sf in scale_factors:
             avg_time = 0
             if device.group == "fpga":
-                avg_time = 0
+                avg_time = 5 * 10 ** 6
+                avg_power = 10
             else:
                 avg_time = find_avg_kernel_time(
                     dir_path=benchmarks_path + "/" +
                     device.name + "/" + sf + "/" + operator
                 )
-                avg_power = find_avg_power_usage(
-                    dir_path=benchmarks_path + "/" +
-                    device.name + "/" + sf + "/" + operator
-                )
+                if device.group == "cpu":
+                    avg_power = find_avg_power_usage_cpu(
+                        dir_path=benchmarks_path + "/" +
+                        device.name + "/" + sf + "/" + operator
+                    )
+                elif device.group == "gpu":
+                    avg_power = find_avg_power_usage(
+                        dir_path=benchmarks_path + "/" +
+                        device.name + "/" + sf + "/" + operator
+                    )
             results[operator].append(
                 [sf, device.group, int(avg_time), device.price, avg_power]
             )
@@ -313,9 +332,9 @@ for operator in operators:
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
         ),
-        width=14,
-        height=7,
-        font_scale=1.7
+        width=16,
+        height=8,
+        font_scale=2
     )
     plt.close()
 
@@ -324,9 +343,9 @@ for operator in operators:
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
         ),
-        width=14,
-        height=7,
-        font_scale=1.7
+        width=16,
+        height=8,
+        font_scale=2
     )
     plt.close()
 
@@ -335,8 +354,8 @@ for operator in operators:
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
         ),
-        width=14,
-        height=7,
-        font_scale=1.7
+        width=16,
+        height=8,
+        font_scale=2
     )
     plt.close()
