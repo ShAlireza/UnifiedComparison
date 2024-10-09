@@ -3,12 +3,45 @@ import re
 import sys
 import csv
 
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 import seaborn as sns
+import matplotlib as mpl
 
+mpl.rcParams.update({
+    'font.size': 26,                    # Increase the font size for better readability
+    'font.family': 'serif',             # Use a serif font like Times New Roman
+    'font.serif': ['Charter'],  # Specify the serif font
+    'figure.figsize': (14, 7),         # Set figure size to be consistent
+    'figure.dpi': 400,                  # Ensure high resolution for publication
+    'lines.linewidth': 5,               # Make lines slightly thicker for visibility
+    'lines.markersize': 24,             # Larger markers to be easily distinguishable
+    'axes.labelsize': 26,               # Larger axis labels
+    'axes.titlesize': 26,               # Larger title size
+    'axes.grid': True,                  # Enable gridlines
+    'grid.alpha': 0.6,                  # Make gridlines subtle but visible
+    'grid.color': "#e0e0e0",            # Light grey gridlines for subtle background
+    'xtick.labelsize': 26,              # Tick label sizes
+    'ytick.labelsize': 26,              
+    'xtick.major.size': 8,              # Tick size and padding to make them more prominent
+    'ytick.major.size': 8,
+    'xtick.minor.size': 5,              # Add minor ticks for precision
+    'ytick.minor.size': 5,
+    'xtick.major.width': 1.5,           # Thicker major ticks
+    'ytick.major.width': 1.5,
+    'axes.linewidth': 1.5,              # Thicker axes lines
+    'legend.fontsize': 26,              # Legend font size
+    'legend.handlelength': 2.0,         # Length of legend handles
+    'legend.frameon': False,            # Remove legend border for a cleaner look
+    'savefig.bbox': 'tight',            # Ensure no extra padding in saved figures
+    'savefig.format': 'pdf',            # Default to PDF for vectorized output
+    'savefig.dpi': 400,                 # High-resolution for saving
+    'text.usetex': False,               # Disable LaTeX if not needed
+})
 
+colors = sns.color_palette("Paired")
 class Device:
     def __init__(self, name, group, price):
         self.name = name
@@ -25,203 +58,136 @@ def write_results(figure_dir, operator_results):
 
 def generate_performance_figure(
         data: pd.DataFrame,
-        width,
-        height,
-        font_scale=1.5
 ):
-    sns.set_theme(style="whitegrid")
-    sns.set_context("paper", font_scale=font_scale)
 
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
 
-    ax = sns.barplot(
-        data=data,
-        x="sf",
-        y="kernel_time",
-        hue="device",
-        errorbar="sd",
-        palette="dark",
-        alpha=0.9,
-        edgecolor="white"
-    )
+    unique_devices = data["device"].unique()
+    unique_sf = data["sf"].unique()
+    bar_width = 0.2
+    bar_positions = np.arange(len(unique_sf))
 
-    sns.despine(left=True)
-    ax.set(xlabel="Scale Factor", ylabel="Log Time")
-    ax.get_legend().set_title("")
-    ax.figure.set_figwidth(width)
-    ax.figure.set_figheight(height)
     hatches = ["///", "\\\\", "*"]
 
-    colors = sns.color_palette("dark")
+    plt.figure()
+    for i, device in enumerate(unique_devices):
+        subset = data[data["device"] == device]
+        plt.bar(
+            bar_positions + i * bar_width,
+            subset["kernel_time"],
+            bar_width,
+            label=device,
+            hatch=hatches[i % len(hatches)],
+            color=colors[(i*2) % len(colors)+1],
+            edgecolor="white",
+            alpha=0.9
+        )
 
-    color_index = 0
-    for bars, hatch in zip(ax.containers, hatches):
-        for bar in bars:
-            bar.set_hatch(hatch)
-            bar.set_facecolor(colors[color_index % len(colors)])
-        color_index += 1
+    plt.xticks(bar_positions + bar_width, unique_sf)
+    plt.xlabel("Scale Factor")
+    plt.ylabel("Log Time")
+    plt.yscale("log")
 
-    # for p in ax.patches:
-    #     ax.annotate(
-    #         format(p.get_height(), '.9f'),
-    #         (p.get_x() + p.get_width() / 2., p.get_height()),
-    #         ha='center',
-    #         va='center',
-    #         xytext=(0, 9),
-    #         textcoords='offset points',
-    #         fontsize=10
-    #     )
-
+    # Legend
     legend_handles = [
-        Patch(facecolor=colors[i % len(colors)],
-              hatch=hatches[i], label=device)
-        for i, device in enumerate(data['device'].unique())
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        for i, device in enumerate(unique_devices)
     ]
+    plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
 
-    ax.legend(handles=legend_handles, title="")
-
-    sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
-
-    ax.set_yscale("log")
-
-    ax.get_figure().savefig(figure_dir + "/performance.pdf", dpi=400)
+    plt.tight_layout()
+    plt.savefig(figure_dir + "/performance.pdf")
+    plt.close()
 
 
 def generate_price_figure(
         data: pd.DataFrame,
-        width,
-        height,
-        font_scale=1.5
 ):
-    sns.set_theme(style="whitegrid")
-    sns.set_context("paper", font_scale=font_scale)
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
     data["time_per_price"] = data["kernel_time"] / data["price"]
-    data["price_per_time"] = data["price"] / data["kernel_time"]
 
-    ax = sns.barplot(
-        data=data,
-        x="sf",
-        y="time_per_price",
-        hue="device",
-        errorbar="sd",
-        palette="dark",
-        alpha=0.9,
-        edgecolor="white"
-    )
-    sns.despine(left=True)
-    ax.set(xlabel="Scale Factor", ylabel="Log Time per Price")
-    ax.get_legend().set_title("")
-
-    ax.figure.set_figwidth(width)
-    ax.figure.set_figheight(height)
+    unique_devices = data["device"].unique()
+    unique_sf = data["sf"].unique()
+    bar_width = 0.2
+    bar_positions = np.arange(len(unique_sf))
 
     hatches = ["///", "\\\\", "*"]
 
-    colors = sns.color_palette("dark")
+    plt.figure()
+    for i, device in enumerate(unique_devices):
+        subset = data[data["device"] == device]
+        plt.bar(
+            bar_positions + i * bar_width,
+            subset["time_per_price"],
+            bar_width,
+            label=device,
+            hatch=hatches[i % len(hatches)],
+            color=colors[(i*2) % len(colors)+1],
+            edgecolor="white",
+            alpha=0.9
+        )
 
-    color_index = 0
-    for bars, hatch in zip(ax.containers, hatches):
-        for bar in bars:
-            bar.set_hatch(hatch)
-            bar.set_facecolor(colors[color_index % len(colors)])
-        color_index += 1
+    plt.xticks(bar_positions + bar_width, unique_sf)
+    plt.xlabel("Scale Factor")
+    plt.ylabel("Log Time per Price")
+    plt.yscale("log")
 
-    # for p in ax.patches:
-    #     ax.annotate(
-    #         format(p.get_height(), '.9f'),
-    #         (p.get_x() + p.get_width() / 2., p.get_height()),
-    #         ha='center',
-    #         va='center',
-    #         xytext=(0, 9),
-    #         textcoords='offset points',
-    #         fontsize=10
-    #     )
-
+    # Legend
     legend_handles = [
-        Patch(facecolor=colors[i % len(colors)],
-              hatch=hatches[i], label=device)
-        for i, device in enumerate(data['device'].unique())
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        for i, device in enumerate(unique_devices)
     ]
+    plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
 
-    ax.legend(handles=legend_handles, title="")
-
-    sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
-
-    ax.set_yscale("log")
-
-    ax.get_figure().savefig(figure_dir + "/price.pdf", dpi=400)
+    plt.tight_layout()
+    plt.savefig(figure_dir + "/price.pdf")
+    plt.close()
 
 
 def generate_power_figure(
         data: pd.DataFrame,
-        width,
-        height,
-        font_scale=1.5
 ):
-    sns.set_theme(style="whitegrid")
-    sns.set_context("paper", font_scale=font_scale)
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
-    # data["power"] = data["power"].apply(lambda x: x / (10**3 * 10**9))
-    data["time_per_power"] = data["kernel_time"] / data["power"]
-    data["power_per_time"] = data["power"] / data["kernel_time"]
 
-    ax = sns.barplot(
-        data=data,
-        x="sf",
-        # y="time_per_power",
-        y="power",
-        hue="device",
-        errorbar="sd",
-        palette="dark",
-        alpha=0.9,
-        edgecolor="white"
-    )
-    sns.despine(left=True)
-    ax.set(xlabel="Scale Factor", ylabel="Log Power usage (J)")
-    ax.get_legend().set_title("")
-
-    ax.figure.set_figwidth(width)
-    ax.figure.set_figheight(height)
+    unique_devices = data["device"].unique()
+    unique_sf = data["sf"].unique()
+    bar_width = 0.2
+    bar_positions = np.arange(len(unique_sf))
 
     hatches = ["///", "\\\\", "*"]
 
-    colors = sns.color_palette("dark")
+    plt.figure()
+    for i, device in enumerate(unique_devices):
+        subset = data[data["device"] == device]
+        plt.bar(
+            bar_positions + i * bar_width,
+            subset["power"],
+            bar_width,
+            label=device,
+            hatch=hatches[i % len(hatches)],
+            color=colors[(i*2) % len(colors)+1],
+            edgecolor="white",
+            alpha=0.9
+        )
 
-    color_index = 0
-    for bars, hatch in zip(ax.containers, hatches):
-        for bar in bars:
-            bar.set_hatch(hatch)
-            bar.set_facecolor(colors[color_index % len(colors)])
-        color_index += 1
+    plt.xticks(bar_positions + bar_width, unique_sf)
+    plt.xlabel("Scale Factor")
+    plt.ylabel("Log Power usage (J)")
+    plt.yscale("log")
 
+    # Legend
     legend_handles = [
-        Patch(facecolor=colors[i % len(colors)],
-              hatch=hatches[i], label=device)
-        for i, device in enumerate(data['device'].unique())
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        for i, device in enumerate(unique_devices)
     ]
+    plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
 
-    # for p in ax.patches:
-    #     ax.annotate(
-    #         format(p.get_height(), '.9f'),
-    #         (p.get_x() + p.get_width() / 2., p.get_height()),
-    #         ha='center',
-    #         va='center',
-    #         xytext=(0, 9),
-    #         textcoords='offset points',
-    #         fontsize=10
-    #     )
-
-    ax.legend(handles=legend_handles, title="")
-
-    sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1), borderaxespad=0)
-
-    ax.set_yscale("log")
-
-    ax.get_figure().savefig(figure_dir + "/power.pdf", dpi=400)
+    plt.tight_layout()
+    plt.savefig(figure_dir + "/power.pdf")
+    plt.close()
 
 
 def find_avg_kernel_time(dir_path):
@@ -275,17 +241,16 @@ devices = [
 
 scale_factors = ["1", "5", "10"]
 operators = [
-    # "aggregation",
+    "aggregation",
     # "compute",
     "filter",
-    # "groupby",
-    # "hashjoin",
+    "groupby",
+    "hashjoin",
     # "memory",
-    # "nestedloopjoin",
+    "nestedloopjoin",
     "project",
-    # "scan",
-    # "sort",
-    # "sortmergejoin",
+    "sort",
+    "sortmergejoin",
     # "spja"
 ]
 
@@ -331,31 +296,19 @@ for operator in operators:
         data=pd.read_csv(
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
-        ),
-        width=16,
-        height=8,
-        font_scale=2
+        )
     )
-    plt.close()
 
     generate_price_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
-        ),
-        width=16,
-        height=8,
-        font_scale=2
+        )
     )
-    plt.close()
 
     generate_power_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
             names=["sf", "device", "kernel_time", "price", "power"]
-        ),
-        width=16,
-        height=8,
-        font_scale=2
+        )
     )
-    plt.close()
