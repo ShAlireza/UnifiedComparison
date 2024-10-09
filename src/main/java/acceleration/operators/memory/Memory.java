@@ -76,6 +76,15 @@ public class Memory extends Operator {
     }
 
 
+    public int smallestGreaterPower2Number(int number) {
+        int n = 1;
+        while (n <= number) {
+            n *= 2;
+        }
+
+        return n;
+    }
+
     private void tornadoSetup() {
         long start = System.nanoTime();
 
@@ -99,17 +108,12 @@ public class Memory extends Operator {
                 Utils.rowsToByteArray(this.orders, this.ordersSchema, 0)
         );
 
-        byte[] nationBytes = Utils.mergeByteArrays(
-                Utils.rowsToByteArray(this.nation, this.nationSchema, 0)
-        );
-
         ByteArray partByteArray = ByteArray.fromArray(partBytes);
         ByteArray supplierByteArray = ByteArray.fromArray(supplierBytes);
         ByteArray lineitemByteArray = ByteArray.fromArray(lineitemBytes);
 
         ByteArray partsuppByteArray = ByteArray.fromArray(partsuppBytes);
         ByteArray ordersByteArray = ByteArray.fromArray(ordersBytes);
-        ByteArray nationByteArray = ByteArray.fromArray(nationBytes);
 
         ByteArray filterPartResults = new ByteArray(this.part.size());
 
@@ -135,11 +139,11 @@ public class Memory extends Operator {
                         taskGraph.snapshot()
                 ).withDevice(device)
         ) {
-           tempExecutionPlan.withWarmUp();
+            tempExecutionPlan.withWarmUp();
 
-           start = System.nanoTime();
-           tempExecutionPlan.execute();
-           this.executionTime += System.nanoTime() - start;
+            start = System.nanoTime();
+            tempExecutionPlan.execute();
+            this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
@@ -160,25 +164,56 @@ public class Memory extends Operator {
 
         ByteArray updatedPartByteArray = ByteArray.fromArray(updatedPartBytes);
 
+        IntArray updatedPartSize = IntArray.fromElements(updatedPart.size());
+        int updatedPartHashMapSize = this.smallestGreaterPower2Number(updatedPartSize.get(0));
+        IntArray updatedPartHashMask = IntArray.fromElements(2 * updatedPartHashMapSize - 2);
+        ByteArray updatedPartHashMap = new ByteArray(updatedPartHashMapSize * 4 * 2);
+        updatedPartHashMap.init((byte) 0xff);
+
+        IntArray lineitemSize = IntArray.fromElements(lineitem.size());
+
         ByteArray joinLineitemPartResults = new ByteArray(this.lineitem.size());
 
         this.tornadoDataGenerationTime += System.nanoTime() - start;
 
-        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
-                .transferToDevice(
-                        DataTransferMode.EVERY_EXECUTION,
-                        updatedPartByteArray, lineitemByteArray
-                )
+        TaskGraph insertPartTG = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, updatedPartByteArray, updatedPartSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t0",
-                        "joinLineitemPart",
+                        "hashtable_insert_part",
                         Config.getInstance().getKernelsDir() + "/memory.cl",
-                        new Object[]{lineitemByteArray, updatedPartByteArray, joinLineitemPartResults},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{updatedPartHashMap, updatedPartByteArray, updatedPartSize, updatedPartHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{this.lineitem.size(), updatedPart.size()})
+                        new int[updatedPartSize.get(0)])
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, updatedPartHashMap);
+
+        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, lineitemByteArray, lineitemSize, updatedPartHashMap, updatedPartHashMask)
+                .prebuiltTask("t1",
+                        "hashtable_join_lineitemPart",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{updatedPartHashMap, lineitemByteArray, lineitemSize, joinLineitemPartResults, updatedPartHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[lineitemSize.get(0)])
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
+
+//        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
+//                .transferToDevice(
+//                        DataTransferMode.EVERY_EXECUTION,
+//                        updatedPartByteArray, lineitemByteArray
+//                )
+//                .prebuiltTask("t0",
+//                        "joinLineitemPart",
+//                        Config.getInstance().getKernelsDir() + "/memory.cl",
+//                        new Object[]{lineitemByteArray, updatedPartByteArray, joinLineitemPartResults},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{this.lineitem.size(), updatedPart.size()})
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        insertPartTG.snapshot(),
                         joinLineitemPartTG.snapshot()
                 ).withDevice(device)
         ) {
@@ -205,7 +240,7 @@ public class Memory extends Operator {
         TaskGraph joinLineitemSupplierTG = new TaskGraph("s2")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
-                       updatedLineitemByteArray, supplierByteArray
+                        updatedLineitemByteArray, supplierByteArray
                 )
                 .prebuiltTask("t0",
                         "joinLineitemSupplier",
@@ -344,7 +379,7 @@ public class Memory extends Operator {
     public void validateFilterPart() {
         int count = 0;
 
-        for (InternalRow row: this.part) {
+        for (InternalRow row : this.part) {
             if (row.getString(1).contains("green")) {
                 count++;
             }

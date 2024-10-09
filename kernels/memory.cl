@@ -1,37 +1,23 @@
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void filterPart2(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *part, __global uchar *results)
-{
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
 
-  int index = get_global_id(0);
-  int rowSize = 4 + 55;
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
 
-  int pattern_length = 5;
-  const char pattern[] = "green";
-
-  int startingPoint = index * rowSize + 24;
-  
-  __global uchar *name = part + startingPoint + 4;
-
-  int found;
-  for (int i = 0; i <= 55 - pattern_length; i++) {
-      found = 1;
-      for (int j = 0; j < pattern_length; j++) {
-          if (name[i + j] != pattern[j]) {
-              found = 0;
-              break;
-          }
-      }
-      if (found) {
-        break;
-      }
-  }
-
-  results[index + 24] = found;
-
-  return;
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
 }
 
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
@@ -105,6 +91,74 @@ __kernel void filterPart(__global long *_kernel_context, __constant uchar *_cons
   return;
 }
 
+__kernel void hashtable_insert_part(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global int* keys, __global int *numkvs, __global uint *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = keys[threadid + 6];
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = 1;
+            return;
+          }
+
+          pos = next_slot(pos);
+        }
+
+    }
+}
+
+__kernel void hashtable_join_lineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global uchar *result, __global uint *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 24] = 1;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos);
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *part, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partRowSize = 4;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partStartingPoint = partIndex * partRowSize + 24;
+
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+    int partPartkey = *((__global int *)(part + partStartingPoint + 0));
+
+    if (lineitemPartkey == partPartkey) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
@@ -129,32 +183,6 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
 
     return;
 }
-
-
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void joinLineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *part, __global uchar *result)
-{
-    int lineitemIndex = get_global_id(0);
-    int partIndex = get_global_id(1);
-
-    int lineitemRowSize = 4 * 6;
-    int partRowSize = 4;
-
-    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
-    int partStartingPoint = partIndex * partRowSize + 24;
-  
-    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
-
-    int partPartkey = *((__global int *)(part + partStartingPoint + 0));
-
-    if (lineitemPartkey == partPartkey) {
-        result[lineitemIndex + 24] = 1;
-    }
-
-    return;
-}
-
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
