@@ -103,7 +103,6 @@ __kernel void hashtable_insert_part(__global long *_kernel_context, __constant u
         while (1) {
           int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
 
-
           if (prev == kEmpty || prev == key) {
             hashtable[pos / 2 + 3].value = 1;
             return;

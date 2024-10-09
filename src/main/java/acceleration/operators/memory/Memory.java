@@ -184,7 +184,7 @@ public class Memory extends Operator {
                         new Object[]{updatedPartHashMap, updatedPartByteArray, updatedPartSize, updatedPartHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[1024])
+                        new int[]{updatedPartSize.get(0)})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, updatedPartHashMap);
 
         TaskGraph joinLineitemPartTG = new TaskGraph("s2")
@@ -195,7 +195,7 @@ public class Memory extends Operator {
                         new Object[]{updatedPartHashMap, lineitemByteArray, lineitemSize, joinLineitemPartResults, updatedPartHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[lineitemSize.get(0)])
+                        new int[]{lineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
 
 //        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
