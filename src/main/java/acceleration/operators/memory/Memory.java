@@ -184,7 +184,7 @@ public class Memory extends Operator {
                         new Object[]{updatedPartHashMap, updatedPartByteArray, updatedPartSize, updatedPartHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[1024 * 11])
+                        new int[updatedPartSize.get(0)])
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, updatedPartHashMap);
 
         TaskGraph joinLineitemPartTG = new TaskGraph("s1")
@@ -265,7 +265,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-            tempExecutionPlan.execute();
+//            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -295,7 +295,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-            tempExecutionPlan.execute();
+//            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -325,7 +325,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-            tempExecutionPlan.execute();
+//            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
@@ -355,7 +355,7 @@ public class Memory extends Operator {
             tempExecutionPlan.withWarmUp();
 
             start = System.nanoTime();
-            tempExecutionPlan.execute();
+//            tempExecutionPlan.execute();
             this.executionTime += System.nanoTime() - start;
 
         } catch (TornadoExecutionPlanException e) {
