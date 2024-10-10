@@ -42,7 +42,7 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
         int suppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
         float value = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
 
-        long key = ((long)part_key << 32) | suppkey;
+        long key = ((long)partkey << 32) | suppkey;
 
         int pos = first_slot(key, mask[0 + 6]);
 
@@ -72,7 +72,7 @@ __kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __
         float extendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
         float discount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
 
-        long key = ((long)part_key << 32) | suppkey;
+        long key = ((long)partkey << 32) | suppkey;
 
         int pos = first_slot(key, mask[0 + 6]);
 
