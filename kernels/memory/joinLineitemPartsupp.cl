@@ -25,9 +25,6 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
         int partsuppRowSize = 4 * 3;
         int partsuppStartingPoint = threadid * partsuppRowSize + 24;
 
-        int key = kvs[threadid + 3].key;
-        int value = kvs[threadid + 3].value;
-
         int pos = first_slot((long)key, mask[0 + 6]);
 
         while (1) {
