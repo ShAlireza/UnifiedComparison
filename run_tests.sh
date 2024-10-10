@@ -7,7 +7,7 @@ SPARK_DOWNLOAD_URL="https://dlcdn.apache.org/spark/spark-3.5.3/spark-3.5.3-bin-h
 SPARK_FOLDER_NAME="spark-3.5.3-bin-hadoop3"
 TPCH_DBGEN_REPO="https://github.com/electrum/tpch-dbgen.git"
 TPCH_DBGEN_FOLDER="tpch-dbgen"
-TORNADOVM_REPO="https://github.com/ShAlireza/TornadoVM"
+TORNADOVM_REPO="https://github.com/shalireza/TornadoVM"
 TORNADOVM_FOLDER="TornadoVM"
 
 CURRENT_DATETIME=$(date +"%Y%m%d_%H%M%S")
