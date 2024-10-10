@@ -14,7 +14,7 @@ mpl.rcParams.update({
     'font.size': 26,                    # Increase the font size for better readability
     'font.family': 'serif',             # Use a serif font like Times New Roman
     'font.serif': ['Charter'],  # Specify the serif font
-    'figure.figsize': (16, 8),         # Set figure size to be consistent
+    'figure.figsize': (14, 7),         # Set figure size to be consistent
     'figure.dpi': 400,                  # Ensure high resolution for publication
     'lines.linewidth': 5,               # Make lines slightly thicker for visibility
     'lines.markersize': 24,             # Larger markers to be easily distinguishable
@@ -235,7 +235,7 @@ def generate_group_performance_figure(
                 )
 
     plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
-    plt.xlabel("Scale Factor:Operator Name")
+    plt.xlabel("Scale Factor")
     plt.ylabel("Log Time")
     plt.yscale("log")
 
@@ -246,7 +246,7 @@ def generate_group_performance_figure(
             handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
-    plt.legend(handles=legend_handles, title="", fontsize=20, bbox_to_anchor=(1, 1))
+    plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
     plt.savefig(figures_output_path + f"_combine/{operator_group_name}/performance.pdf")
@@ -299,7 +299,7 @@ def generate_group_price_figure(
             handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
-    plt.legend(handles=legend_handles, title="", fontsize=20, bbox_to_anchor=(1, 1))
+    plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
     plt.savefig(figures_output_path + f"_combine/{operator_group_name}/price.pdf")
@@ -340,7 +340,7 @@ def generate_group_power_figure(
                 )
 
     plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
-    plt.xlabel("Scale Factor:Operator Name")
+    plt.xlabel("Scale Factor")
     plt.ylabel("Log Power usage (J)")
     plt.yscale("log")
 
@@ -351,7 +351,7 @@ def generate_group_power_figure(
             handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
-    plt.legend(handles=legend_handles, title="", fontsize=20, bbox_to_anchor=(1, 1))
+    plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
     plt.savefig(figures_output_path + f"_combine/{operator_group_name}/power.pdf")
