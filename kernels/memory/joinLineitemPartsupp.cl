@@ -47,10 +47,10 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
         int pos = first_slot(key, mask[0 + 6]);
 
         while (1) {
-          long prev = atom_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+          long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
 
           if (prev == kEmpty || prev == key) {
-            hashtable[pos / 2 + 3].value = value;
+            hashtable[pos / 2 + 2].value = value;
             return;
           }
 
@@ -66,6 +66,7 @@ __kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __
     if (threadid < numkvs[0 + 6]) {
         int lineitemRowSize = 4 * 6;
         int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+
         int partkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
         int suppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
         int quantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
@@ -77,12 +78,12 @@ __kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __
         int pos = first_slot(key, mask[0 + 6]);
 
         while (1) {
-            if (hashtable[pos / 2 + 3].key == key) {
-                float supplycost = hashtable[pos / 2 + 3].value;
+            if (hashtable[pos / 2 + 2].key == key) {
+                float supplycost = hashtable[pos / 2 + 2].value;
                 result[threadid + 6] = (extendedprice * (1 - discount) - supplycost * quantity);
                 return;
             }
-            if (hashtable[pos / 2 + 3].key == kEmpty) {
+            if (hashtable[pos / 2 + 2].key == kEmpty) {
                 return;
             }
             pos = next_slot(pos, mask[0 + 6]);
