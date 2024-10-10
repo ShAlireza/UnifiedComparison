@@ -321,7 +321,7 @@ public class Memory extends Operator {
         IntArray partsuppSize = IntArray.fromElements(partsupp.size());
         int partsuppHashMapSize = this.smallestGreaterPower2Number(partsuppSize.get(0));
         IntArray partsuppHashMask = IntArray.fromElements(2 * partsuppHashMapSize - 2);
-        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * 8 * 2);
+        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * 8 * 2 + 8);
         partsuppHashMap.init((byte) 0xff);
 
         TaskGraph insertPartsuppTG = new TaskGraph("s0")
@@ -346,19 +346,6 @@ public class Memory extends Operator {
                         new int[]{updatedLineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
 
-//        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s3")
-//                .transferToDevice(
-//                        DataTransferMode.EVERY_EXECUTION,
-//                        updatedLineitemByteArray, partsuppByteArray
-//                )
-//                .prebuiltTask("t0",
-//                        "joinLineitemPartsupp",
-//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
-//                        new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{updatedLineitem.size(), this.partsupp.size()})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         insertPartsuppTG.snapshot(),
