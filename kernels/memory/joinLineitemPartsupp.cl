@@ -4,7 +4,8 @@
 
 typedef struct {
     long key;
-    double value;
+    float value;
+    char padding[4];
 } KeyValue;
 
 int first_slot(long key, uint mask) {
@@ -17,7 +18,7 @@ int next_slot(int pos, uint mask) {
     return (pos + 2) & mask;
 }
 
-__kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask, __global int *positions) {
+__kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int partsuppRowSize = 4 * 3;
@@ -31,12 +32,11 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
 
         int pos = first_slot(key, mask[0 + 6]);
 
-        positions[threadid + 6] = pos;
         while (1) {
           long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
 
           if (prev == kEmpty || prev == key) {
-            hashtable[pos / 2 + 2].value = (double)value;
+            hashtable[pos / 2 + 2].value = value;
             return;
           }
 
@@ -65,7 +65,7 @@ __kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __
 
         while (1) {
             if (hashtable[pos / 2 + 2].key == key) {
-                float supplycost = (float)hashtable[pos / 2 + 2].value;
+                float supplycost = hashtable[pos / 2 + 2].value;
                 result[threadid + 6] = (extendedprice * (1 - discount) - supplycost * quantity);
                 return;
             }
