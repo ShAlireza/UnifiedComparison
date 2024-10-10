@@ -1,0 +1,1187 @@
+RunConfig{tables=[part, supplier, lineitem, partsupp, orders, nation]}
+part
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/part.tbl Materialization time: 2522724075
+Data Materialization Time: 3416297874
+Input Column Types: [{name=partkey, type=int}, {name=name, type=string}, {name=mfgr, type=string}, {name=brand, type=string}, {name=type, type=string}, {name=size, type=int}, {name=container, type=string}, {name=retailprice, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+supplier
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/supplier.tbl Materialization time: 126922321
+Data Materialization Time: 139456873
+Input Column Types: [{name=suppkey, type=int}, {name=name, type=string}, {name=address, type=string}, {name=nationkey, type=int}, {name=phone, type=string}, {name=acctbal, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+lineitem
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/lineitem.tbl Materialization time: 75751072526
+Data Materialization Time: 75762534038
+Input Column Types: [{name=orderkey, type=int}, {name=partkey, type=int}, {name=suppkey, type=int}, {name=linenumber, type=int}, {name=quantity, type=int}, {name=extendedprice, type=float}, {name=discount, type=float}, {name=tax, type=float}, {name=returnflag, type=int}, {name=linestatus, type=int}, {name=shipdate, type=date}, {name=commitdate, type=string}, {name=receiptdate, type=string}, {name=shipinstruct, type=string}, {name=shipmode, type=string}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+partsupp
+Input Column Types: [{name=partkey, type=int}, {name=suppkey, type=int}, {name=availqty, type=int}, {name=supplycost, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/partsupp.tbl Materialization time: 7737881393
+Data Materialization Time: 7746778129
+Input Column Types: [{name=partkey, type=int}, {name=suppkey, type=int}, {name=availqty, type=int}, {name=supplycost, type=float}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+orders
+Input Column Types: [{name=orderkey, type=int}, {name=custkey, type=int}, {name=orderstatus, type=string}, {name=totalprice, type=double}, {name=orderdate, type=date}, {name=orderpriority, type=string}, {name=clerk, type=string}, {name=shippriority, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/orders.tbl Materialization time: 18628355474
+Data Materialization Time: 18637101279
+Input Column Types: [{name=orderkey, type=int}, {name=custkey, type=int}, {name=orderstatus, type=string}, {name=totalprice, type=double}, {name=orderdate, type=date}, {name=orderpriority, type=string}, {name=clerk, type=string}, {name=shippriority, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+nation
+Input Column Types: [{name=nationkey, type=int}, {name=name, type=string}, {name=regionkey, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+Partition data/nation.tbl Materialization time: 45201
+Data Materialization Time: 9125321
+Input Column Types: [{name=nationkey, type=int}, {name=name, type=string}, {name=regionkey, type=int}, {name=comment, type=string}]
+Output Column Types: [{name=out, type=long}]
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void filterPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *part, __global uchar *results)
+{
+
+  int index = get_global_id(0);
+  int rowSize = 4 + 55;
+
+  int pattern_length = 5;
+  int length = 55;
+  const char pattern[] = "green";
+
+  int startingPoint = index * rowSize + 24;
+  
+  __global uchar *name = part + startingPoint + 4;
+
+
+
+  int found = 0;
+
+  int p = 0;
+  int q = 0;
+  int m = length;
+
+  // Preprocessing phase
+  int i = 0;
+  int maxS = -1;
+  int j = 0;
+  int maxJ = -1;
+
+  while (i + j < pattern_length) {
+    if (pattern[i + j] == pattern[j]) {
+      j++;
+      if (j > maxJ) {
+        maxS = i;
+        maxJ = j;
+      }
+    } else {
+      if (j == 0) {
+        i++;
+      } else {
+        i = i + j - maxJ;
+        j = maxJ;
+      }
+    }
+
+  }
+
+  int mS = maxS + 1;
+
+  // Searching phase
+  while (p <= m - pattern_length) {
+    while (q < pattern_length && pattern[q] == name[p + q]) {
+      q++;
+    }
+    if (q == pattern_length) {
+      found = 1;
+      break;
+    }
+    if (q == 0) {
+      p++;
+    } else {
+      p = p + max(q - mS, 1);
+    }
+    q = 0;
+  }
+
+  results[index + 24] = found;
+
+  return;
+}
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "10072030",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "38980184",
+        "COPY_OUT_TIME": "294804",
+        "TOTAL_TASK_GRAPH_TIME": "157635130",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "354560",
+        "TOTAL_DISPATCH_KERNEL_TIME": "29412",
+        "COPY_IN_TIME": "88811280",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1559665320",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "2000024",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/filterPart.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "38980184"
+        }
+    }
+}
+
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_part(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* part, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int partRowSize = 4;
+        int partStartingPoint = threadid * partRowSize + 24;
+        int key = *((__global int *)(part + partStartingPoint + 0));
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = 1;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+
+}
+
+__kernel void hashtable_join_lineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global uchar *result, __global uint *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 24] = 1;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "1304335",
+    }
+}
+
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_part(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* part, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int partRowSize = 4;
+        int partStartingPoint = threadid * partRowSize + 24;
+        int key = *((__global int *)(part + partStartingPoint + 0));
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = 1;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+
+}
+
+__kernel void hashtable_join_lineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global uchar *result, __global uint *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 24] = 1;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1743778",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "976351",
+        "COPY_OUT_TIME": "115468",
+        "TOTAL_TASK_GRAPH_TIME": "64121985",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "229432",
+        "TOTAL_DISPATCH_KERNEL_TIME": "22508",
+        "COPY_IN_TIME": "908751",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1483808",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "1048600",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemPart.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "976351"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "247974755",
+        "COPY_OUT_TIME": "16093464",
+        "TOTAL_TASK_GRAPH_TIME": "374291531",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "312772",
+        "TOTAL_DISPATCH_KERNEL_TIME": "8928",
+        "COPY_IN_TIME": "107678127",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1500700004",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "59986076",
+        "s1.t1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemPart.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "247974755"
+        }
+    }
+}
+
+#define kEmpty 0xffffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_supplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 6] = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *supplier, __global int *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int supplierIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int supplierRowSize = 4 * 2;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int supplierStartingPoint = supplierIndex * supplierRowSize + 24;
+  
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+    int supplierSuppkey = *((__global int *)(supplier + supplierStartingPoint + 0));
+    int supplierNationkey = *((__global int *)(supplier + supplierStartingPoint + 4));
+
+    if (lineitemSuppkey == supplierSuppkey) {
+        result[lineitemIndex + 6] = supplierNationkey;
+    }
+
+    return;
+}
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "918461",
+    }
+}
+
+#define kEmpty 0xffffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_supplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 6] = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *supplier, __global int *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int supplierIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int supplierRowSize = 4 * 2;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int supplierStartingPoint = supplierIndex * supplierRowSize + 24;
+  
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+    int supplierSuppkey = *((__global int *)(supplier + supplierStartingPoint + 0));
+    int supplierNationkey = *((__global int *)(supplier + supplierStartingPoint + 4));
+
+    if (lineitemSuppkey == supplierSuppkey) {
+        result[lineitemIndex + 6] = supplierNationkey;
+    }
+
+    return;
+}
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1137285",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "524417",
+        "COPY_OUT_TIME": "78775",
+        "TOTAL_TASK_GRAPH_TIME": "2847979",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "81654",
+        "TOTAL_DISPATCH_KERNEL_TIME": "5333",
+        "COPY_IN_TIME": "504041",
+        "TOTAL_COPY_IN_SIZE_BYTES": "1848680",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "1048600",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemSupplier.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "524417"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "2979217",
+        "COPY_OUT_TIME": "3950734",
+        "TOTAL_TASK_GRAPH_TIME": "15558812",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "83631",
+        "TOTAL_DISPATCH_KERNEL_TIME": "14425",
+        "COPY_IN_TIME": "7146981",
+        "TOTAL_COPY_IN_SIZE_BYTES": "92373868",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "13046476",
+        "s1.t1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemSupplier.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "2979217"
+        }
+    }
+}
+
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_order(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 6] = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global int *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int ordersRowSize = 4 * 2;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+    int orderdate = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 6] = orderdate;
+    }
+
+    return;
+}
+
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "875679",
+    }
+}
+
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_order(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key, mask[0 + 6]);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 6] = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global int *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int ordersIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int ordersRowSize = 4 * 2;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
+
+    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+    int orderdate = *((__global int *)(orders + ordersStartingPoint + 4));
+
+    if (lineitemValue == orderValue) {
+        result[lineitemIndex + 6] = orderdate;
+    }
+
+    return;
+}
+
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "996662",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "637331",
+        "COPY_OUT_TIME": "2596818",
+        "TOTAL_TASK_GRAPH_TIME": "23746312",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "109742",
+        "TOTAL_DISPATCH_KERNEL_TIME": "39473",
+        "COPY_IN_TIME": "19042986",
+        "TOTAL_COPY_IN_SIZE_BYTES": "254217832",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "134217752",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemOrder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "637331"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "5417493",
+        "COPY_OUT_TIME": "7060828",
+        "TOTAL_TASK_GRAPH_TIME": "45801682",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "143315",
+        "TOTAL_DISPATCH_KERNEL_TIME": "21718",
+        "COPY_IN_TIME": "31166952",
+        "TOTAL_COPY_IN_SIZE_BYTES": "225543020",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "13046476",
+        "s1.t1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemOrder.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "5417493"
+        }
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#define kEmpty 0xffffffffffffffff
+
+typedef struct {
+    long key;
+    float value;
+    char padding[4];
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int partsuppRowSize = 4 * 3;
+        int partsuppStartingPoint = threadid * partsuppRowSize + 24;
+
+        int partkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
+        int suppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
+        float value = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
+
+        long key = ((long)partkey << 32) | suppkey;
+
+        int pos = first_slot(key, mask[0 + 6]);
+
+        while (1) {
+          long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 2].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global float *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+
+        int partkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+        int suppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+        int quantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
+        float extendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
+        float discount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
+
+        long key = ((long)partkey << 32) | suppkey;
+
+        int pos = first_slot(key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 2].key == key) {
+                float supplycost = hashtable[pos / 2 + 2].value;
+                result[threadid + 6] = (extendedprice * (1 - discount) - supplycost * quantity);
+                return;
+            }
+            if (hashtable[pos / 2 + 2].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+
+__kernel void joinLineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *partsupp, __global float *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partsuppIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partsuppRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partsuppStartingPoint = partsuppIndex * partsuppRowSize + 24;
+  
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+    int lineitemQuantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
+    float lineitemExtendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
+    float lineitemDiscount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
+
+    int partsuppPartkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
+    int partsuppSuppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
+    float partsuppSupplycost = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
+
+    if (lineitemPartkey == partsuppPartkey && lineitemSuppkey == partsuppSuppkey) {
+        result[lineitemIndex + 6] = (lineitemExtendedprice * (1 - lineitemDiscount) - partsuppSupplycost * lineitemQuantity);
+    }
+
+    return;
+}
+{
+    "s0": {
+        "TOTAL_BYTE_CODE_GENERATION": "931854",
+    }
+}
+
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#define kEmpty 0xffffffffffffffff
+
+typedef struct {
+    long key;
+    float value;
+    char padding[4];
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+__kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int partsuppRowSize = 4 * 3;
+        int partsuppStartingPoint = threadid * partsuppRowSize + 24;
+
+        int partkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
+        int suppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
+        float value = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
+
+        long key = ((long)partkey << 32) | suppkey;
+
+        int pos = first_slot(key, mask[0 + 6]);
+
+        while (1) {
+          long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 2].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global float *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+
+        int partkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+        int suppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+        int quantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
+        float extendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
+        float discount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
+
+        long key = ((long)partkey << 32) | suppkey;
+
+        int pos = first_slot(key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 2].key == key) {
+                float supplycost = hashtable[pos / 2 + 2].value;
+                result[threadid + 6] = (extendedprice * (1 - discount) - supplycost * quantity);
+                return;
+            }
+            if (hashtable[pos / 2 + 2].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
+}
+
+
+__kernel void joinLineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *partsupp, __global float *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partsuppIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partsuppRowSize = 4 * 3;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partsuppStartingPoint = partsuppIndex * partsuppRowSize + 24;
+  
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+    int lineitemSuppkey = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+    int lineitemQuantity = *((__global int *)(lineitem + lineitemStartingPoint + 3 * 4));
+    float lineitemExtendedprice = *((__global float *)(lineitem + lineitemStartingPoint + 4 * 4));
+    float lineitemDiscount = *((__global float *)(lineitem + lineitemStartingPoint + 5 * 4));
+
+    int partsuppPartkey = *((__global int *)(partsupp + partsuppStartingPoint + 0));
+    int partsuppSuppkey = *((__global int *)(partsupp + partsuppStartingPoint + 4));
+    float partsuppSupplycost = *((__global float *)(partsupp + partsuppStartingPoint + 2 * 4));
+
+    if (lineitemPartkey == partsuppPartkey && lineitemSuppkey == partsuppSuppkey) {
+        result[lineitemIndex + 6] = (lineitemExtendedprice * (1 - lineitemDiscount) - partsuppSupplycost * lineitemQuantity);
+    }
+
+    return;
+}
+{
+    "s1": {
+        "TOTAL_BYTE_CODE_GENERATION": "1009483",
+    }
+}
+
+{
+    "s0": {
+        "TOTAL_KERNEL_TIME": "115513315900",
+        "COPY_OUT_TIME": "2577249",
+        "TOTAL_TASK_GRAPH_TIME": "115536298682",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "139932",
+        "TOTAL_DISPATCH_KERNEL_TIME": "23922",
+        "COPY_IN_TIME": "18796404",
+        "TOTAL_COPY_IN_SIZE_BYTES": "230217832",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "134217752",
+        "s0.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemPartsupp.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "115513315900"
+        }
+    }
+}
+
+{
+    "s1": {
+        "TOTAL_KERNEL_TIME": "56196783932",
+        "COPY_OUT_TIME": "3258624",
+        "TOTAL_TASK_GRAPH_TIME": "56214662985",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "202200",
+        "TOTAL_DISPATCH_KERNEL_TIME": "16201",
+        "COPY_IN_TIME": "12315270",
+        "TOTAL_COPY_IN_SIZE_BYTES": "225543020",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "13046476",
+        "s1.t1": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/joinLineitemPartsupp.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "56196783932"
+        }
+    }
+}
+
+// #define lineitemPartN 1024 * 1024 * 2
+// #define mask 2 * n  - 2
+// #define size n * 2
+#define kEmpty 0xffffffff
+// #define SIZE_MASK 0xfffffff
+
+typedef struct {
+    int key;
+    int value;
+} KeyValue;
+
+int first_slot(long key, uint mask) {
+    long h = key * 0x9E3779B9;
+    return ((int) (h ^ (h >> 32))) & mask;
+}
+
+
+int next_slot(int pos, uint mask) {
+    return (pos + 2) & mask;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinLineitemPart(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *part, __global uchar *result)
+{
+    int lineitemIndex = get_global_id(0);
+    int partIndex = get_global_id(1);
+
+    int lineitemRowSize = 4 * 6;
+    int partRowSize = 4;
+
+    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
+    int partStartingPoint = partIndex * partRowSize + 24;
+
+    int lineitemPartkey = *((__global int *)(lineitem + lineitemStartingPoint + 4));
+
+    int partPartkey = *((__global int *)(part + partStartingPoint + 0));
+
+    if (lineitemPartkey == partPartkey) {
+        result[lineitemIndex + 24] = 1;
+    }
+
+    return;
+}
+
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+__kernel void joinSupplierNation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *supplier, __global uchar *nation, __global int *result)
+{
+    int supplierIndex = get_global_id(0);
+    int nationIndex = get_global_id(1);
+
+    int supplierRowSize = 4 * 2;
+    int nationRowSize = 4 * 1;
+
+    int supplierStartingPoint = supplierIndex * supplierRowSize + 24;
+    int nationStartingPoint = nationIndex * nationRowSize + 24;
+  
+    int supplierNationkey = *((__global int *)(supplier + supplierStartingPoint + 4));
+    int nationNationkey = *((__global int *)(nation + nationStartingPoint + 0));
+
+    if (supplierNationkey == nationNationkey) {
+        result[supplierIndex + 6] = nationIndex;
+    }
+
+    return;
+}
+
+__kernel void aggregation(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global float * profit, __global long *result)
+{
+
+  int index = get_global_id(0);
+  
+  atom_add(result + 3, (long)(profit[index]));
+
+  return;
+}
+
+
+
+{
+    "s4": {
+        "TOTAL_BYTE_CODE_GENERATION": "709151",
+    }
+}
+
+{
+    "s4": {
+        "TOTAL_KERNEL_TIME": "76140553",
+        "COPY_OUT_TIME": "1654",
+        "TOTAL_TASK_GRAPH_TIME": "80602881",
+        "TOTAL_DISPATCH_DATA_TRANSFERS_TIME": "73884",
+        "TOTAL_DISPATCH_KERNEL_TIME": "18510",
+        "COPY_IN_TIME": "3308630",
+        "TOTAL_COPY_IN_SIZE_BYTES": "13046508",
+        "TOTAL_COPY_OUT_SIZE_BYTES": "32",
+        "s4.t0": {
+            "BACKEND": "OPENCL",
+            "METHOD": "/data/Ported-Spark/kernels/memory/memory.cl",
+            "DEVICE_ID": "0:0",
+            "DEVICE": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+            "TOTAL_COPY_IN_SIZE_BYTES": "24",
+            "POWER_USAGE_mW": "n/a",
+            "TASK_KERNEL_TIME": "76140553"
+        }
+    }
+}
+
+Total Compute time: 222516978496
+Total TornadoVM Data Generation time: 21733500211
+Total TornadoVM execution time: 172519449555
+Memory result: 76827556943
+Process command: Optional[/users/alish/pcm/build/bin/pcm-power]
+Process number: 3693811
+Destroying process
