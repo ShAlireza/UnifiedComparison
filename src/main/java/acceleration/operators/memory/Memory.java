@@ -324,16 +324,17 @@ public class Memory extends Operator {
         ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * (8 + 4));
         partsuppHashMap.init((byte) 0xff);
 
+        IntArray positions = new IntArray(partsupp.size());
         TaskGraph insertPartsuppTG = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, partsuppByteArray, partsuppSize, partsuppHashMap, partsuppHashMask)
                 .prebuiltTask("t0",
                         "hashtable_insert_partsupp",
                         Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
-                        new Object[]{partsuppHashMap, partsuppByteArray, partsuppSize, partsuppHashMask},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{partsuppHashMap, partsuppByteArray, partsuppSize, partsuppHashMask, positions},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
                         new int[]{partsuppSize.get(0)})
-                .transferToHost(DataTransferMode.FIRST_EXECUTION, partsuppHashMap);
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, partsuppHashMap, positions);
 
         TaskGraph joinLineitemPartsuppTG = new TaskGraph("s1")
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, partsuppHashMap, partsuppHashMask)
@@ -380,6 +381,10 @@ public class Memory extends Operator {
         System.out.println("Partsupp hash mask: " + partsuppHashMask.get(0));
         for (int i = 0; i < 12 * 3; i++) {
             System.out.println(partsuppHashMap.get(i));
+        }
+
+        for (int i = 0; i < 10; i++) {
+            System.out.println(positions.get(i));
         }
 
         LongArray aggregationResult = LongArray.fromElements(0);
