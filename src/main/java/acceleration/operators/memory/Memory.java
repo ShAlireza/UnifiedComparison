@@ -361,6 +361,7 @@ public class Memory extends Operator {
 //                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        insertPartsuppTG.snapshot(),
                         joinLineitemPartsuppTG.snapshot()
                 ).withDevice(device)
         ) {
@@ -372,6 +373,13 @@ public class Memory extends Operator {
 
         } catch (TornadoExecutionPlanException e) {
             e.printStackTrace();
+        }
+
+        System.out.println("Partsupp size: " + partsuppSize.get(0));
+        System.out.println("Partsupp hashmap size: " + partsuppHashMapSize);
+        System.out.println("Partsupp hash mask: " + partsuppHashMask.get(0));
+        for (int i = 0; i < 12 * 3; i++) {
+            System.out.println(partsuppHashMap.get(i));
         }
 
         LongArray aggregationResult = LongArray.fromElements(0);
