@@ -1,12 +1,10 @@
-// #define lineitemPartN 1024 * 1024 * 2
-// #define mask 2 * n  - 2
-// #define size n * 2
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #define kEmpty 0xffffffffffffffff
-// #define SIZE_MASK 0xfffffff
 
 typedef struct {
     long key;
-    long value;
+    double value;
 } KeyValue;
 
 int first_slot(long key, uint mask) {
@@ -19,19 +17,6 @@ int next_slot(int pos, uint mask) {
     return (pos + 2) & mask;
 }
 
-static float atomic_cmpxchg_f32(volatile __global float *p, float cmp, float val) {
-	union {
-		unsigned int u32;
-		float        f32;
-	} cmp_union, val_union, old_union;
-
-	cmp_union.f32 = cmp;
-	val_union.f32 = val;
-	old_union.u32 = atomic_cmpxchg((volatile __global unsigned int *) p, cmp_union.u32, val_union.u32);
-	return old_union.f32;
-}
-
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask, __global int *positions) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
@@ -51,7 +36,7 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
           long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
 
           if (prev == kEmpty || prev == key) {
-            hashtable[pos / 2 + 2].value = (long)value;
+            hashtable[pos / 2 + 2].value = (double)value;
             return;
           }
 
