@@ -300,20 +300,6 @@ public class Memory extends Operator {
                         new int[]{updatedLineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrdersResult);
 
-
-//        TaskGraph joinLineitemOrdersTG = new TaskGraph("s3")
-//                .transferToDevice(
-//                        DataTransferMode.EVERY_EXECUTION,
-//                        updatedLineitemByteArray, ordersByteArray
-//                )
-//                .prebuiltTask("t0",
-//                        "joinLineitemOrders",
-//                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
-//                        new Object[]{updatedLineitemByteArray, ordersByteArray, joinLineitemOrdersResult},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{updatedLineitem.size(), this.orders.size()})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrdersResult);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         insertOrderTG.snapshot(),
@@ -332,6 +318,34 @@ public class Memory extends Operator {
 
         FloatArray joinLineitemPartsuppResult = new FloatArray(updatedLineitem.size());
 
+        IntArray partsuppSize = IntArray.fromElements(partsupp.size());
+        int partsuppHashMapSize = this.smallestGreaterPower2Number(partsuppSize.get(0));
+        IntArray partsuppHashMask = IntArray.fromElements(2 * partsuppHashMapSize - 2);
+        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * 4 * 2);
+        partsuppHashMap.init((byte) 0xff);
+
+//        TaskGraph insertPartsuppTG = new TaskGraph("s0")
+//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, partsuppByteArray, partsuppSize, partsuppHashMap, partsuppHashMask)
+//                .prebuiltTask("t0",
+//                        "hashtable_insert_partsupp",
+//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
+//                        new Object[]{partsuppHashMap, partsuppByteArray, partsuppSize, partsuppHashMask},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{partsuppSize.get(0)})
+//                .transferToHost(DataTransferMode.FIRST_EXECUTION, partsuppHashMap);
+//
+//        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s1")
+//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, orderHashMap, orderHashMask)
+//                .prebuiltTask("t1",
+//                        "hashtable_join_lineitemOrder",
+//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemOrder.cl",
+//                        new Object[]{orderHashMap, updatedLineitemByteArray, updatedLineitemSize, joinLineitemOrdersResult, orderHashMask},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{updatedLineitemSize.get(0)})
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrdersResult);
+
         TaskGraph joinLineitemPartsuppTG = new TaskGraph("s3")
                 .transferToDevice(
                         DataTransferMode.EVERY_EXECUTION,
@@ -339,7 +353,7 @@ public class Memory extends Operator {
                 )
                 .prebuiltTask("t0",
                         "joinLineitemPartsupp",
-                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
                         new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
