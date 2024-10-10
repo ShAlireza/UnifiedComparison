@@ -6,7 +6,7 @@
 
 typedef struct {
     long key;
-    float value;
+    long value;
 } KeyValue;
 
 int first_slot(long key, uint mask) {
@@ -51,7 +51,7 @@ __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __consta
           long prev = atom_cmpxchg(&hashtable[pos / 2 + 2].key, kEmpty, key);
 
           if (prev == kEmpty || prev == key) {
-            hashtable[pos / 2 + 2].value = value;
+            hashtable[pos / 2 + 2].value = (long)value;
             return;
           }
 
@@ -80,7 +80,7 @@ __kernel void hashtable_join_lineitemPartsupp(__global long *_kernel_context, __
 
         while (1) {
             if (hashtable[pos / 2 + 2].key == key) {
-                float supplycost = hashtable[pos / 2 + 2].value;
+                float supplycost = (float)hashtable[pos / 2 + 2].value;
                 result[threadid + 6] = (extendedprice * (1 - discount) - supplycost * quantity);
                 return;
             }

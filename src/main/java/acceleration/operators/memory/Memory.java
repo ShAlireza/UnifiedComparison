@@ -321,7 +321,7 @@ public class Memory extends Operator {
         IntArray partsuppSize = IntArray.fromElements(partsupp.size());
         int partsuppHashMapSize = this.smallestGreaterPower2Number(partsuppSize.get(0));
         IntArray partsuppHashMask = IntArray.fromElements(2 * partsuppHashMapSize - 2);
-        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * (8 + 4));
+        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * 8 * 2);
         partsuppHashMap.init((byte) 0xff);
 
         IntArray positions = new IntArray(partsupp.size());
