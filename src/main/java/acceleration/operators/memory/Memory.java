@@ -321,44 +321,44 @@ public class Memory extends Operator {
         IntArray partsuppSize = IntArray.fromElements(partsupp.size());
         int partsuppHashMapSize = this.smallestGreaterPower2Number(partsuppSize.get(0));
         IntArray partsuppHashMask = IntArray.fromElements(2 * partsuppHashMapSize - 2);
-        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * 4 * 2);
+        ByteArray partsuppHashMap = new ByteArray(partsuppHashMapSize * (8 + 4));
         partsuppHashMap.init((byte) 0xff);
 
-//        TaskGraph insertPartsuppTG = new TaskGraph("s0")
-//                .transferToDevice(DataTransferMode.FIRST_EXECUTION, partsuppByteArray, partsuppSize, partsuppHashMap, partsuppHashMask)
-//                .prebuiltTask("t0",
-//                        "hashtable_insert_partsupp",
-//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
-//                        new Object[]{partsuppHashMap, partsuppByteArray, partsuppSize, partsuppHashMask},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{partsuppSize.get(0)})
-//                .transferToHost(DataTransferMode.FIRST_EXECUTION, partsuppHashMap);
-//
-//        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s1")
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, orderHashMap, orderHashMask)
-//                .prebuiltTask("t1",
-//                        "hashtable_join_lineitemOrder",
-//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemOrder.cl",
-//                        new Object[]{orderHashMap, updatedLineitemByteArray, updatedLineitemSize, joinLineitemOrdersResult, orderHashMask},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{updatedLineitemSize.get(0)})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrdersResult);
-
-        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s3")
-                .transferToDevice(
-                        DataTransferMode.EVERY_EXECUTION,
-                        updatedLineitemByteArray, partsuppByteArray
-                )
+        TaskGraph insertPartsuppTG = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, partsuppByteArray, partsuppSize, partsuppHashMap, partsuppHashMask)
                 .prebuiltTask("t0",
-                        "joinLineitemPartsupp",
+                        "hashtable_insert_partsupp",
                         Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
-                        new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{partsuppHashMap, partsuppByteArray, partsuppSize, partsuppHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{updatedLineitem.size(), this.partsupp.size()})
+                        new int[]{partsuppSize.get(0)})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, partsuppHashMap);
+
+        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, partsuppHashMap, partsuppHashMask)
+                .prebuiltTask("t1",
+                        "hashtable_join_lineitemPartsupp",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
+                        new Object[]{partsuppHashMap, updatedLineitemByteArray, updatedLineitemSize, joinLineitemPartsuppResult, partsuppHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
+
+//        TaskGraph joinLineitemPartsuppTG = new TaskGraph("s3")
+//                .transferToDevice(
+//                        DataTransferMode.EVERY_EXECUTION,
+//                        updatedLineitemByteArray, partsuppByteArray
+//                )
+//                .prebuiltTask("t0",
+//                        "joinLineitemPartsupp",
+//                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPartsupp.cl",
+//                        new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{updatedLineitem.size(), this.partsupp.size()})
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartsuppResult);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         joinLineitemPartsuppTG.snapshot()
