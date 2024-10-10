@@ -19,51 +19,51 @@ int next_slot(int pos, uint mask) {
     return (pos + 2) & mask;
 }
 
-__kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int partsuppRowSize = 4 * 3;
-        int partsuppStartingPoint = threadid * partsuppRowSize + 24;
-
-        int pos = first_slot((long)key, mask[0 + 6]);
-
-        while (1) {
-          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
-
-
-          if (prev == kEmpty || prev == key) {
-            hashtable[pos / 2 + 3].value = value;
-            return;
-          }
-
-          pos = next_slot(pos, mask[0 + 6]);
-        }
-
-    }
-}
-
-// HashJoin
-__kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
-    int threadid = get_global_id(0);
-    if (threadid < numkvs[0 + 6]) {
-        int lineitemRowSize = 4 * 6;
-        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
-        int key = *((__global int *)(lineitem + lineitemStartingPoint + 0));
-
-        int pos = first_slot((long) key, mask[0 + 6]);
-
-        while (1) {
-            if (hashtable[pos / 2 + 3].key == key) {
-                result[threadid + 6] = hashtable[pos / 2 + 3].value;
-                return;
-            }
-            if (hashtable[pos / 2 + 3].key == kEmpty) {
-                return;
-            }
-            pos = next_slot(pos, mask[0 + 6]);
-        }
-    }
-}
+// __kernel void hashtable_insert_partsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* partsupp, __global int *numkvs, __global int *mask) {
+//     int threadid = get_global_id(0);
+//     if (threadid < numkvs[0 + 6]) {
+//         int partsuppRowSize = 4 * 3;
+//         int partsuppStartingPoint = threadid * partsuppRowSize + 24;
+//
+//         int pos = first_slot((long)key, mask[0 + 6]);
+//
+//         while (1) {
+//           int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+//
+//
+//           if (prev == kEmpty || prev == key) {
+//             hashtable[pos / 2 + 3].value = value;
+//             return;
+//           }
+//
+//           pos = next_slot(pos, mask[0 + 6]);
+//         }
+//
+//     }
+// }
+//
+// // HashJoin
+// __kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+//     int threadid = get_global_id(0);
+//     if (threadid < numkvs[0 + 6]) {
+//         int lineitemRowSize = 4 * 6;
+//         int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+//         int key = *((__global int *)(lineitem + lineitemStartingPoint + 0));
+//
+//         int pos = first_slot((long) key, mask[0 + 6]);
+//
+//         while (1) {
+//             if (hashtable[pos / 2 + 3].key == key) {
+//                 result[threadid + 6] = hashtable[pos / 2 + 3].value;
+//                 return;
+//             }
+//             if (hashtable[pos / 2 + 3].key == kEmpty) {
+//                 return;
+//             }
+//             pos = next_slot(pos, mask[0 + 6]);
+//         }
+//     }
+// }
 
 
 __kernel void joinLineitemPartsupp(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *partsupp, __global float *result)
