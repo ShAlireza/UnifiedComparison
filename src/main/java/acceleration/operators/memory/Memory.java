@@ -128,7 +128,7 @@ public class Memory extends Operator {
                 )
                 .prebuiltTask("t0",
                         "filterPart",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/filterPart.cl",
                         new Object[]{partByteArray, filterPartResults},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -180,7 +180,7 @@ public class Memory extends Operator {
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, updatedPartByteArray, updatedPartSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t0",
                         "hashtable_insert_part",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPart.cl",
                         new Object[]{updatedPartHashMap, updatedPartByteArray, updatedPartSize, updatedPartHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -191,7 +191,7 @@ public class Memory extends Operator {
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, lineitemByteArray, lineitemSize, updatedPartHashMap, updatedPartHashMask)
                 .prebuiltTask("t1",
                         "hashtable_join_lineitemPart",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemPart.cl",
                         new Object[]{updatedPartHashMap, lineitemByteArray, lineitemSize, joinLineitemPartResults, updatedPartHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -232,11 +232,13 @@ public class Memory extends Operator {
 
         IntArray updatedLineitemSize = IntArray.fromElements(updatedLineitem.size());
 
+
+        device.clean();
         TaskGraph insertSupplierTG = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, supplierByteArray, supplierSize, supplierHashMap, supplierHashMask)
                 .prebuiltTask("t0",
                         "hashtable_insert_supplier",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemSupplier.cl",
                         new Object[]{supplierHashMap, supplierByteArray, supplierSize, supplierHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -247,7 +249,7 @@ public class Memory extends Operator {
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, supplierHashMap, supplierHashMask)
                 .prebuiltTask("t1",
                         "hashtable_join_lineitemSupplier",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/joinLineitemSupplier.cl",
                         new Object[]{supplierHashMap, updatedLineitemByteArray, updatedLineitemSize, joinLineitemSupplier, supplierHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -265,7 +267,7 @@ public class Memory extends Operator {
 //                )
 //                .prebuiltTask("t0",
 //                        "joinLineitemSupplier",
-//                        Config.getInstance().getKernelsDir() + "/memory.cl",
+//                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
 //                        new Object[]{updatedLineitemByteArray, supplierByteArray, joinLineitemSupplier},
 //                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
 //                        device,
@@ -296,7 +298,7 @@ public class Memory extends Operator {
                 )
                 .prebuiltTask("t0",
                         "joinLineitemOrders",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
                         new Object[]{updatedLineitemByteArray, ordersByteArray, joinLineitemOrdersResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -326,7 +328,7 @@ public class Memory extends Operator {
                 )
                 .prebuiltTask("t0",
                         "joinLineitemPartsupp",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
                         new Object[]{updatedLineitemByteArray, partsuppByteArray, joinLineitemPartsuppResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
@@ -356,7 +358,7 @@ public class Memory extends Operator {
                 )
                 .prebuiltTask("t0",
                         "aggregation",
-                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        Config.getInstance().getKernelsDir() + "/memory/memory.cl",
                         new Object[]{joinLineitemPartsuppResult, aggregationResult},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE},
                         device,
