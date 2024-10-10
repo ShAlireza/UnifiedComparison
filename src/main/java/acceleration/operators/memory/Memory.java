@@ -198,19 +198,6 @@ public class Memory extends Operator {
                         new int[]{lineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
 
-//        TaskGraph joinLineitemPartTG = new TaskGraph("s1")
-//                .transferToDevice(
-//                        DataTransferMode.EVERY_EXECUTION,
-//                        updatedPartByteArray, lineitemByteArray
-//                )
-//                .prebuiltTask("t0",
-//                        "joinLineitemPart",
-//                        Config.getInstance().getKernelsDir() + "/memory.cl",
-//                        new Object[]{lineitemByteArray, updatedPartByteArray, joinLineitemPartResults},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{this.lineitem.size(), updatedPart.size()})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemPartResults);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
                         insertPartTG.snapshot(),
@@ -237,21 +224,53 @@ public class Memory extends Operator {
         IntArray joinLineitemSupplier = new IntArray(updatedLineitem.size());
         this.tornadoDataGenerationTime += System.nanoTime() - start;
 
-        TaskGraph joinLineitemSupplierTG = new TaskGraph("s2")
-                .transferToDevice(
-                        DataTransferMode.EVERY_EXECUTION,
-                        updatedLineitemByteArray, supplierByteArray
-                )
+        IntArray supplierSize = IntArray.fromElements(supplier.size());
+        int supplierHashMapSize = this.smallestGreaterPower2Number(supplierSize.get(0));
+        IntArray supplierHashMask = IntArray.fromElements(2 * supplierHashMapSize - 2);
+        ByteArray supplierHashMap = new ByteArray(supplierHashMapSize * 4 * 2);
+        supplierHashMap.init((byte) 0xff);
+
+        IntArray updatedLineitemSize = IntArray.fromElements(updatedLineitem.size());
+
+        TaskGraph insertSupplierTG = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, supplierByteArray, supplierSize, supplierHashMap, supplierHashMask)
                 .prebuiltTask("t0",
-                        "joinLineitemSupplier",
+                        "hashtable_insert_supplier",
                         Config.getInstance().getKernelsDir() + "/memory.cl",
-                        new Object[]{updatedLineitemByteArray, supplierByteArray, joinLineitemSupplier},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{supplierHashMap, supplierByteArray, supplierSize, supplierHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{updatedLineitem.size(), this.supplier.size()})
+                        new int[]{supplierSize.get(0)})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, supplierHashMap);
+
+        TaskGraph joinLineitemSupplierTG = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, updatedLineitemByteArray, updatedLineitemSize, supplierHashMap, supplierHashMask)
+                .prebuiltTask("t1",
+                        "hashtable_join_lineitemSupplier",
+                        Config.getInstance().getKernelsDir() + "/memory.cl",
+                        new Object[]{supplierHashMap, updatedLineitemByteArray, updatedLineitemSize, joinLineitemSupplier, supplierHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{updatedLineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemSupplier);
+
+
+//        TaskGraph joinLineitemSupplierTG = new TaskGraph("s2")
+//                .transferToDevice(
+//                        DataTransferMode.EVERY_EXECUTION,
+//                        updatedLineitemByteArray, supplierByteArray
+//                )
+//                .prebuiltTask("t0",
+//                        "joinLineitemSupplier",
+//                        Config.getInstance().getKernelsDir() + "/memory.cl",
+//                        new Object[]{updatedLineitemByteArray, supplierByteArray, joinLineitemSupplier},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{updatedLineitem.size(), this.supplier.size()})
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemSupplier);
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
+                        insertSupplierTG.snapshot(),
                         joinLineitemSupplierTG.snapshot()
                 ).withDevice(device)
         ) {

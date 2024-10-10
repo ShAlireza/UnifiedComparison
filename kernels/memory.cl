@@ -185,6 +185,53 @@ __kernel void joinLineitemOrders(__global long *_kernel_context, __constant ucha
     return;
 }
 
+__kernel void hashtable_insert_supplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+
+        int key = kvs[threadid + 3].key;
+        int value = kvs[threadid + 3].value;
+
+        int pos = first_slot((long)key, mask);
+
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = value;
+            return;
+          }
+
+          pos = next_slot(pos, mask);
+        }
+
+    }
+}
+
+// HashJoin
+__kernel void hashtable_join_lineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* lineitem, __global int *numkvs, __global int *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int lineitemRowSize = 4 * 6;
+        int lineitemStartingPoint = threadid * lineitemRowSize + 24;
+        int key = *((__global int *)(lineitem + lineitemStartingPoint + 2 * 4));
+
+        int pos = first_slot((long) key, mask);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 6] = hashtable[pos / 2 + 3].value;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask);
+        }
+    }
+}
+
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void joinLineitemSupplier(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *supplier, __global int *result)
