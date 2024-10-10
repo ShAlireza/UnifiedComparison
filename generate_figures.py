@@ -91,7 +91,7 @@ def generate_performance_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
@@ -136,7 +136,7 @@ def generate_price_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
@@ -180,7 +180,7 @@ def generate_power_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device)
+        Patch(facecolor=colors[(i*2) % len(colors)+1], hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", loc='upper left', bbox_to_anchor=(1, 1))
@@ -222,14 +222,16 @@ def find_avg_power_usage(dir_path):
 
 def find_avg_power_usage_cpu(dir_path):
     total_sum = 0
+    count = 0
     for i in range(3, 6):
         with open(dir_path + f"/run{i}.cpu.metrics", 'r') as file:
             for line in file:
-                match = re.search(r'Consumed Joules:\s*(\d+[.]\d+)', line)
+                match = re.search(r'; Watts:\s*(\d+[.]\d+)', line)
                 if match:
                     total_sum += float(match.group(1))
-
-    return total_sum / 3
+                    count += 1
+    print(dir_path, total_sum / count)
+    return total_sum / count
 
 
 devices = [
@@ -278,6 +280,7 @@ for operator in operators:
                         dir_path=benchmarks_path + "/" +
                         device.name + "/" + sf + "/" + operator
                     )
+                    avg_power = avg_time / 10**9 * avg_power
                 elif device.group == "gpu":
                     avg_power = find_avg_power_usage(
                         dir_path=benchmarks_path + "/" +
