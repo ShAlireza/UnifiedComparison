@@ -1,8 +1,4 @@
-// #define lineitemPartN 1024 * 1024 * 2
-// #define mask 2 * n  - 2
-// #define size n * 2
 #define kEmpty 0xffffffff
-// #define SIZE_MASK 0xfffffff
 
 typedef struct {
     int key;

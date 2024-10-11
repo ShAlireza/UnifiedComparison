@@ -285,12 +285,6 @@ public class Main {
     public static Process runIntelPCM() {
         Process p = null;
         try {
-//            StringBuilder command = new StringBuilder("pcm-power 0.1 > cpu.metrics");
-//            System.out.println("PCM Command: " + command.toString());
-//            p = Runtime.getRuntime().exec(new String[]{
-//                    "bash",
-//                    "-c",
-//                    command.toString()});
             ProcessBuilder processBuilder = new ProcessBuilder("pcm-power", "0.1");
             File outputFile = new File("cpu.metrics");
             processBuilder.redirectOutput(outputFile);

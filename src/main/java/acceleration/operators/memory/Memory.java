@@ -286,7 +286,7 @@ public class Memory extends Operator {
                         new Object[]{orderHashMap, ordersByteArray, orderSize, orderHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{supplierSize.get(0)})
+                        new int[]{orderSize.get(0)})
                 .transferToHost(DataTransferMode.FIRST_EXECUTION, orderHashMap);
 
         TaskGraph joinLineitemOrderTG = new TaskGraph("s1")
