@@ -277,8 +277,8 @@ public class SPJA extends Operator {
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        insertOrderTG.snapshot(),
-                        joinLineitemOrderTG.snapshot()
+                        insertOrderTG.snapshot()
+//                        joinLineitemOrderTG.snapshot()
                 ).withDevice(device)
         ) {
 
