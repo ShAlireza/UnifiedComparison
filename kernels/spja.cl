@@ -122,7 +122,6 @@ __kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __con
                 return;
             }
             if (hashtable[pos / 2 + 3].key == kEmpty) {
-                result[threadid + 24] = 0;
                 return;
             }
             pos = next_slot(pos, mask[0 + 6]);
