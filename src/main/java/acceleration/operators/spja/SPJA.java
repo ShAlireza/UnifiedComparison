@@ -254,7 +254,7 @@ public class SPJA extends Operator {
                 .transferToDevice(DataTransferMode.EVERY_EXECUTION, lineitemByteArray, lineitemSize, updatedOrderHashMap, updatedOrderHashMask)
                 .prebuiltTask("t1",
                         "hashtable_join_lineitemOrder",
-                        Config.getInstance().getKernelsDir() + "/joinLineitemOrder.cl",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
                         new Object[]{updatedOrderHashMap, lineitemByteArray, lineitemSize, joinLineitemOrderResult, updatedOrderHashMask},
                         new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
