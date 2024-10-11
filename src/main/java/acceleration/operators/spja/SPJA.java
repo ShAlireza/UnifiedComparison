@@ -237,7 +237,7 @@ public class SPJA extends Operator {
         ByteArray updatedOrderHashMap = new ByteArray(updatedOrderHashMapSize * 4 * 2);
         updatedOrderHashMap.init((byte) 0xff);
 
-        IntArray lineitemSize = IntArray.fromElements(lineitem.size());
+        IntArray lineitemSize = IntArray.fromElements(this.filteredLineitem.size());
 
         TaskGraph insertOrderTG = new TaskGraph("s0")
                 .transferToDevice(DataTransferMode.FIRST_EXECUTION, updatedOrdersByteArray, updatedOrderSize, updatedOrderHashMap, updatedOrderHashMask)
