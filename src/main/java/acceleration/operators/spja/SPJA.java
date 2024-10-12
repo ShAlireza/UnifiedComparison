@@ -184,24 +184,55 @@ public class SPJA extends Operator {
 
         this.tornadoDataGenerationTime += (System.nanoTime() - start);
 
+        IntArray customerSize = IntArray.fromElements(this.filteredCustomer.size());
+        int customerHashMapSize = this.smallestGreaterPower2Number(customerSize.get(0));
+        IntArray customerHashMask = IntArray.fromElements(2 * customerHashMapSize - 2);
+        ByteArray customerHashMap = new ByteArray(customerHashMapSize * 4 * 2);
+        customerHashMap.init((byte) 0xff);
 
-        TaskGraph joinCustomerOrdersTG = new TaskGraph("s3")
-                .transferToDevice(
-                        DataTransferMode.EVERY_EXECUTION,
-                        customerByteArray, ordersByteArray
-                )
+        IntArray orderSize = IntArray.fromElements(this.filteredOrders.size());
+
+        TaskGraph insertCustomerTG = new TaskGraph("s0")
+                .transferToDevice(DataTransferMode.FIRST_EXECUTION, customerByteArray, customerSize, customerHashMap, customerHashMask)
                 .prebuiltTask("t0",
-                        "joinCustomerOrders",
+                        "hashtable_insert_customer",
                         Config.getInstance().getKernelsDir() + "/spja.cl",
-                        new Object[]{customerByteArray, ordersByteArray, joinCustomerOrderResult},
-                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        new Object[]{customerHashMap, customerByteArray, customerSize, customerHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
                         device,
-                        new int[]{this.filteredCustomer.size(), this.filteredOrders.size()})
+                        new int[]{customerSize.get(0)})
+                .transferToHost(DataTransferMode.FIRST_EXECUTION, customerHashMap);
+
+        TaskGraph joinOrderCustomerTG = new TaskGraph("s1")
+                .transferToDevice(DataTransferMode.EVERY_EXECUTION, ordersByteArray, orderSize, customerHashMap, customerHashMask)
+                .prebuiltTask("t1",
+                        "hashtable_join_orderCustomer",
+                        Config.getInstance().getKernelsDir() + "/spja.cl",
+                        new Object[]{customerHashMap, ordersByteArray, orderSize, joinCustomerOrderResult, customerHashMask},
+                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+                        device,
+                        new int[]{orderSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinCustomerOrderResult);
+
+
+//        TaskGraph joinCustomerOrdersTG = new TaskGraph("s3")
+//                .transferToDevice(
+//                        DataTransferMode.EVERY_EXECUTION,
+//                        customerByteArray, ordersByteArray
+//                )
+//                .prebuiltTask("t0",
+//                        "joinCustomerOrders",
+//                        Config.getInstance().getKernelsDir() + "/spja.cl",
+//                        new Object[]{customerByteArray, ordersByteArray, joinCustomerOrderResult},
+//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
+//                        device,
+//                        new int[]{this.filteredCustomer.size(), this.filteredOrders.size()})
+//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinCustomerOrderResult);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(
-                        joinCustomerOrdersTG.snapshot()
+                        insertCustomerTG.snapshot(),
+                        joinOrderCustomerTG.snapshot()
                 ).withDevice(device)
         ) {
 
@@ -260,20 +291,6 @@ public class SPJA extends Operator {
                         device,
                         new int[]{lineitemSize.get(0)})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrderResult);
-
-//        TaskGraph joinLineitemOrdersTG = new TaskGraph("s4")
-//                .transferToDevice(
-//                        DataTransferMode.EVERY_EXECUTION,
-//                        lineitemByteArray, updatedOrdersByteArray
-//                )
-//                .prebuiltTask("t0",
-//                        "joinLineitemOrders",
-//                        Config.getInstance().getKernelsDir() + "/spja.cl",
-//                        new Object[]{lineitemByteArray, updatedOrdersByteArray, joinLineitemOrderResult},
-//                        new Access[]{Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE},
-//                        device,
-//                        new int[]{this.filteredLineitem.size(), updatedOrders.size()})
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, joinLineitemOrderResult);
 
         try (
                 TornadoExecutionPlan tempExecutionPlan = new TornadoExecutionPlan(

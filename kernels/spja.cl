@@ -129,27 +129,51 @@ __kernel void hashtable_join_lineitemOrder(__global long *_kernel_context, __con
     }
 }
 
-#pragma OPENCL EXTENSION cl_khr_fp64 : enable
-#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
-__kernel void joinLineitemOrders(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *lineitem, __global uchar *orders, __global uchar *result)
-{
-    int lineitemIndex = get_global_id(0);
-    int ordersIndex = get_global_id(1);
+__kernel void hashtable_insert_customer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue *orders, __global int *numkvs, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
 
-    int lineitemRowSize = 4 * 4;
-    int ordersRowSize = 4 * 3;
+        int key = orders[threadid + 3].key;
 
-    int lineitemStartingPoint = lineitemIndex * lineitemRowSize + 24;
-    int ordersStartingPoint = ordersIndex * ordersRowSize + 24;
-  
-    int lineitemValue = *((__global int *)(lineitem + lineitemStartingPoint + 0));
-    int orderValue = *((__global int *)(orders + ordersStartingPoint + 0));
+        int pos = first_slot((long)key, mask[0 + 6]);
 
-    if (lineitemValue == orderValue) {
-        result[lineitemIndex + 24] = 1;
+        while (1) {
+          int prev = atomic_cmpxchg(&hashtable[pos / 2 + 3].key, kEmpty, key);
+
+          if (prev == kEmpty || prev == key) {
+            hashtable[pos / 2 + 3].value = 1;
+            return;
+          }
+
+          pos = next_slot(pos, mask[0 + 6]);
+        }
+
     }
+}
 
-    return;
+// HashJoin
+__kernel void hashtable_join_orderCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* order, __global int *numkvs, __global uchar *result, __global int *mask) {
+    int threadid = get_global_id(0);
+    if (threadid < numkvs[0 + 6]) {
+        int ordersRowSize = 4 * 3;
+
+        int ordersStartingPoint = threadid * ordersRowSize + 24;
+        int key = *((__global int *)(orders + ordersStartingPoint + 4));
+
+
+        int pos = first_slot((long) key, mask[0 + 6]);
+
+        while (1) {
+            if (hashtable[pos / 2 + 3].key == key) {
+                result[threadid + 24] = 1;
+                return;
+            }
+            if (hashtable[pos / 2 + 3].key == kEmpty) {
+                return;
+            }
+            pos = next_slot(pos, mask[0 + 6]);
+        }
+    }
 }
 
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
