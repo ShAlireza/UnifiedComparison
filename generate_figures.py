@@ -13,8 +13,8 @@ import matplotlib as mpl
 mpl.rcParams.update({
     'font.size': 26,                    # Increase the font size for better readability
     'font.family': 'serif',             # Use a serif font like Times New Roman
-    'font.serif': ['Charter'],  # Specify the serif font
-    'figure.figsize': (14, 7),         # Set figure size to be consistent
+    'font.serif': ['Charter'],          # Specify the serif font
+    'figure.figsize': (14, 7),          # Set figure size to be consistent
     'figure.dpi': 400,                  # Ensure high resolution for publication
     'lines.linewidth': 5,               # Make lines slightly thicker for visibility
     'lines.markersize': 24,             # Larger markers to be easily distinguishable
@@ -43,7 +43,6 @@ mpl.rcParams.update({
 
 colors = sns.color_palette("Paired")
 new_colors = []
-three_color_tuples = []
 for i in range(0, len(colors), 2):
     color1 = colors[i]
     color2 = colors[i + 1]
@@ -52,6 +51,8 @@ for i in range(0, len(colors), 2):
     new_colors.append(medium_color)
     new_colors.append(color1)
 colors = new_colors
+
+
 class Device:
     def __init__(self, name, group, price):
         self.name = name
@@ -96,7 +97,7 @@ def generate_performance_figure(
 
     plt.xticks(bar_positions + bar_width, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Time")
+    plt.ylabel("Time (s)")
     plt.yscale("log")
 
     # Legend
@@ -116,7 +117,7 @@ def generate_price_figure(
 ):
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
-    data["time_per_price"] = data["kernel_time"] / data["price"]
+    data["cost"] = data["kernel_time"] * data["price"] / 3600
 
     unique_devices = data["device"].unique()
     unique_sf = data["sf"].unique()
@@ -130,7 +131,7 @@ def generate_price_figure(
         subset = data[data["device"] == device]
         plt.bar(
             bar_positions + i * bar_width,
-            subset["time_per_price"],
+            subset["cost"],
             bar_width,
             label=device,
             hatch=hatches[i % len(hatches)],
@@ -141,7 +142,7 @@ def generate_price_figure(
 
     plt.xticks(bar_positions + bar_width, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Time per Price")
+    plt.ylabel("Cost ($)")
     plt.yscale("log")
 
     # Legend
@@ -185,7 +186,7 @@ def generate_power_figure(
 
     plt.xticks(bar_positions + bar_width, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Power usage (J)")
+    plt.ylabel("Power usage (J)")
     plt.yscale("log")
 
     # Legend
@@ -201,7 +202,7 @@ def generate_power_figure(
 
 
 def generate_group_performance_figure(
-        operator_group_name, operator_group, data: pd.DataFrame
+    operator_group, data: pd.DataFrame
 ):
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
@@ -236,7 +237,7 @@ def generate_group_performance_figure(
 
     plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Time")
+    plt.ylabel("Time (s)")
     plt.yscale("log")
 
     # Custom legend
@@ -249,15 +250,15 @@ def generate_group_performance_figure(
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
-    plt.savefig(figures_output_path + f"_combine/{operator_group_name}/performance.pdf")
+    plt.savefig(figure_dir + "/performance.pdf")
     plt.close()
 
 def generate_group_price_figure(
-        operator_group_name, operator_group, data: pd.DataFrame
+        operator_group, data: pd.DataFrame
 ):
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
-    data["time_per_price"] = data["kernel_time"] / data["price"]
+    data["cost"] = data["kernel_time"] * data["price"] / 3600
 
     unique_devices = data["device"].unique()
     unique_sf = data["sf"].unique()
@@ -278,7 +279,7 @@ def generate_group_price_figure(
             for k, sf in enumerate(unique_sf):
                 plt.bar(
                     bar_positions[k] + (j * bar_width) + (i * len(operator_group) * bar_width),
-                    subset[subset["sf"] == sf]["time_per_price"].values,
+                    subset[subset["sf"] == sf]["cost"].values,
                     bar_width,
                     label=device,
                     hatch=hatches[i % len(hatches)],
@@ -289,7 +290,7 @@ def generate_group_price_figure(
 
     plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Time per Price")
+    plt.ylabel("Running Cost ($)")
     plt.yscale("log")
 
     # Custom legend
@@ -302,11 +303,11 @@ def generate_group_price_figure(
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
-    plt.savefig(figures_output_path + f"_combine/{operator_group_name}/price.pdf")
+    plt.savefig(figure_dir + "/price.pdf")
     plt.close()
 
 def generate_group_power_figure(
-        operator_group_name, operator_group, data: pd.DataFrame
+        operator_group, data: pd.DataFrame
 ):
     data["device"] = data["device"].apply(str.upper)
     data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
@@ -341,7 +342,7 @@ def generate_group_power_figure(
 
     plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
-    plt.ylabel("Log Power usage (J)")
+    plt.ylabel("Power usage (J)")
     plt.yscale("log")
 
     # Custom legend
@@ -354,7 +355,7 @@ def generate_group_power_figure(
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
-    plt.savefig(figures_output_path + f"_combine/{operator_group_name}/power.pdf")
+    plt.savefig(figure_dir +  "/power.pdf")
     plt.close()
 
 def find_avg_kernel_time(dir_path):
@@ -384,7 +385,7 @@ def find_avg_power_usage(dir_path):
                 match = re.search(r'TASK_KERNEL_TIME"\s*:\s*"(\d+)"', line)
                 if match:
                     total_sum += power_usage * int(match.group(1))
-    return total_sum / (3 * 10**9 * 10 ** 3)
+    return total_sum / (3 * 10**9 * 10**3)
 
 
 def find_avg_power_usage_cpu(dir_path):
@@ -403,9 +404,9 @@ def find_avg_power_usage_cpu(dir_path):
 
 devices = [
     # Device("amd_epyc_9254", "cpu", 2000),
-    Device("intel_xeon_silver_4314_power", "cpu", 1150),
-    Device("fpga", "fpga", 12000),
-    Device("a100_v2", "gpu", 19500)
+    Device("intel_xeon_silver_4314_power", "cpu", 1.61),
+    Device("fpga", "fpga", 1.65),
+    Device("a100_v2", "gpu", 4.096575)
 ]
 
 scale_factors = ["1", "5", "10"]
@@ -504,18 +505,22 @@ for operator_group_name, operator_group in operator_groups.items():
         combined_results.append(operator_data)
     
     combined_data = pd.concat(combined_results)
+    combined_data.to_csv(figure_dir + "/results.csv")
     generate_group_performance_figure(
-        operator_group_name=operator_group_name,
         operator_group=operator_group,
-        data=combined_data
+        data=pd.read_csv(
+            figure_dir + "/results.csv",
+        )
     )
     generate_group_price_figure(
-        operator_group_name=operator_group_name,
         operator_group=operator_group,
-        data=combined_data
+        data=pd.read_csv(
+            figure_dir + "/results.csv",
+        )    
     )
     generate_group_power_figure(
-        operator_group_name=operator_group_name,
         operator_group=operator_group,
-        data=combined_data
+        data=pd.read_csv(
+            figure_dir + "/results.csv",
+        )    
     )
