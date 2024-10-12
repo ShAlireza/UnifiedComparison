@@ -152,14 +152,13 @@ __kernel void hashtable_insert_customer(__global long *_kernel_context, __consta
 }
 
 // HashJoin
-__kernel void hashtable_join_orderCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* order, __global int *numkvs, __global uchar *result, __global int *mask) {
+__kernel void hashtable_join_orderCustomer(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global uchar* orders, __global int *numkvs, __global uchar *result, __global int *mask) {
     int threadid = get_global_id(0);
     if (threadid < numkvs[0 + 6]) {
         int ordersRowSize = 4 * 3;
 
         int ordersStartingPoint = threadid * ordersRowSize + 24;
         int key = *((__global int *)(orders + ordersStartingPoint + 4));
-
 
         int pos = first_slot((long) key, mask[0 + 6]);
 
