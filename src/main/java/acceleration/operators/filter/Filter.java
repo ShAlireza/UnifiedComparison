@@ -10,6 +10,7 @@ import uk.ac.manchester.tornado.api.annotations.Parallel;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.ByteArray;
+import uk.ac.manchester.tornado.api.types.arrays.FloatArray;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
 
 import java.util.*;
@@ -68,9 +69,9 @@ public class Filter extends Operator {
         return count;
     }
 
-    public static void tornadoFilter(IntArray values, ByteArray bitmap) {
+    public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
-            if (values.get(i) < 1500) {
+            if (values.get(i) < 42349.78) {
                 bitmap.set(i, (byte) 1);
             } else {
                 bitmap.set(i, (byte) 0);
@@ -80,7 +81,7 @@ public class Filter extends Operator {
 
     public void tornadoSetup() {
         long start = System.nanoTime();
-        IntArray values = new IntArray(listInput.size());
+        FloatArray values = new FloatArray(listInput.size());
         ByteArray bitmap = new ByteArray(listInput.size());
 
         for (int i = 0; i < listInput.size(); i++) {
