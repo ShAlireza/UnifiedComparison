@@ -85,7 +85,7 @@ public class Filter extends Operator {
         ByteArray bitmap = new ByteArray(listInput.size());
 
         for (int i = 0; i < listInput.size(); i++) {
-            values.set(i, listInput.get(i).getInt(this.key));
+            values.set(i, listInput.get(i).getFloat(this.key));
         }
         long end = System.nanoTime();
 
