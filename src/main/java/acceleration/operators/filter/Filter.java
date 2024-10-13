@@ -71,7 +71,7 @@ public class Filter extends Operator {
 
     public static void tornadoFilter(FloatArray values, ByteArray bitmap) {
         for (@Parallel int i = 0; i < values.getSize(); i++) {
-            if (values.get(i) < 42349.78) {
+            if (values.get(i) >= 42349.77) {
                 bitmap.set(i, (byte) 1);
             } else {
                 bitmap.set(i, (byte) 0);
