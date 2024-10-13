@@ -29,7 +29,7 @@ public class FilterRunner {
         System.out.println("Total TornadoVM Data Generation time: " + filter.getTornadoDataGenerationTime());
         System.out.println("Total TornadoVM execution time: " + filter.getExecutionTime());
 
-//        filter.validate();
+        filter.validate();
     }
 
 //    public Filter<T>[] run() {
