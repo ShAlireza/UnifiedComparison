@@ -11,6 +11,7 @@ import uk.ac.manchester.tornado.api.common.Access;
 import uk.ac.manchester.tornado.api.common.TornadoDevice;
 import uk.ac.manchester.tornado.api.enums.DataTransferMode;
 import uk.ac.manchester.tornado.api.types.arrays.IntArray;
+import uk.ac.manchester.tornado.api.types.arrays.LongArray;
 
 import java.util.Iterator;
 import java.util.List;
@@ -23,66 +24,13 @@ public class GroupBy extends Operator {
     private long tornadoDataGenerationTime = 0;
     private TornadoExecutionPlan executionPlan;
 
-    private IntArray reduceGroupByResults;
+    private LongArray reduceGroupByResults;
 
     public GroupBy(List<InternalRow> listInput, int key, boolean runCPU) {
         this.listInput = listInput;
         this.key = key;
         this.runCPU = runCPU;
         this.tornadoSetup();
-    }
-
-    public static void reductionKernelContext(KernelContext context, IntArray secondKeys, IntArray results) {
-        int globalIdx = context.globalIdx;
-        int localIdx = context.localIdx;
-
-        int[] localResults = context.allocateIntLocalArray(1000);
-        for (int i = 0; i < 1000; i++) {
-            localResults[i] = 0;
-        }
-
-        context.localBarrier();
-        localResults[secondKeys.get(globalIdx)] = localResults[secondKeys.get(globalIdx)] + 1;
-
-        context.globalBarrier();
-        if (localIdx == 0) {
-            for (int i = 0; i < 1000; i++) {
-                results.set(i, results.get(i) + localResults[i]);
-            }
-        }
-    }
-
-    public static void mapGroupBy(IntArray firstKeys, IntArray reduceResults, IntArray mapResults) {
-        for (@Parallel int i = 0; i < firstKeys.getSize(); i++) {
-            int key = firstKeys.get(i);
-            int value = reduceResults.get(key);
-
-            mapResults.set(i, value);
-        }
-    }
-
-
-    public static void reductionAddInts(IntArray input, @Reduce IntArray result) {
-        for (@Parallel int i = 0; i < input.getSize(); i++) {
-            result.set(0, result.get(0) + input.get(i));
-        }
-    }
-
-    public static void reduceAddIntsKernelContext(KernelContext context, IntArray a, IntArray b) {
-        int localIdx = context.localIdx;
-        int localGroupSize = context.localGroupSizeX;
-        int groupID = context.groupIdx; // Expose Group ID
-        int id = localGroupSize * groupID + localIdx;
-
-        for (int stride = (localGroupSize / 2); stride > 0; stride /= 2) {
-            context.localBarrier();
-            if (localIdx < stride) {
-                a.set(id, a.get(id) + a.get(id + stride));
-            }
-        }
-        if (localIdx == 0) {
-            b.set(groupID, a.get(localIdx));
-        }
     }
 
     @Override
@@ -95,7 +43,7 @@ public class GroupBy extends Operator {
     public void tornadoSetup() {
         IntArray inputs = new IntArray(this.listInput.size());
 
-        IntArray reduceGroupByResults = new IntArray(100001);
+        LongArray reduceGroupByResults = new LongArray(100001);
 
         long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
