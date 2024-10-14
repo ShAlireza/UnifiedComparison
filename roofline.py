@@ -5,16 +5,15 @@ from matplotlib.legend_handler import HandlerTuple
 import matplotlib as mpl
 
 mpl.rcParams.update({
-    'font.size': 36,                    # Increase the font size for better readability
-    'font.family': 'serif',             # Use a serif font like Times New Roman
+    'font.size': 30,                    # Increase the font size for better readability
     'font.serif': ['Charter'],  # Specify the serif font
     'figure.figsize': (18, 20),         # Set figure size to be consistent
     'figure.dpi': 400,                  # Ensure high resolution for publication
     'lines.linewidth': 5,               # Make lines slightly thicker for visibility
     'lines.markersize': 24,             # Larger markers to be easily distinguishable
-    'axes.labelsize': 36,               # Larger axis labels
-    'axes.titlesize': 36,               # Larger title size
-    'axes.grid': True,                  # Enable gridlines
+    'axes.labelsize': 30,               # Larger axis labels
+    'axes.titlesize': 30,               # Larger title size
+    'axes.grid': False,                  # Enable gridlines
     'grid.alpha': 0.6,                  # Make gridlines subtle but visible
     'grid.color': "#e0e0e0",            # Light grey gridlines for subtle background
     'xtick.labelsize': 36,              # Tick label sizes
@@ -26,7 +25,7 @@ mpl.rcParams.update({
     'xtick.major.width': 1.5,           # Thicker major ticks
     'ytick.major.width': 1.5,
     'axes.linewidth': 1.5,              # Thicker axes lines
-    'legend.fontsize': 36,              # Legend font size
+    'legend.fontsize': 30,              # Legend font size
     'legend.frameon': False,            # Remove legend border for a cleaner look
     'savefig.bbox': 'tight',            # Ensure no extra padding in saved figures
     'savefig.format': 'pdf',            # Default to PDF for vectorized output
@@ -47,9 +46,9 @@ gpu_peak_ops_in_giops = 624000  # Peak operations for the GPU (in GOPS/s)
 gpu_memory_bandwidth = 2083  # Memory bandwidth for the GPU (in GB/s)
 
 operator_data = {
-    "Filter": [0.9999984003, 35.80],
-    "Project": [1.062499203, 56.59],
-    "Sort": [0.8931504245, 26.30],
+    "Selection": [0.9999984003, 35.80],
+    "Projection": [1.062499203, 56.59],
+    "Sorting": [0.8931504245, 26.30],
     "GroupBy": [1.209681418, 1.14],
     "SMJoin": [1.422475559, 3.400165496],
     "NLJoin": [4991.660624, 92.84],
@@ -58,9 +57,9 @@ operator_data = {
 }
 
 gpu_operator_data = {
-    "Filter": [0.9999984003, 534.72],
-    "Project": [1.062499203, 978.68],
-    "Sort": [0.8931504245, 43.05],
+    "Selection": [0.9999984003, 534.72],
+    "Projection": [1.062499203, 978.68],
+    "Sorting": [0.8931504245, 43.05],
     "GroupBy": [1.2458458, 74.18],
     "SMJoin": [1.422419521, 71.94],
     "NLJoin": [4991.660624, 543.25],
@@ -70,9 +69,9 @@ gpu_operator_data = {
 
 # Define markers for operators
 markers = {
-    "Filter": 'o',  # Circle
-    "Project": 's',  # Square
-    "Sort": 'D',  # Diamond
+    "Selection": 'o',  # Circle
+    "Projection": 's',  # Square
+    "Sorting": 'D',  # Diamond
     "GroupBy": 'v',  # Downward Triangle
     "SMJoin": '^',  # Upward Triangle
     "NLJoin": '<',  # Left Triangle
@@ -103,8 +102,8 @@ plt.axhline(y=gpu_peak_ops_in_giops, xmin=0.747, color=gpu_color)
 # Mark CPU and GPU peak performance and memory bandwidth
 plt.text(10, peak_ops * 1.1, f"CPU Peak IOPs/s: {peak_ops} GIOPs/s", color=cpu_color)
 plt.text(5, gpu_peak_ops_in_giops * 1.1, f"GPU Peak IOPs/s: {gpu_peak_ops_in_giops} GIOPs/s", color=gpu_color)
-plt.text(0.01, 4.2, f"CPU Peak BW: {memory_bandwidth} GB/s", color=cpu_color, rotation=43)
-plt.text(3, 9000, f"GPU Peak BW: {gpu_memory_bandwidth} GB/s", color=gpu_color, rotation=43)
+plt.text(0.01, 4.2, f"BW: {memory_bandwidth} GB/s", color=cpu_color, rotation=43)
+plt.text(3, 9000, f"BW: {gpu_memory_bandwidth} GB/s", color=gpu_color, rotation=43)
 
 # Shading under rooflines
 plt.fill_between(gpu_intensity_range_for_memory, np.minimum(gpu_peak_ops_in_giops, gpu_memory_roof), color=colors[0], alpha=0.5)
@@ -115,14 +114,14 @@ plt.fill_between(intensity_range_for_compute, peak_ops, color=colors[6], alpha=0
 
 # Scatter points for CPU operators
 for operator, (intensity, performance) in operator_data.items():
-    if operator == "Filter":
+    if operator == "Selection":
         plt.scatter(intensity, performance, marker=markers[operator], color=cpu_color, linewidths=3, s=300, edgecolors=colors[4])
     else:
         plt.scatter(intensity, performance, marker=markers[operator], color=cpu_color, linewidths=3, s=600, edgecolors=colors[4])
 
 # Scatter points for GPU operators
 for operator, (intensity, performance) in gpu_operator_data.items():
-    if operator == "Sort" or operator == "GroupBy" or operator == "SMJoin":
+    if operator == "Sorting" or operator == "GroupBy" or operator == "SMJoin":
         plt.scatter(intensity, performance, marker=markers[operator], color=gpu_color, linewidths=3, s=200, edgecolors=colors[3])
     else:
         plt.scatter(intensity, performance, marker=markers[operator], color=gpu_color, linewidths=3, s=600, edgecolors=colors[3])
@@ -137,14 +136,14 @@ plt.ylabel('Performance (GIOPs/s)')
 
 from matplotlib import font_manager as fm
 
-bold_font_path = 'Charter Bold.ttf'
-prop = fm.FontProperties(fname=bold_font_path)
+# bold_font_path = 'Charter Bold.ttf'
+# prop = fm.FontProperties(fname=bold_font_path)
 
-plt.text(0.013, 1.5, "memory-bound", color=cpu_color, fontproperties=prop, fontsize=34)
-plt.text(20, 4, "compute-bound", color=cpu_color, fontproperties=prop, fontsize=34)
+plt.text(0.013, 1.5, "Memory bound", color=cpu_color, fontsize=28)
+plt.text(20, 4, "Compute bound", color=cpu_color, fontsize=28)
 
-plt.text(4, 1500, "memory-bound", color=gpu_color, fontproperties=prop, fontsize=34)
-plt.text(300, 7000, "compute-bound", color=gpu_color, fontproperties=prop, fontsize=34)
+plt.text(4, 1500, "Memory bound", color=gpu_color, fontsize=28)
+plt.text(300, 7000, "Compute bound", color=gpu_color, fontsize=28)
 
 # Create custom legend combining both CPU (green) and GPU (blue) markers side by side for each operator
 legend_elements = []
