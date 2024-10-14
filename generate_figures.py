@@ -459,6 +459,19 @@ def find_avg_power_usage_gpu(dir_path):
     return total_sum / (3 * 10**9 * 10**3)
 
 
+def find_avg_power_usage_fpga(dir_path):
+    total_sum = 0
+
+    for i in range(3, 6):
+        with open(dir_path + f"/run{i}.log", 'r') as file:
+            for line in file:
+                match = re.search(r'\s*Power\s*:\s*(\d+[.]\d*) W', line)
+                if match:
+                    total_sum += float(match.group(1))
+
+    return total_sum / 3
+
+
 def find_avg_power_usage_cpu(dir_path):
     total_sum = 0
     count = 0
@@ -490,7 +503,7 @@ def find_avg_data_transfer_time(dir_path):
 devices = [
     # Device("amd_epyc_9254", "cpu", 2000),
     Device("intel_xeon_silver_4314_power", "cpu", 1.61),
-    Device("fpga", "fpga", 1.65),
+    Device("u250", "fpga", 1.65),
     Device("a100_v2", "gpu", 4.096575)
 ]
 
@@ -520,30 +533,33 @@ for operator in operators:
     for device in devices:
         for sf in scale_factors:
             avg_data_transfer_time = 0
-            avg_time = 5 * 10 ** 6
-            if device.group == "fpga":
-                avg_power = 10
-            else:
-                avg_time = find_avg_kernel_time(
+
+            avg_time = find_avg_kernel_time(
+                dir_path=benchmarks_path + "/" +
+                device.name + "/" + sf + "/" + operator
+            )
+            if device.group == "cpu":
+                avg_power = find_avg_power_usage_cpu(
                     dir_path=benchmarks_path + "/" +
                     device.name + "/" + sf + "/" + operator
                 )
-                if device.group == "cpu":
-                    avg_power = find_avg_power_usage_cpu(
-                        dir_path=benchmarks_path + "/" +
-                        device.name + "/" + sf + "/" + operator
-                    )
-                    avg_power = avg_time / 10**9 * avg_power
-                    avg_data_transfer_time = 0
-                elif device.group == "gpu":
-                    avg_power = find_avg_power_usage_gpu(
-                        dir_path=benchmarks_path + "/" +
-                        device.name + "/" + sf + "/" + operator
-                    )
-                    avg_data_transfer_time = find_avg_data_transfer_time(
-                        dir_path=benchmarks_path + "/" +
-                        device.name + "/" + sf + "/" + operator
-                    )
+                avg_power = avg_time / 10**9 * avg_power
+                avg_data_transfer_time = 0
+            elif device.group == "gpu":
+                avg_power = find_avg_power_usage_gpu(
+                    dir_path=benchmarks_path + "/" +
+                    device.name + "/" + sf + "/" + operator
+                )
+                avg_data_transfer_time = find_avg_data_transfer_time(
+                    dir_path=benchmarks_path + "/" +
+                    device.name + "/" + sf + "/" + operator
+                )
+            elif device.group == "fpga":
+                avg_power = find_avg_power_usage_fpga(
+                    dir_path=benchmarks_path + "/" +
+                    device.name + "_power" + "/" + sf + "/" + operator
+                )
+                avg_power = avg_power * avg_time
             results[operator].append(
                 [sf, device.group, int(avg_time), device.price,
                  avg_power, avg_data_transfer_time]
