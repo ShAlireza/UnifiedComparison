@@ -96,8 +96,6 @@ public class GroupBy extends Operator {
         IntArray inputs = new IntArray(this.listInput.size());
 
         IntArray reduceGroupByResults = new IntArray(100001);
-//        IntArray mapGroupByResults = new IntArray(16);
-//        IntArray result = IntArray.fromElements(0);
 
         long start = System.nanoTime();
         for (int i = 0; i < listInput.size(); i++) {
@@ -105,10 +103,6 @@ public class GroupBy extends Operator {
         }
 
         long end = System.nanoTime();
-
-//        WorkerGrid worker = new WorkerGrid1D(mapGroupByResults.getSize());
-//        GridScheduler gridScheduler = new GridScheduler("s0.t2", worker);
-//        KernelContext context = new KernelContext();
 
         TornadoDevice device = this.getDevice();
 
@@ -122,11 +116,6 @@ public class GroupBy extends Operator {
                         device,
                         new int[]{inputs.getSize()})
                 .transferToHost(DataTransferMode.EVERY_EXECUTION, reduceGroupByResults);
-//                .transferToDevice(DataTransferMode.EVERY_EXECUTION, firstKeys)
-//                .task("t1", GroupBy::mapGroupBy, firstKeys, reduceGroupByResults, mapGroupByResults)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, mapGroupByResults)
-//                .task("t2", GroupBy::reduceAddIntsKernelContext, context, mapGroupByResults, result)
-//                .transferToHost(DataTransferMode.EVERY_EXECUTION, result);
 
         ImmutableTaskGraph immutableTaskGraph = taskGraph.snapshot();
         executionPlan = new TornadoExecutionPlan(immutableTaskGraph);

@@ -24,8 +24,9 @@ mpl.rcParams.update({
     'grid.alpha': 0.6,                  # Make gridlines subtle but visible
     'grid.color': "#e0e0e0",            # Light grey gridlines for subtle background
     'xtick.labelsize': 26,              # Tick label sizes
-    'ytick.labelsize': 26,              
-    'xtick.major.size': 8,              # Tick size and padding to make them more prominent
+    'ytick.labelsize': 26,
+    # Tick size and padding to make them more prominent
+    'xtick.major.size': 8,
     'ytick.major.size': 8,
     'xtick.minor.size': 5,              # Add minor ticks for precision
     'ytick.minor.size': 5,
@@ -60,9 +61,10 @@ class Device:
         self.price = price
 
 
-def write_results(figure_dir, operator_results):
+def write_results(figure_dir, operator_results, header):
     with open(figure_dir + "/results.csv", mode='w', newline='') as file:
         writer = csv.writer(file)
+        writer.writerow(header)
         for row in operator_results:
             writer.writerow(row)
 
@@ -102,13 +104,62 @@ def generate_performance_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*3) % len(colors)], hatch=hatches[i], label=device, edgecolor='white')
+        Patch(facecolor=colors[(i*3) % len(colors)],
+              hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
     plt.savefig(figure_dir + "/performance.pdf")
+    plt.close()
+
+
+def generate_performance_figure_with_transfer_time(
+        data: pd.DataFrame,
+):
+
+    data["device"] = data["device"].apply(str.upper)
+    data["kernel_time"] = data["kernel_time"].apply(lambda x: x / 10**9)
+    data["data_transfer_time"] = data["data_transfer_time"].apply(
+        lambda x: x / 10**9)
+
+    unique_devices = data["device"].unique()
+    unique_sf = data["sf"].unique()
+    bar_width = 0.2
+    bar_positions = np.arange(len(unique_sf))
+
+    hatches = ["///", "\\\\", "*"]
+
+    plt.figure()
+    for i, device in enumerate(unique_devices):
+        subset = data[data["device"] == device]
+        plt.bar(
+            bar_positions + i * bar_width,
+            subset["kernel_time"] + subset["data_transfer_time"],
+            bar_width,
+            label=device,
+            hatch=hatches[i % len(hatches)],
+            color=colors[(i*3) % len(colors)],
+            edgecolor="white",
+            alpha=0.9
+        )
+
+    plt.xticks(bar_positions + bar_width, unique_sf)
+    plt.xlabel("Scale Factor")
+    plt.ylabel("Time (s)")
+    plt.yscale("log")
+
+    # Legend
+    legend_handles = [
+        Patch(facecolor=colors[(i*3) % len(colors)],
+              hatch=hatches[i], label=device, edgecolor='white')
+        for i, device in enumerate(unique_devices)
+    ]
+    plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
+
+    plt.tight_layout()
+    plt.savefig(figure_dir + "/performance_total.pdf")
     plt.close()
 
 
@@ -147,7 +198,8 @@ def generate_price_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*3) % len(colors)], hatch=hatches[i], label=device, edgecolor='white')
+        Patch(facecolor=colors[(i*3) % len(colors)],
+              hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
@@ -191,7 +243,8 @@ def generate_power_figure(
 
     # Legend
     legend_handles = [
-        Patch(facecolor=colors[(i*3) % len(colors)], hatch=hatches[i], label=device, edgecolor='white')
+        Patch(facecolor=colors[(i*3) % len(colors)],
+              hatch=hatches[i], label=device, edgecolor='white')
         for i, device in enumerate(unique_devices)
     ]
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
@@ -211,21 +264,24 @@ def generate_group_performance_figure(
     unique_sf = data["sf"].unique()
     bar_width = 0.1
     gap_width = 0.3  # Larger gap between different scale factors
-    bar_positions = np.arange(len(unique_sf)) * (bar_width * len(operator_group) * len(unique_devices) + gap_width)
+    bar_positions = np.arange(len(unique_sf)) * (bar_width *
+                                                 len(operator_group) * len(unique_devices) + gap_width)
 
     hatches = ["///", "\\\\", "*"]
- 
+
     plt.figure()
 
     # Ensure correct alignment of positions
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            subset = data[(data["device"] == device) & (data["operator"] == operator)]
-            
+            subset = data[(data["device"] == device) &
+                          (data["operator"] == operator)]
+
             # Adjust positions to cluster operators by the same scale factor
             for k, sf in enumerate(unique_sf):
                 plt.bar(
-                    bar_positions[k] + (j * bar_width) + (i * len(operator_group) * bar_width),
+                    bar_positions[k] + (j * bar_width) +
+                    (i * len(operator_group) * bar_width),
                     subset[subset["sf"] == sf]["kernel_time"].values,
                     bar_width,
                     label=device,
@@ -235,7 +291,8 @@ def generate_group_performance_figure(
                     alpha=0.9
                 )
 
-    plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
+    plt.xticks(bar_positions + (bar_width * len(unique_devices)
+               * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
     plt.ylabel("Time (s)")
     plt.yscale("log")
@@ -244,7 +301,8 @@ def generate_group_performance_figure(
     legend_handles = []
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
+            handle = Patch(facecolor=colors[(
+                i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
@@ -252,6 +310,7 @@ def generate_group_performance_figure(
     plt.tight_layout()
     plt.savefig(figure_dir + "/performance.pdf")
     plt.close()
+
 
 def generate_group_price_figure(
         operator_group, data: pd.DataFrame
@@ -264,21 +323,24 @@ def generate_group_price_figure(
     unique_sf = data["sf"].unique()
     bar_width = 0.1
     gap_width = 0.3  # Larger gap between different scale factors
-    bar_positions = np.arange(len(unique_sf)) * (bar_width * len(operator_group) * len(unique_devices) + gap_width)
+    bar_positions = np.arange(len(unique_sf)) * (bar_width *
+                                                 len(operator_group) * len(unique_devices) + gap_width)
 
     hatches = ["///", "\\\\", "*"]
- 
+
     plt.figure()
 
     # Ensure correct alignment of positions
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            subset = data[(data["device"] == device) & (data["operator"] == operator)]
-            
+            subset = data[(data["device"] == device) &
+                          (data["operator"] == operator)]
+
             # Adjust positions to cluster operators by the same scale factor
             for k, sf in enumerate(unique_sf):
                 plt.bar(
-                    bar_positions[k] + (j * bar_width) + (i * len(operator_group) * bar_width),
+                    bar_positions[k] + (j * bar_width) +
+                    (i * len(operator_group) * bar_width),
                     subset[subset["sf"] == sf]["cost"].values,
                     bar_width,
                     label=device,
@@ -288,7 +350,8 @@ def generate_group_price_figure(
                     alpha=0.9
                 )
 
-    plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
+    plt.xticks(bar_positions + (bar_width * len(unique_devices)
+               * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
     plt.ylabel("Running Cost ($)")
     plt.yscale("log")
@@ -297,7 +360,8 @@ def generate_group_price_figure(
     legend_handles = []
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
+            handle = Patch(facecolor=colors[(
+                i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
@@ -305,6 +369,7 @@ def generate_group_price_figure(
     plt.tight_layout()
     plt.savefig(figure_dir + "/price.pdf")
     plt.close()
+
 
 def generate_group_power_figure(
         operator_group, data: pd.DataFrame
@@ -316,21 +381,24 @@ def generate_group_power_figure(
     unique_sf = data["sf"].unique()
     bar_width = 0.1
     gap_width = 0.3  # Larger gap between different scale factors
-    bar_positions = np.arange(len(unique_sf)) * (bar_width * len(operator_group) * len(unique_devices) + gap_width)
+    bar_positions = np.arange(len(unique_sf)) * (bar_width *
+                                                 len(operator_group) * len(unique_devices) + gap_width)
 
     hatches = ["///", "\\\\", "*"]
- 
+
     plt.figure()
 
     # Ensure correct alignment of positions
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            subset = data[(data["device"] == device) & (data["operator"] == operator)]
-            
+            subset = data[(data["device"] == device) &
+                          (data["operator"] == operator)]
+
             # Adjust positions to cluster operators by the same scale factor
             for k, sf in enumerate(unique_sf):
                 plt.bar(
-                    bar_positions[k] + (j * bar_width) + (i * len(operator_group) * bar_width),
+                    bar_positions[k] + (j * bar_width) +
+                    (i * len(operator_group) * bar_width),
                     subset[subset["sf"] == sf]["power"].values,
                     bar_width,
                     label=device,
@@ -340,7 +408,8 @@ def generate_group_power_figure(
                     alpha=0.9
                 )
 
-    plt.xticks(bar_positions + (bar_width * len(unique_devices) * len(operator_group)) / 2, unique_sf)
+    plt.xticks(bar_positions + (bar_width * len(unique_devices)
+               * len(operator_group)) / 2, unique_sf)
     plt.xlabel("Scale Factor")
     plt.ylabel("Power usage (J)")
     plt.yscale("log")
@@ -349,14 +418,16 @@ def generate_group_power_figure(
     legend_handles = []
     for i, device in enumerate(unique_devices):
         for j, operator in enumerate(operator_group):
-            handle = Patch(facecolor=colors[(i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
+            handle = Patch(facecolor=colors[(
+                i*3) % len(colors)+j], hatch=hatches[i], label=f"{operator} {device}", edgecolor='white')
             legend_handles.append(handle)
 
     plt.legend(handles=legend_handles, title="", bbox_to_anchor=(1, 1))
 
     plt.tight_layout()
-    plt.savefig(figure_dir +  "/power.pdf")
+    plt.savefig(figure_dir + "/power.pdf")
     plt.close()
+
 
 def find_avg_kernel_time(dir_path):
 
@@ -373,7 +444,7 @@ def find_avg_kernel_time(dir_path):
     return total_sum / 3
 
 
-def find_avg_power_usage(dir_path):
+def find_avg_power_usage_gpu(dir_path):
     total_sum = 0
     for i in range(3, 6):
         with open(dir_path + f"/run{i}.log", 'r') as file:
@@ -402,6 +473,20 @@ def find_avg_power_usage_cpu(dir_path):
     return total_sum / count
 
 
+def find_avg_data_transfer_time(dir_path):
+    total_sum = 0
+    for i in range(3, 6):
+        with open(dir_path + f"/run{i}.log", 'r') as file:
+            for line in file:
+                match = re.search(r'\s*"COPY_OUT_TIME"\s*:\s*"(\d+)"', line)
+                if match:
+                    total_sum += int(match.group(1))
+                match = re.search(r'\s*"COPY_IN_TIME"\s*:\s*"(\d+)"', line)
+                if match:
+                    total_sum += int(match.group(1))
+    return total_sum / 3
+
+
 devices = [
     # Device("amd_epyc_9254", "cpu", 2000),
     Device("intel_xeon_silver_4314_power", "cpu", 1.61),
@@ -412,16 +497,16 @@ devices = [
 scale_factors = ["1", "5", "10"]
 operators = [
     "aggregation",
-    # "compute",
+    "compute",
     "filter",
     "groupby",
     "hashjoin",
-    # "memory",
+    "memory",
     "nestedloopjoin",
     "project",
     "sort",
     "sortmergejoin",
-    # "spja"
+    "spja"
 ]
 
 benchmarks_path = sys.argv[1] if len(sys.argv) > 1 else "benchmarks"
@@ -434,9 +519,9 @@ for operator in operators:
 
     for device in devices:
         for sf in scale_factors:
-            avg_time = 0
+            avg_data_transfer_time = 0
+            avg_time = 5 * 10 ** 6
             if device.group == "fpga":
-                avg_time = 5 * 10 ** 6
                 avg_power = 10
             else:
                 avg_time = find_avg_kernel_time(
@@ -449,38 +534,51 @@ for operator in operators:
                         device.name + "/" + sf + "/" + operator
                     )
                     avg_power = avg_time / 10**9 * avg_power
+                    avg_data_transfer_time = 0
                 elif device.group == "gpu":
-                    avg_power = find_avg_power_usage(
+                    avg_power = find_avg_power_usage_gpu(
+                        dir_path=benchmarks_path + "/" +
+                        device.name + "/" + sf + "/" + operator
+                    )
+                    avg_data_transfer_time = find_avg_data_transfer_time(
                         dir_path=benchmarks_path + "/" +
                         device.name + "/" + sf + "/" + operator
                     )
             results[operator].append(
-                [sf, device.group, int(avg_time), device.price, avg_power]
+                [sf, device.group, int(avg_time), device.price,
+                 avg_power, avg_data_transfer_time]
             )
 
 for operator in operators:
     figure_dir = figures_output_path + "/" + operator
     os.makedirs(figure_dir, exist_ok=True)
-    write_results(figure_dir, results[operator])
+    write_results(
+        figure_dir, results[operator],
+        header=["sf", "device", "kernel_time",
+                "price", "power", "data_transfer_time"]
+    )
 
     generate_performance_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
-            names=["sf", "device", "kernel_time", "price", "power"]
         )
     )
 
     generate_price_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
-            names=["sf", "device", "kernel_time", "price", "power"]
         )
     )
 
     generate_power_figure(
         data=pd.read_csv(
             figure_dir + "/results.csv",
-            names=["sf", "device", "kernel_time", "price", "power"]
+        )
+    )
+
+    generate_performance_figure_with_transfer_time(
+        data=pd.read_csv(
+            figure_dir + "/results.csv",
         )
     )
 
@@ -498,12 +596,10 @@ for operator_group_name, operator_group in operator_groups.items():
     combined_results = []
     for operator in operator_group:
         operator_data = pd.read_csv(
-            figures_output_path + f"/{operator}/results.csv",
-            names=["sf", "device", "kernel_time", "price", "power"]
+            figures_output_path + f"/{operator}/results.csv"
         )
         operator_data["operator"] = operator
         combined_results.append(operator_data)
-    
     combined_data = pd.concat(combined_results)
     combined_data.to_csv(figure_dir + "/results.csv")
     generate_group_performance_figure(
@@ -516,11 +612,11 @@ for operator_group_name, operator_group in operator_groups.items():
         operator_group=operator_group,
         data=pd.read_csv(
             figure_dir + "/results.csv",
-        )    
+        )
     )
     generate_group_power_figure(
         operator_group=operator_group,
         data=pd.read_csv(
             figure_dir + "/results.csv",
-        )    
+        )
     )

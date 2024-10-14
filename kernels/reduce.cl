@@ -1,5 +1,5 @@
-// #pragma OPENCL EXTENSION cl_khr_fp64 : enable  
-// #pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable  
+#pragma OPENCL EXTENSION cl_khr_fp64 : enable
+#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable
 __kernel void reduceGroupBy(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global uchar *secondKeys, __global uchar *results)
 {
   ulong ul_0, ul_1, ul_2; 
@@ -15,7 +15,7 @@ __kernel void reduceGroupBy(__global long *_kernel_context, __constant uchar *_c
   ul_2  =  ul_0 + l_8;
   i_10  =  *((__global int *) ul_2);
 
-  atomic_inc((__global int *) ul_1 + (((long)i_10 + 6)));
+  atom_inc((__global long *) ul_1 + (((long)i_10 + 3)));
 
   return;
 }  //  kernel
