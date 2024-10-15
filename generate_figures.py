@@ -459,6 +459,21 @@ def find_avg_power_usage_gpu(dir_path):
     return total_sum / (3 * 10**9 * 10**3)
 
 
+def find_avg_total_power_usage_gpu(dir_path):
+    total_sum = 0
+    count = 0
+    for i in range(3, 6):
+        with open(dir_path + f"/run{i}.gpu.metrics", 'r') as file:
+            for line in file:
+                match = re.search(r'\s*"POWER_USAGE_mW"\s*:\s*"(\d+)"', line)
+                if match:
+                    power_usage = int(match.group(1))
+                match = re.search(r'TASK_KERNEL_TIME"\s*:\s*"(\d+)"', line)
+                if match:
+                    total_sum += power_usage * int(match.group(1))
+    return total_sum / (3 * 10**9 * 10**3)
+
+
 def find_avg_power_usage_fpga(dir_path):
     total_sum = 0
 
@@ -559,10 +574,10 @@ for operator in operators:
                     dir_path=benchmarks_path + "/" +
                     device.name + "_power" + "/" + sf + "/" + operator
                 )
-                avg_power = avg_power * avg_time
+                avg_power = avg_power * avg_time / 10**9
             results[operator].append(
                 [sf, device.group, int(avg_time), device.price,
-                 avg_power, avg_data_transfer_time]
+                 avg_power, avg_data_transfer_time, device.price * int(avg_time) / (10**9 * 3600)]
             )
 
 for operator in operators:
@@ -571,7 +586,7 @@ for operator in operators:
     write_results(
         figure_dir, results[operator],
         header=["sf", "device", "kernel_time",
-                "price", "power", "data_transfer_time"]
+                "price", "power", "data_transfer_time", "total_price"]
     )
 
     generate_performance_figure(
