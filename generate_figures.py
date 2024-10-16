@@ -576,8 +576,17 @@ for operator in operators:
                 )
                 avg_power = avg_power * avg_time / 10**9
             results[operator].append(
-                [sf, device.group, int(avg_time), device.price,
-                 avg_power, avg_data_transfer_time, device.price * int(avg_time) / (10**9 * 3600)]
+                [
+                    sf,
+                    device.group,
+                    int(avg_time),
+                    device.price,
+                    avg_power,
+                    avg_data_transfer_time,
+                    device.price * int(avg_time) / (10**9 * 3600),
+                    device.price * (int(avg_time) +
+                                    avg_data_transfer_time) / (10**9 * 3600)
+                ]
             )
 
 for operator in operators:
@@ -586,7 +595,8 @@ for operator in operators:
     write_results(
         figure_dir, results[operator],
         header=["sf", "device", "kernel_time",
-                "price", "power", "data_transfer_time", "total_price"]
+                "price", "power", "data_transfer_time",
+                "total_price", "total_price_with_transfer_time"]
     )
 
     generate_performance_figure(
