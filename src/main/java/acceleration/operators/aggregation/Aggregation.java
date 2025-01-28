@@ -141,6 +141,7 @@ public class Aggregation extends Operator {
         executionPlan.execute();
         for (int i = 0; i < result.getSize(); i++) {
             this.finalResult += result.get(i);
+            System.out.println("Result: " + result.get(i));
         }
         executionTime = System.nanoTime() - start;
     }
