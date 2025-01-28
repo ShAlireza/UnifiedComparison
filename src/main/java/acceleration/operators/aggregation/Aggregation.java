@@ -86,12 +86,36 @@ public class Aggregation extends Operator {
                             new int[]{input.getSize()});
 
         } else {
-            result = new LongArray(1);
+            int localGroupSizeX = 2048;
+            input = Utils.padding(input, localGroupSizeX, 0);
+
+            System.out.println("New padded size: " + input.getSize());
+            System.out.println("Max threads: " + localGroupSizeX);
+            System.out.println("Number of workgroups: " + input.getSize() / localGroupSizeX);
+            result = new LongArray(input.getSize() / localGroupSizeX);
+
             this.tornadoDataGenerationTime = System.nanoTime() - start;
 
+            WorkerGrid workerGrid = new WorkerGrid1D(input.getSize());
+            workerGrid.setLocalWork(localGroupSizeX, 1, 1);
+
+            gridScheduler.setWorkerGrid("s0.t0", workerGrid);
 
             taskGraph = taskGraph
-                .task("t0", Aggregation::sum, input, result);
+                    .prebuiltTask("t0",
+                            "reductionSum",
+                            Config.getInstance().getKernelsDir() + "/aggregation.cl",
+                            new Object[]{input, result},
+                            new Access[]{Access.READ_WRITE, Access.READ_WRITE},
+                            device,
+                            new int[]{input.getSize()});
+
+            // result = new LongArray(1);
+            // this.tornadoDataGenerationTime = System.nanoTime() - start;
+            //
+            //
+            // taskGraph = taskGraph
+            //     .task("t0", Aggregation::sum, input, result);
 
         }
         taskGraph = taskGraph.transferToHost(DataTransferMode.FIRST_EXECUTION, result);
