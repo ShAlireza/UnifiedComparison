@@ -130,6 +130,7 @@ long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
         printf("%d ", h_odata[i]);
         gpu_result += h_odata[i];
       }
+      printf("\n");
 
       needReadBack = false;
     } else {
