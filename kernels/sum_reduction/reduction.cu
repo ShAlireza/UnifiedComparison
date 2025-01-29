@@ -278,7 +278,7 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
       cpuFinalThreshold = 1;
     }
 
-    T *h_odata = (long *)malloc(numBlocks * sizeof(T));
+    T *h_odata = (T *)malloc(numBlocks * sizeof(T));
 
     printf("%d threads\n", numThreads);
     printf("%d blocks\n\n", numBlocks);
@@ -295,7 +295,7 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
                            cudaMemcpyHostToDevice));
 
     // warm-up
-    reduce<long>(size, numThreads, numBlocks, d_idata, d_odata);
+    reduce<T>(size, numThreads, numBlocks, d_idata, d_odata);
 
     int testIterations = 5;
 
