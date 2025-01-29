@@ -102,11 +102,11 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
 }
 
 template <class T>
-T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                  int maxBlocks, int testIterations, bool cpuFinalReduction,
-                  int cpuFinalThreshold, T *h_odata, T *d_idata, T *d_odata,
-                  float *avg_time) {
-  T gpu_result = 0;
+long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
+                     int maxBlocks, int testIterations, bool cpuFinalReduction,
+                     int cpuFinalThreshold, T *h_odata, T *d_idata, T *d_odata,
+                     float *avg_time) {
+  long gpu_result = 0;
   bool needReadBack = true;
 
   T *d_intermediateSums;
