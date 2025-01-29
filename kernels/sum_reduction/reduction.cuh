@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <stdio.h>
+#include <string>
 #include <vector>
 
 namespace cg = cooperative_groups;
@@ -387,8 +388,8 @@ template void reduce<float>(int size, int threads, int blocks, float *d_idata,
                             float *d_odata);
 
 std::vector<int> getSuppKeys(const std::string &filename) {
-  ifstream file(filename);
-  string line;
+  std::ifstream file(filename);
+  std::string line;
   std::vector<int> suppKeys;
 
   if (!file.is_open()) {
@@ -397,13 +398,13 @@ std::vector<int> getSuppKeys(const std::string &filename) {
   }
 
   // Read the header line and find the index of 'suppkey'
-  getline(file, line);
-  stringstream headerStream(line);
+  std::getline(file, line);
+  std::stringstream headerStream(line);
   std::string column;
   std::vector<std::string> headers;
   int suppkeyIndex = -1, index = 0;
 
-  while (getline(headerStream, column, '|')) {
+  while (std::getline(headerStream, column, '|')) {
     headers.push_back(column);
     if (column == "suppkey") {
       suppkeyIndex = index;
@@ -416,15 +417,15 @@ std::vector<int> getSuppKeys(const std::string &filename) {
     return suppKeys;
   }
 
-  while (getline(file, line)) {
-    stringstream lineStream(line);
-    string value;
+  while (std::getline(file, line)) {
+    std::stringstream lineStream(line);
+    std::string value;
     int colIndex = 0;
 
-    while (getline(lineStream, value, '|')) {
+    while (std::getline(lineStream, value, '|')) {
       if (colIndex == suppkeyIndex) {
         try {
-          suppKeys.push_back(stoi(value)); // Convert to integer and store
+          suppKeys.push_back(std::stoi(value)); // Convert to integer and store
         } catch (const invalid_argument &e) {
           cerr << "Invalid integer value in 'suppkey' column: " << value
                << endl;
