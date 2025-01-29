@@ -169,7 +169,7 @@ T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
     cudaDeviceSynchronize();
     auto end = std::chrono::high_resolution_clock::now();
     total_time +=
-        std::chrono::duration_cast<std::chrono::milliseconds>(end - start)
+        std::chrono::duration_cast<std::chrono::nanoseconds>(end - start)
             .count();
   }
 
@@ -220,7 +220,7 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
   int testIterations = 5;
 
   // print headers
-  printf("Time in milliseconds for various numbers of elements for each "
+  printf("Time in nanoseconds for various numbers of elements for each "
          "kernel\n\n\n");
   printf("Kernel");
 
