@@ -299,7 +299,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
 
     int testIterations = 5;
 
-    int gpu_result = 0;
+    long gpu_result = 0;
 
     float avg_time;
     gpu_result = benchmarkReduce<long>(size, numThreads, numBlocks, maxThreads,
