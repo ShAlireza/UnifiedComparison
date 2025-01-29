@@ -1,4 +1,5 @@
 #include "reduction.cuh"
+#include <cstdio>
 #include <cuda_runtime.h>
 
 enum ReduceType { REDUCE_INT, REDUCE_FLOAT };
@@ -221,6 +222,8 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
   for (int i = minN; i <= maxN; i *= 2) {
     printf("|%d", i);
   }
+
+  printf("\n");
 
   for (int i = minN; i <= maxN; i *= 2) {
     auto start = std::chrono::high_resolution_clock::now();
