@@ -46,12 +46,12 @@ int main(int argc, char **argv) {
 }
 
 long reduceCPU(int *data, int size) {
-  int sum = data[0];
-  int c = 0;
+  long sum = data[0];
+  long c = 0;
 
   for (int i = 1; i < size; i++) {
     int y = data[i] - c;
-    int t = sum + y;
+    long t = sum + y;
     c = (t - sum) - y;
     sum = t;
   }
@@ -328,11 +328,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
     CHECK_ERROR(cudaFree(d_idata));
     CHECK_ERROR(cudaFree(d_odata));
 
-    if (datatype == REDUCE_INT) {
-      return (gpu_result == cpu_result);
-    } else {
-      return (diff < threshold);
-    }
+    return (gpu_result == cpu_result);
   }
 
   return true;
