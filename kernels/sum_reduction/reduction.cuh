@@ -393,7 +393,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
   std::vector<int> suppKeys;
 
   if (!file.is_open()) {
-    cerr << "Error opening file!" << endl;
+    std::cerr << "Error opening file!" << std::endl;
     return suppKeys; // Return an empty vector if file cannot be opened
   }
 
@@ -413,7 +413,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
   }
 
   if (suppkeyIndex == -1) {
-    cerr << "Column 'suppkey' not found!" << endl;
+    std::cerr << "Column 'suppkey' not found!" << std::endl;
     return suppKeys;
   }
 
@@ -427,8 +427,8 @@ std::vector<int> getSuppKeys(const std::string &filename) {
         try {
           suppKeys.push_back(std::stoi(value)); // Convert to integer and store
         } catch (const invalid_argument &e) {
-          cerr << "Invalid integer value in 'suppkey' column: " << value
-               << endl;
+          std::cerr << "Invalid integer value in 'suppkey' column: " << value
+               << std::endl;
         }
         break;
       }
