@@ -33,8 +33,8 @@ int main(int argc, char **argv) {
   ReduceType datatype = REDUCE_INT;
 
   cudaDeviceProp deviceProp;
-  int dev;
-  CHECK_ERROR(cudaSetDevice(0));
+  int dev = 0;
+  CHECK_ERROR(cudaSetDevice(dev));
 
   printf("Reducing array of type %s\n\n", getReduceTypeString(datatype));
 
