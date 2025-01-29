@@ -125,7 +125,9 @@ long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
       CHECK_ERROR(cudaMemcpy(h_odata, d_odata, numBlocks * sizeof(T),
                              cudaMemcpyDeviceToHost));
 
+      printf("Computing total sum on CPU\n");
       for (int i = 0; i < numBlocks; i++) {
+        printf("%d ", h_odata[i]);
         gpu_result += h_odata[i];
       }
 
