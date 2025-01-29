@@ -107,7 +107,7 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
     threads *= 2;
   }
 
-  blocks = MIN(maxBlocks, blocks);
+  // blocks = MIN(maxBlocks, blocks);
 }
 
 template <class T>
@@ -254,7 +254,7 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
 
 template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   int size = 1 << 24;
-  int maxThreads = 256;
+  int maxThreads = 1024;
   int maxBlocks = 64;
   bool cpuFinalReduction = false;
   int cpuFinalThreshold = 1;
