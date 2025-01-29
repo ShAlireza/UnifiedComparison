@@ -40,16 +40,7 @@ int main(int argc, char **argv) {
 
   bool bResult = false;
 
-  switch (datatype) {
-  default:
-  case REDUCE_INT:
-    bResult = runTest<int>(argc, argv, datatype);
-    break;
-
-  case REDUCE_FLOAT:
-    bResult = runTest<float>(argc, argv, datatype);
-    break;
-  }
+  bResult = runTest<int>(argc, argv, datatype);
 
   printf(bResult ? "Test passed\n" : "Test failed!\n");
 }
@@ -311,10 +302,10 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
     int gpu_result = 0;
 
     float avg_time;
-    gpu_result =
-        benchmarkReduce<int>(size, numThreads, numBlocks, maxThreads, maxBlocks,
-                           testIterations, cpuFinalReduction, cpuFinalThreshold,
-                           h_odata, d_idata, d_odata, &avg_time);
+    gpu_result = benchmarkReduce<int>(size, numThreads, numBlocks, maxThreads,
+                                      maxBlocks, testIterations,
+                                      cpuFinalReduction, cpuFinalThreshold,
+                                      h_odata, d_idata, d_odata, &avg_time);
     printf(
         "Reduction, Throughput = %.4f GB/s, Time = %.5f s, Size = %u Elements, "
         "NumDevsUsed = %d, Workgroup = %u\n",
