@@ -54,13 +54,13 @@ int main(int argc, char **argv) {
   printf(bResult ? "Test passed\n" : "Test failed!\n");
 }
 
-template <class T> T reduceCPU(T *data, int size) {
-  T sum = data[0];
-  T c = (T)0.0;
+long reduceCPU(int *data, int size) {
+  int sum = data[0];
+  int c = 0;
 
   for (int i = 1; i < size; i++) {
-    T y = data[i] - c;
-    T t = sum + y;
+    int y = data[i] - c;
+    int t = sum + y;
     c = (t - sum) - y;
     sum = t;
   }
@@ -252,7 +252,7 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
   CHECK_ERROR(cudaFree(d_odata));
 }
 
-template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
+bool runTest(int argc, char **argv, ReduceType datatype) {
   int maxThreads = 1024;
   int maxBlocks = 64;
   bool cpuFinalReduction = false;
@@ -269,15 +269,15 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   printf("%d threads (max)\n", maxThreads);
 
   if (runShmoo) {
-    shmoo<T>(1, 33554432, maxThreads, maxBlocks, datatype);
+    shmoo<int>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
-    unsigned int bytes = data.size() * sizeof(T);
+    unsigned int bytes = data.size() * sizeof(int);
     printf("%d bytes\n", bytes);
 
-    T *h_idata = (T *)malloc(bytes);
+    int *h_idata = (int *)malloc(bytes);
 
     for (int i = 0; i < size; i++) {
-      h_idata[i] = (T)data[i];
+      h_idata[i] = data[i];
     }
 
     int numBlocks = 0;
@@ -288,31 +288,31 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
       cpuFinalThreshold = 1;
     }
 
-    T *h_odata = (T *)malloc(numBlocks * sizeof(T));
+    int *h_odata = (int *)malloc(numBlocks * sizeof(int));
 
     printf("%d blocks\n\n", numBlocks);
 
-    T *d_idata = NULL;
-    T *d_odata = NULL;
+    int *d_idata = NULL;
+    int *d_odata = NULL;
 
     CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-    CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(T)));
+    CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(int)));
 
     // copy data directly to device memory
     CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-    CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(T),
+    CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(int),
                            cudaMemcpyHostToDevice));
 
     // warm-up
-    reduce<T>(size, numThreads, numBlocks, d_idata, d_odata);
+    reduce<int>(size, numThreads, numBlocks, d_idata, d_odata);
 
     int testIterations = 5;
 
-    T gpu_result = 0;
+    int gpu_result = 0;
 
     float avg_time;
     gpu_result =
-        benchmarkReduce<T>(size, numThreads, numBlocks, maxThreads, maxBlocks,
+        benchmarkReduce<int>(size, numThreads, numBlocks, maxThreads, maxBlocks,
                            testIterations, cpuFinalReduction, cpuFinalThreshold,
                            h_odata, d_idata, d_odata, &avg_time);
     printf(
@@ -321,14 +321,14 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
         1.0e-6 * ((double)bytes) / avg_time, avg_time, size, 1, numThreads);
 
     // compute reference solution
-    T cpu_result = reduceCPU<T>(h_idata, size);
+    long cpu_result = reduceCPU(h_idata, size);
 
     int precision = 0;
     double threshold = 0;
     double diff = 0;
 
     printf("\nGPU result = %d\n", (int)gpu_result);
-    printf("CPU result = %d\n\n", (int)cpu_result);
+    printf("CPU result = %ld\n\n", cpu_result);
 
     // cleanup
     // free(h_idata);
