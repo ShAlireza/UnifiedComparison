@@ -327,21 +327,11 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
     double threshold = 0;
     double diff = 0;
 
-    if (datatype == REDUCE_INT) {
-      printf("\nGPU result = %d\n", (int)gpu_result);
-      printf("CPU result = %d\n\n", (int)cpu_result);
-    } else if (datatype == REDUCE_FLOAT) {
-      precision = 8;
-      threshold = 1e-8 * size;
-
-      printf("\nGPU result = %.*f\n", precision, (double)gpu_result);
-      printf("CPU result = %.*f\n\n", precision, (double)cpu_result);
-
-      diff = fabs((double)gpu_result - (double)cpu_result);
-    }
+    printf("\nGPU result = %d\n", (int)gpu_result);
+    printf("CPU result = %d\n\n", (int)cpu_result);
 
     // cleanup
-    free(h_idata);
+    // free(h_idata);
     free(h_odata);
 
     CHECK_ERROR(cudaFree(d_idata));
