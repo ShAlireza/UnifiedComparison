@@ -3,7 +3,10 @@
 
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
+#include <fstream>
+#include <sstream>
 #include <stdio.h>
+#include <vector>
 
 namespace cg = cooperative_groups;
 
@@ -382,5 +385,58 @@ template void reduce<int>(int size, int threads, int blocks, int *d_idata,
 
 template void reduce<float>(int size, int threads, int blocks, float *d_idata,
                             float *d_odata);
+
+std::vector<int> getSuppKeys(const std::string &filename) {
+  ifstream file(filename);
+  string line;
+  std::vector<int> suppKeys;
+
+  if (!file.is_open()) {
+    cerr << "Error opening file!" << endl;
+    return suppKeys; // Return an empty vector if file cannot be opened
+  }
+
+  // Read the header line and find the index of 'suppkey'
+  getline(file, line);
+  stringstream headerStream(line);
+  std::string column;
+  std::vector<std::string> headers;
+  int suppkeyIndex = -1, index = 0;
+
+  while (getline(headerStream, column, '|')) {
+    headers.push_back(column);
+    if (column == "suppkey") {
+      suppkeyIndex = index;
+    }
+    index++;
+  }
+
+  if (suppkeyIndex == -1) {
+    cerr << "Column 'suppkey' not found!" << endl;
+    return suppKeys;
+  }
+
+  while (getline(file, line)) {
+    stringstream lineStream(line);
+    string value;
+    int colIndex = 0;
+
+    while (getline(lineStream, value, '|')) {
+      if (colIndex == suppkeyIndex) {
+        try {
+          suppKeys.push_back(stoi(value)); // Convert to integer and store
+        } catch (const invalid_argument &e) {
+          cerr << "Invalid integer value in 'suppkey' column: " << value
+               << endl;
+        }
+        break;
+      }
+      colIndex++;
+    }
+  }
+
+  file.close();
+  return suppKeys;
+}
 
 #endif // #ifndef _REDUCE_KERNEL_H_

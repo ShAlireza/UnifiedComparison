@@ -258,7 +258,7 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   int maxBlocks = 64;
   bool cpuFinalReduction = false;
   int cpuFinalThreshold = 1;
-  bool runShmoo = true;
+  bool runShmoo = false;
 
   printf("%d elements\n", size);
   printf("%d threads (max)\n", maxThreads);
@@ -266,9 +266,10 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   if (runShmoo) {
     shmoo<T>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
+    std::vector<int> data = getSuppKeys(argv[1]);
     unsigned int bytes = size * sizeof(T);
 
-    T *h_idata = (T *)malloc(bytes);
+    T *h_idata = (T *)data.data();
 
     for (int i = 0; i < size; i++) {
       if (datatype == REDUCE_INT) {
