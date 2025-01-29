@@ -118,8 +118,8 @@ T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 
     cudaDeviceSynchronize();
 
+    auto start = std::chrono::high_resolution_clock::now();
     reduce<T>(n, numThreads, numBlocks, d_idata, d_odata);
-
 
     if (cpuFinalReduction) {
       CHECK_ERROR(cudaMemcpy(h_odata, d_odata, numBlocks * sizeof(T),
