@@ -118,9 +118,8 @@ T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 
     cudaDeviceSynchronize();
 
-    auto start = std::chrono::high_resolution_clock::now();
-    // execute the kernel
     reduce<T>(n, numThreads, numBlocks, d_idata, d_odata);
+
 
     if (cpuFinalReduction) {
       CHECK_ERROR(cudaMemcpy(h_odata, d_odata, numBlocks * sizeof(T),
@@ -246,7 +245,7 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
 bool runTest(int argc, char **argv, ReduceType datatype) {
   int maxThreads = 1024;
   int maxBlocks = 64;
-  bool cpuFinalReduction = false;
+  bool cpuFinalReduction = true;
   int cpuFinalThreshold = 1;
   bool runShmoo = false;
 
