@@ -425,12 +425,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 
     while (std::getline(lineStream, value, '|')) {
       if (colIndex == suppkeyIndex) {
-        try {
-          suppKeys.push_back(std::stoi(value)); // Convert to integer and store
-        } catch (const invalid_argument &e) {
-          std::cerr << "Invalid integer value in 'suppkey' column: " << value
-                    << std::endl;
-        }
+        suppKeys.push_back(std::stoi(value)); // Convert to integer and store
         break;
       }
       colIndex++;
