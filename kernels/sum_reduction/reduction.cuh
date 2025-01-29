@@ -4,6 +4,7 @@
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <stdio.h>
 #include <string>
@@ -428,7 +429,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
           suppKeys.push_back(std::stoi(value)); // Convert to integer and store
         } catch (const invalid_argument &e) {
           std::cerr << "Invalid integer value in 'suppkey' column: " << value
-               << std::endl;
+                    << std::endl;
         }
         break;
       }
