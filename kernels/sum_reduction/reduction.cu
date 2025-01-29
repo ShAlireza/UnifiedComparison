@@ -81,8 +81,8 @@ unsigned int nextPow2(unsigned int x) {
 #define MIN(x, y) ((x < y) ? x : y)
 #endif
 
-void getNumBlocksAndThreads(int whichKernel, int n, int maxBlocks,
-                            int maxThreads, int &blocks, int &threads) {
+void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
+                            int &threads) {
   // get device capability, to avoid block/grid size exceed the upper bound
   cudaDeviceProp prop;
   int device = 0;
@@ -111,9 +111,9 @@ void getNumBlocksAndThreads(int whichKernel, int n, int maxBlocks,
 
 template <class T>
 T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                  int maxBlocks, int whichKernel, int testIterations,
-                  bool cpuFinalReduction, int cpuFinalThreshold, T *h_odata,
-                  T *d_idata, T *d_odata, float *avg_time) {
+                  int maxBlocks, int testIterations, bool cpuFinalReduction,
+                  int cpuFinalThreshold, T *h_odata, T *d_idata, T *d_odata,
+                  float *avg_time) {
   T gpu_result = 0;
   bool needReadBack = true;
 
@@ -128,7 +128,7 @@ T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 
     auto start = std::chrono::high_resolution_clock::now();
     // execute the kernel
-    reduce<T>(n, numThreads, numBlocks, whichKernel, d_idata, d_odata);
+    reduce<T>(n, numThreads, numBlocks, d_idata, d_odata);
 
     if (cpuFinalReduction) {
       CHECK_ERROR(cudaMemcpy(h_odata, d_odata, numBlocks * sizeof(T),
@@ -141,15 +141,13 @@ T benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
       needReadBack = false;
     } else {
       int s = numBlocks;
-      int kernel = whichKernel;
 
       while (s > cpuFinalThreshold) {
         int threads = 0, blocks = 0;
-        getNumBlocksAndThreads(kernel, s, maxBlocks, maxThreads, blocks,
-                               threads);
+        getNumBlocksAndThreads(s, maxBlocks, maxThreads, blocks, threads);
         CHECK_ERROR(cudaMemcpy(d_intermediateSums, d_odata, s * sizeof(T),
                                cudaMemcpyDeviceToDevice));
-        reduce<T>(s, threads, blocks, kernel, d_intermediateSums, d_odata);
+        reduce<T>(s, threads, blocks, d_intermediateSums, d_odata);
 
         s = (s + (threads * 2 - 1)) / (threads * 2);
       }
@@ -213,43 +211,34 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
                          cudaMemcpyHostToDevice));
 
   // warm-up
-  for (int kernel = 0; kernel < 8; kernel++) {
-    reduce<T>(maxN, maxThreads, maxNumBlocks, kernel, d_idata, d_odata);
-  }
+  reduce<T>(maxN, maxThreads, maxNumBlocks, d_idata, d_odata);
 
   int testIterations = 5;
 
   // print headers
-  printf("Time in nanoseconds for various numbers of elements for each "
-         "kernel\n\n\n");
-  printf("Kernel");
+  printf("Time in nanoseconds for various numbers of elements for each ");
 
   for (int i = minN; i <= maxN; i *= 2) {
     printf(", %d", i);
   }
 
-  for (int kernel = 6; kernel < 8; kernel++) {
-    printf("\n%d", kernel);
+  for (int i = minN; i <= maxN; i *= 2) {
+    auto start = std::chrono::high_resolution_clock::now();
+    int numBlocks = 0;
+    int numThreads = 0;
+    getNumBlocksAndThreads(i, maxBlocks, maxThreads, numBlocks, numThreads);
 
-    for (int i = minN; i <= maxN; i *= 2) {
-      auto start = std::chrono::high_resolution_clock::now();
-      int numBlocks = 0;
-      int numThreads = 0;
-      getNumBlocksAndThreads(kernel, i, maxBlocks, maxThreads, numBlocks,
-                             numThreads);
+    float reduceTime;
 
-      float reduceTime;
-
-      if (numBlocks <= MAX_BLOCK_DIM_SIZE) {
-        benchmarkReduce(i, numThreads, numBlocks, maxThreads, maxBlocks, kernel,
-                        testIterations, false, 1, h_odata, d_idata, d_odata,
-                        &reduceTime);
-      } else {
-        reduceTime = -1.0;
-      }
-
-      printf(", %.5f", reduceTime);
+    if (numBlocks <= MAX_BLOCK_DIM_SIZE) {
+      benchmarkReduce(i, numThreads, numBlocks, maxThreads, maxBlocks,
+                      testIterations, false, 1, h_odata, d_idata, d_odata,
+                      &reduceTime);
+    } else {
+      reduceTime = -1.0;
     }
+
+    printf(", %.5f", reduceTime);
   }
 
   free(h_idata);
@@ -262,7 +251,6 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
 template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   int size = 1 << 24;
   int maxThreads = 256;
-  int whichKernel = 7;
   int maxBlocks = 64;
   bool cpuFinalReduction = false;
   int cpuFinalThreshold = 1;
@@ -288,8 +276,7 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
 
     int numBlocks = 0;
     int numThreads = 0;
-    getNumBlocksAndThreads(whichKernel, size, maxBlocks, maxThreads, numBlocks,
-                           numThreads);
+    getNumBlocksAndThreads(size, maxBlocks, maxThreads, numBlocks, numThreads);
 
     if (numBlocks == 1) {
       cpuFinalThreshold = 1;
@@ -311,17 +298,17 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
                            cudaMemcpyHostToDevice));
 
     // warm-up
-    reduce<T>(size, numThreads, numBlocks, whichKernel, d_idata, d_odata);
+    reduce<T>(size, numThreads, numBlocks, d_idata, d_odata);
 
     int testIterations = 5;
 
     T gpu_result = 0;
 
     float avg_time;
-    gpu_result = benchmarkReduce<T>(size, numThreads, numBlocks, maxThreads,
-                                    maxBlocks, whichKernel, testIterations,
-                                    cpuFinalReduction, cpuFinalThreshold,
-                                    h_odata, d_idata, d_odata, &avg_time);
+    gpu_result =
+        benchmarkReduce<T>(size, numThreads, numBlocks, maxThreads, maxBlocks,
+                           testIterations, cpuFinalReduction, cpuFinalThreshold,
+                           h_odata, d_idata, d_odata, &avg_time);
     printf(
         "Reduction, Throughput = %.4f GB/s, Time = %.5f s, Size = %u Elements, "
         "NumDevsUsed = %d, Workgroup = %u\n",
