@@ -374,73 +374,72 @@ void reduce(int size, int threads, int blocks, int whichKernel, T *d_idata,
           <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
       break;
     }
+
+    break;
+
+  case 7:
+    smemSize = ((threads / 32) + 1) * sizeof(T);
+    switch (threads) {
+    case 1024:
+      reduce7<T, 1024, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+    case 512:
+      reduce7<T, 512, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 256:
+      reduce7<T, 256, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 128:
+      reduce7<T, 128, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 64:
+      reduce7<T, 64, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 32:
+      reduce7<T, 32, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 16:
+      reduce7<T, 16, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 8:
+      reduce7<T, 8, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 4:
+      reduce7<T, 4, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 2:
+      reduce7<T, 2, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+
+    case 1:
+      reduce7<T, 1, true>
+          <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+      break;
+    }
   }
 
-  break;
+  template void reduce<int>(int size, int threads, int blocks, int whichKernel,
+                            int *d_idata, int *d_odata);
 
-case 7:
-  smemSize = ((threads / 32) + 1) * sizeof(T);
-  switch (threads) {
-  case 1024:
-    reduce7<T, 1024, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-  case 512:
-    reduce7<T, 512, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 256:
-    reduce7<T, 256, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 128:
-    reduce7<T, 128, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 64:
-    reduce7<T, 64, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 32:
-    reduce7<T, 32, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 16:
-    reduce7<T, 16, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 8:
-    reduce7<T, 8, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 4:
-    reduce7<T, 4, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 2:
-    reduce7<T, 2, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-
-  case 1:
-    reduce7<T, 1, true>
-        <<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
-    break;
-  }
-}
-
-template void reduce<int>(int size, int threads, int blocks, int whichKernel,
-                          int *d_idata, int *d_odata);
-
-template void reduce<float>(int size, int threads, int blocks, int whichKernel,
-                            float *d_idata, float *d_odata);
+  template void reduce<float>(int size, int threads, int blocks,
+                              int whichKernel, float *d_idata, float *d_odata);
 
 #endif // #ifndef _REDUCE_KERNEL_H_
