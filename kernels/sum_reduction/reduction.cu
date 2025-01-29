@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
 
   bool bResult = false;
 
-  bResult = runTest<long>(argc, argv, datatype);
+  bResult = runTest<int>(argc, argv, datatype);
 
   printf(bResult ? "Test passed\n" : "Test failed!\n");
 }
