@@ -4,7 +4,7 @@
 
 enum ReduceType { REDUCE_INT, REDUCE_FLOAT };
 
-bool runTest(int argc, char **argv, ReduceType datatype);
+template <class T> bool runTest(int argc, char **argv, ReduceType datatype);
 
 #define MAX_BLOCK_DIM_SIZE 65535
 #define CHECK_ERROR(err)                                                       \
@@ -40,12 +40,12 @@ int main(int argc, char **argv) {
 
   bool bResult = false;
 
-  bResult = runTest(argc, argv, datatype);
+  bResult = runTest<long>(argc, argv, datatype);
 
   printf(bResult ? "Test passed\n" : "Test failed!\n");
 }
 
-template <class T> T reduceCPU(int *data, int size) {
+template <class T> T reduceCPU(T *data, int size) {
   T sum = data[0];
   T c = 0;
 
@@ -249,7 +249,7 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   int cpuFinalThreshold = 1;
   bool runShmoo = false;
 
-  std::vector<T> data = getSuppKeys(argv[1]);
+  std::vector<long> data = getSuppKeys(argv[1]);
   printf("%ld elements\n", data.size());
   padToPowerOf2(data);
   printf("%ld elements after padding to power of 2\n", data.size());
