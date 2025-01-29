@@ -436,4 +436,14 @@ std::vector<int> getSuppKeys(const std::string &filename) {
   return suppKeys;
 }
 
+// Function to pad a vector to the next power of 2
+void padToPowerOf2(std::vector<int> &vec) {
+  int size = vec.size();
+  int nextPowerOf2 =
+      pow(2, std::ceil(std::log2(size))); // Find the next power of 2
+
+  while (vec.size() < nextPowerOf2) {
+    vec.push_back(0); // Pad with zeros
+  }
+}
 #endif // #ifndef _REDUCE_KERNEL_H_

@@ -262,6 +262,8 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
 
   std::vector<int> data = getSuppKeys(argv[1]);
   printf("%ld elements\n", data.size());
+  padToPowerOf2(data);
+  printf("%ld elements after padding to power of 2\n", data.size());
 
   printf("%d threads (max)\n", maxThreads);
 
