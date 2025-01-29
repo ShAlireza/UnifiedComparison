@@ -280,6 +280,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
 
     int *h_odata = (int *)malloc(numBlocks * sizeof(int));
 
+    printf("%d threads\n", numThreads);
     printf("%d blocks\n\n", numBlocks);
 
     int *d_idata = NULL;
