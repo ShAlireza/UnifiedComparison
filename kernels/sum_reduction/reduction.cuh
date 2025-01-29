@@ -48,16 +48,16 @@ __device__ __forceinline__ T warpReduceSum(unsigned int mask, T mySum) {
   return mySum;
 }
 
-// #if __CUDA_ARCH__ >= 800
-// // Specialize warpReduceFunc for int inputs to use __reduce_add_sync intrinsic
-// // when on SM 8.0 or higher
-// template <>
-// __device__ __forceinline__ int warpReduceSum<int>(unsigned int mask,
-//                                                   int mySum) {
-//   mySum = __reduce_add_sync(mask, mySum);
-//   return mySum;
-// }
-// #endif
+#if __CUDA_ARCH__ >= 800
+// Specialize warpReduceFunc for int inputs to use __reduce_add_sync intrinsic
+// when on SM 8.0 or higher
+template <>
+__device__ __forceinline__ int warpReduceSum<int>(unsigned int mask,
+                                                  int mySum) {
+  mySum = __reduce_add_sync(mask, mySum);
+  return mySum;
+}
+#endif
 
 /*
     Parallel sum reduction using shared memory
@@ -67,7 +67,7 @@ __device__ __forceinline__ T warpReduceSum(unsigned int mask, T mySum) {
 */
 
 template <typename T, unsigned int blockSize, bool nIsPow2>
-__global__ void reduce7(const T *__restrict__ g_idata, long *__restrict__ g_odata,
+__global__ void reduce7(const T *__restrict__ g_idata, T *__restrict__ g_odata,
                         unsigned int n) {
   T *sdata = SharedMemory<T>();
 
@@ -77,7 +77,7 @@ __global__ void reduce7(const T *__restrict__ g_idata, long *__restrict__ g_odat
   maskLength = (maskLength > 0) ? (32 - maskLength) : maskLength;
   const unsigned int mask = (0xffffffff) >> maskLength;
 
-  long mySum = 0;
+  T mySum = 0;
 
   // if (nIsPow2) {
   unsigned int i = blockIdx.x * blockSize * 2 + threadIdx.x;
@@ -98,7 +98,7 @@ __global__ void reduce7(const T *__restrict__ g_idata, long *__restrict__ g_odat
   //   }
   // }
 
-  mySum = warpReduceSum<long>(mask, mySum);
+  mySum = warpReduceSum<T>(mask, mySum);
 
   if ((tid % warpSize) == 0) {
     sdata[tid / warpSize] = mySum;
@@ -111,7 +111,7 @@ __global__ void reduce7(const T *__restrict__ g_idata, long *__restrict__ g_odat
   const unsigned int ballot_result = __ballot_sync(mask, tid < shmem_extent);
   if (tid < shmem_extent) {
     mySum = sdata[tid];
-    mySum = warpReduceSum<long>(ballot_result, mySum);
+    mySum = warpReduceSum<T>(ballot_result, mySum);
   }
 
   if (tid == 0) {
@@ -192,10 +192,13 @@ template void reduce<int>(int size, int threads, int blocks, int *d_idata,
 template void reduce<float>(int size, int threads, int blocks, float *d_idata,
                             float *d_odata);
 
-std::vector<int> getSuppKeys(const std::string &filename) {
+template void reduce<long>(int size, int threads, int blocks, long *d_idata,
+                           long *d_odata);
+
+std::vector<long> getSuppKeys(const std::string &filename) {
   std::ifstream file(filename);
   std::string line;
-  std::vector<int> suppKeys;
+  std::vector<long> suppKeys;
 
   if (!file.is_open()) {
     std::cerr << "Error opening file!" << std::endl;
@@ -229,7 +232,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 
     while (std::getline(lineStream, value, '|')) {
       if (colIndex == suppkeyIndex) {
-        suppKeys.push_back(std::stoi(value)); // Convert to integer and store
+        suppKeys.push_back(std::stol(value)); // Convert to long and store
         break;
       }
       colIndex++;
@@ -241,7 +244,7 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 }
 
 // Function to pad a vector to the next power of 2
-void padToPowerOf2(std::vector<int> &vec) {
+void padToPowerOf2(std::vector<long> &vec) {
   int size = vec.size();
   int nextPowerOf2 =
       pow(2, std::ceil(std::log2(size))); // Find the next power of 2

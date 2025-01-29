@@ -249,7 +249,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
   int cpuFinalThreshold = 1;
   bool runShmoo = false;
 
-  std::vector<int> data = getSuppKeys(argv[1]);
+  std::vector<long> data = getSuppKeys(argv[1]);
   printf("%ld elements\n", data.size());
   padToPowerOf2(data);
   printf("%ld elements after padding to power of 2\n", data.size());
@@ -261,7 +261,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
   if (runShmoo) {
     shmoo<int>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
-    unsigned int bytes = data.size() * sizeof(int);
+    unsigned int bytes = data.size() * sizeof(long);
     printf("%d bytes\n", bytes);
 
     int *h_idata = (int *)malloc(bytes);
@@ -278,20 +278,20 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
       cpuFinalThreshold = 1;
     }
 
-    int *h_odata = (int *)malloc(numBlocks * sizeof(int));
+    long *h_odata = (long *)malloc(numBlocks * sizeof(long));
 
     printf("%d threads\n", numThreads);
     printf("%d blocks\n\n", numBlocks);
 
-    int *d_idata = NULL;
-    int *d_odata = NULL;
+    long *d_idata = NULL;
+    long *d_odata = NULL;
 
     CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-    CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(int)));
+    CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(long)));
 
     // copy data directly to device memory
     CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-    CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(int),
+    CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(long),
                            cudaMemcpyHostToDevice));
 
     // warm-up
@@ -302,7 +302,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
     int gpu_result = 0;
 
     float avg_time;
-    gpu_result = benchmarkReduce<int>(size, numThreads, numBlocks, maxThreads,
+    gpu_result = benchmarkReduce<long>(size, numThreads, numBlocks, maxThreads,
                                       maxBlocks, testIterations,
                                       cpuFinalReduction, cpuFinalThreshold,
                                       h_odata, d_idata, d_odata, &avg_time);
@@ -318,7 +318,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
     double threshold = 0;
     double diff = 0;
 
-    printf("\nGPU result = %d\n", (int)gpu_result);
+    printf("\nGPU result = %ld\n", gpu_result);
     printf("CPU result = %ld\n\n", cpu_result);
 
     // cleanup
