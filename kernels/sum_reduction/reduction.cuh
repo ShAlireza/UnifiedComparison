@@ -435,11 +435,11 @@ void reduce(int size, int threads, int blocks, int whichKernel, T *d_idata,
       break;
     }
   }
+}
+template void reduce<int>(int size, int threads, int blocks, int whichKernel,
+                          int *d_idata, int *d_odata);
 
-  template void reduce<int>(int size, int threads, int blocks, int whichKernel,
-                            int *d_idata, int *d_odata);
-
-  template void reduce<float>(int size, int threads, int blocks,
-                              int whichKernel, float *d_idata, float *d_odata);
+template void reduce<float>(int size, int threads, int blocks, int whichKernel,
+                            float *d_idata, float *d_odata);
 
 #endif // #ifndef _REDUCE_KERNEL_H_
