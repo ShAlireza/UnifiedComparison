@@ -260,13 +260,14 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   int cpuFinalThreshold = 1;
   bool runShmoo = false;
 
-  printf("%d elements\n", size);
+  std::vector<int> data = getSuppKeys(argv[1]);
+  printf("%ld elements\n", data.size());
+
   printf("%d threads (max)\n", maxThreads);
 
   if (runShmoo) {
     shmoo<T>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
-    std::vector<int> data = getSuppKeys(argv[1]);
     unsigned int bytes = data.size() * sizeof(T);
 
     T *h_idata = (T *)data.data();
