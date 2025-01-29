@@ -253,7 +253,6 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
 }
 
 template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
-  int size = 1 << 24;
   int maxThreads = 1024;
   int maxBlocks = 64;
   bool cpuFinalReduction = false;
@@ -265,22 +264,21 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
   padToPowerOf2(data);
   printf("%ld elements after padding to power of 2\n", data.size());
 
+  int size = data.size();
+
   printf("%d threads (max)\n", maxThreads);
 
   if (runShmoo) {
     shmoo<T>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
     unsigned int bytes = data.size() * sizeof(T);
+    printf("%d bytes\n", bytes);
 
-    T *h_idata = (T *)data.data();
+    T *h_idata = (T *)malloc(bytes);
 
-    // for (int i = 0; i < size; i++) {
-    //   if (datatype == REDUCE_INT) {
-    //     h_idata[i] = (T)(rand() & 0xFF);
-    //   } else {
-    //     h_idata[i] = (rand() & 0xFF) / (T)RAND_MAX;
-    //   }
-    // }
+    for (int i = 0; i < size; i++) {
+      h_idata[i] = (T)data[i];
+    }
 
     int numBlocks = 0;
     int numThreads = 0;
