@@ -295,7 +295,7 @@ bool runTest(int argc, char **argv, ReduceType datatype) {
                            cudaMemcpyHostToDevice));
 
     // warm-up
-    reduce<int>(size, numThreads, numBlocks, d_idata, d_odata);
+    reduce<long>(size, numThreads, numBlocks, d_idata, d_odata);
 
     int testIterations = 5;
 
