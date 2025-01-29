@@ -4,7 +4,7 @@
 
 enum ReduceType { REDUCE_INT, REDUCE_FLOAT };
 
-template <class T> bool runTest(int argc, char **argv, ReduceType datatype);
+bool runTest(int argc, char **argv, ReduceType datatype);
 
 #define MAX_BLOCK_DIM_SIZE 65535
 #define CHECK_ERROR(err)                                                       \
@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
 
   bool bResult = false;
 
-  bResult = runTest<int>(argc, argv, datatype);
+  bResult = runTest(argc, argv, datatype);
 
   printf(bResult ? "Test passed\n" : "Test failed!\n");
 }
