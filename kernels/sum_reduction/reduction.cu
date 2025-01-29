@@ -219,7 +219,7 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
   printf("Time in nanoseconds for various numbers of elements. \n");
 
   for (int i = minN; i <= maxN; i *= 2) {
-    printf(", %d", i);
+    printf("|%d", i);
   }
 
   for (int i = minN; i <= maxN; i *= 2) {
