@@ -267,17 +267,17 @@ template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
     shmoo<T>(1, 33554432, maxThreads, maxBlocks, datatype);
   } else {
     std::vector<int> data = getSuppKeys(argv[1]);
-    unsigned int bytes = size * sizeof(T);
+    unsigned int bytes = data.size() * sizeof(T);
 
     T *h_idata = (T *)data.data();
 
-    for (int i = 0; i < size; i++) {
-      if (datatype == REDUCE_INT) {
-        h_idata[i] = (T)(rand() & 0xFF);
-      } else {
-        h_idata[i] = (rand() & 0xFF) / (T)RAND_MAX;
-      }
-    }
+    // for (int i = 0; i < size; i++) {
+    //   if (datatype == REDUCE_INT) {
+    //     h_idata[i] = (T)(rand() & 0xFF);
+    //   } else {
+    //     h_idata[i] = (rand() & 0xFF) / (T)RAND_MAX;
+    //   }
+    // }
 
     int numBlocks = 0;
     int numThreads = 0;
