@@ -241,8 +241,9 @@ void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
       reduceTime = -1.0;
     }
 
-    printf(", %.5f", reduceTime);
+    printf("|%.5f", reduceTime);
   }
+  printf("\n");
 
   free(h_idata);
   free(h_odata);
