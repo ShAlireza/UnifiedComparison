@@ -136,8 +136,6 @@ int main(int argc, char **argv) {
   cudaDeviceProp deviceProp = {0};
   int dev = 0;
 
-  printf("%s Starting...\n\n", sSDKsample);
-
   CHECK_ERROR(cudaGetDeviceProperties(&deviceProp, dev));
 
   if (!deviceProp.cooperativeLaunch) {
