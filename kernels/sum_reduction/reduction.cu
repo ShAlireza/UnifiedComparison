@@ -61,14 +61,14 @@ namespace cg = cooperative_groups;
   See the CUDA SDK "reduction" sample for more information.
 */
 
-__device__ void reduceBlock(int *sdata, const cg::thread_block &cta) {
+__device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
   const unsigned int tid = cta.thread_rank();
   cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
 
-  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<int>());
+  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
   cg::sync(cta);
 
-  int beta = 0;
+  long beta = 0;
   if (cta.thread_rank() == 0) {
     beta = 0;
     for (int i = 0; i < blockDim.x; i += tile32.size()) {
@@ -80,12 +80,12 @@ __device__ void reduceBlock(int *sdata, const cg::thread_block &cta) {
 }
 
 extern "C" __global__ void
-reduceSinglePassMultiBlockCG(const int *g_idata, int *g_odata, unsigned int n) {
+reduceSinglePassMultiBlockCG(const int *g_idata, long *g_odata, unsigned int n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
 
-  extern int __shared__ sdata[];
+  extern long __shared__ sdata[];
 
   sdata[block.thread_rank()] = 0;
 
@@ -112,7 +112,7 @@ reduceSinglePassMultiBlockCG(const int *g_idata, int *g_odata, unsigned int n) {
 
 void call_reduceSinglePassMultiBlockCG(int size, int threads, int numBlocks,
                                        int *d_idata, int *d_odata) {
-  int smemSize = threads * sizeof(int);
+  int smemSize = threads * sizeof(long);
   void *kernelArgs[] = {
       (void *)&d_idata,
       (void *)&d_odata,
@@ -151,19 +151,30 @@ int main(int argc, char **argv) {
   exit(bTestPassed ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
-template <class T> T reduceCPU(T *data, int size) {
-  T sum = data[0];
-  T c = (T)0.0;
+// template <class T> T reduceCPU(T *data, int size) {
+//   T sum = data[0];
+//   T c = (T)0.0;
+//
+//   for (int i = 1; i < size; i++) {
+//     T y = data[i] - c;
+//     T t = sum + y;
+//     c = (t - sum) - y;
+//     sum = t;
+//   }
+//
+//   return sum;
+// }
 
-  for (int i = 1; i < size; i++) {
-    T y = data[i] - c;
-    T t = sum + y;
-    c = (t - sum) - y;
-    sum = t;
+long reduceCPU(int *data, int size) {
+  long sum = 0;
+
+  for (int i = 0; i < size; i++) {
+    sum += data[i];
   }
 
   return sum;
 }
+
 
 unsigned int nextPow2(unsigned int x) {
   --x;
@@ -259,7 +270,7 @@ bool runTest(int argc, char **argv, int device) {
   int numBlocksPerSm = 0;
   CHECK_ERROR(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
       &numBlocksPerSm, reduceSinglePassMultiBlockCG, numThreads,
-      numThreads * sizeof(int)));
+      numThreads * sizeof(long)));
 
   int numSms = prop.multiProcessorCount;
 
@@ -300,7 +311,7 @@ bool runTest(int argc, char **argv, int device) {
          (size * sizeof(int)) / (reduceTime * 1.0e6));
 
   // compute reference solution
-  int cpu_result = reduceCPU<int>(h_idata, size);
+  int cpu_result = reduceCPU(h_idata, size);
   printf("GPU result = %d\n", gpu_result);
   printf("CPU result = %d\n", cpu_result);
 
