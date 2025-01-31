@@ -81,8 +81,8 @@ __device__ void reduceBlock(double *sdata, const cg::thread_block &cta) {
   cg::sync(cta);
 }
 
-extern "C" __global__ void reduceSinglePassMultiBlockCG(const float *g_idata,
-                                                        float *g_odata,
+extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
+                                                        int *g_odata,
                                                         unsigned int n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
@@ -114,7 +114,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const float *g_idata,
 }
 
 void call_reduceSinglePassMultiBlockCG(int size, int threads, int numBlocks,
-                                       float *d_idata, float *d_odata) {
+                                       int *d_idata, int *d_odata) {
   int smemSize = threads * sizeof(double);
   void *kernelArgs[] = {
       (void *)&d_idata,
@@ -195,10 +195,10 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
   }
 }
 
-float benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                      int maxBlocks, int testIterations, float *h_odata,
-                      float *d_idata, float *d_odata, int *total_time) {
-  float gpu_result = 0;
+int benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
+                      int maxBlocks, int testIterations, int *h_odata,
+                      int *d_idata, int *d_odata, int *total_time) {
+  int gpu_result = 0;
   cudaError_t error;
 
   printf("\nLaunching %s kernel\n",
@@ -218,7 +218,7 @@ float benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 
   // copy final sum from device to host
   CHECK_ERROR(
-      cudaMemcpy(&gpu_result, d_odata, sizeof(float), cudaMemcpyDeviceToHost));
+      cudaMemcpy(&gpu_result, d_odata, sizeof(int), cudaMemcpyDeviceToHost));
 
   *total_time = timer;
 
@@ -237,13 +237,13 @@ bool runTest(int argc, char **argv, int device) {
   CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
 
   // create random input data on CPU
-  unsigned int bytes = size * sizeof(float);
+  unsigned int bytes = size * sizeof(int);
 
-  float *h_idata = (float *)malloc(bytes);
+  int *h_idata = (int *)malloc(bytes);
 
   for (int i = 0; i < size; i++) {
     // Keep the numbers small so we don't get truncation error in the sum
-    h_idata[i] = (rand() & 0xFF) / (float)RAND_MAX;
+    h_idata[i] = 1;
   }
 
   // Determine the launch configuration (threads, blocks)
@@ -276,23 +276,23 @@ bool runTest(int argc, char **argv, int device) {
   printf("numBlocks: %d\n", numBlocks);
 
   // allocate mem for the result on host side
-  float *h_odata = (float *)malloc(numBlocks * sizeof(float));
+  int *h_odata = (int *)malloc(numBlocks * sizeof(int));
 
   // allocate device memory and data
-  float *d_idata = NULL;
-  float *d_odata = NULL;
+  int *d_idata = NULL;
+  int *d_odata = NULL;
 
   CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-  CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(float)));
+  CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(int)));
 
   // copy data directly to device memory
   CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-  CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(float),
+  CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(int),
                          cudaMemcpyHostToDevice));
 
   int testIterations = 5;
 
-  float gpu_result = 0;
+  int gpu_result = 0;
   int total_time;
 
   gpu_result =
@@ -305,12 +305,12 @@ bool runTest(int argc, char **argv, int device) {
          (size * sizeof(int)) / (reduceTime * 1.0e6));
 
   // compute reference solution
-  float cpu_result = reduceCPU<float>(h_idata, size);
-  printf("GPU result = %0.12f\n", gpu_result);
-  printf("CPU result = %0.12f\n", cpu_result);
+  int cpu_result = reduceCPU<int>(h_idata, size);
+  printf("GPU result = %d\n", gpu_result);
+  printf("CPU result = %d\n", cpu_result);
 
   double threshold = 1e-8 * size;
-  double diff = abs((double)gpu_result - (double)cpu_result);
+  double diff = abs(gpu_result - cpu_result);
   bTestPassed = (diff < threshold);
 
   free(h_idata);
