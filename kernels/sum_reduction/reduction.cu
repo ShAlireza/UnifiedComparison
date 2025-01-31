@@ -284,7 +284,7 @@ bool runTest(int argc, char **argv, int device) {
 
   int testIterations = 5;
 
-  int gpu_result = 0;
+  long gpu_result = 0;
   int total_time;
 
   gpu_result =
@@ -297,9 +297,9 @@ bool runTest(int argc, char **argv, int device) {
          (size * sizeof(int)) / (reduceTime * 1.0e6));
 
   // compute reference solution
-  int cpu_result = reduceCPU(h_idata, size);
-  printf("GPU result = %d\n", gpu_result);
-  printf("CPU result = %d\n", cpu_result);
+  long cpu_result = reduceCPU(h_idata, size);
+  printf("GPU result = %ld\n", gpu_result);
+  printf("CPU result = %ld\n", cpu_result);
 
   double threshold = 1e-8 * size;
   double diff = abs(gpu_result - cpu_result);
