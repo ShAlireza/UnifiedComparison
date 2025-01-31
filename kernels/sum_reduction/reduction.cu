@@ -79,8 +79,9 @@ __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
   cg::sync(cta);
 }
 
-extern "C" __global__ void
-reduceSinglePassMultiBlockCG(const int *g_idata, long *g_odata, unsigned int n) {
+extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
+                                                        long *g_odata,
+                                                        unsigned int n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
@@ -151,20 +152,6 @@ int main(int argc, char **argv) {
   exit(bTestPassed ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
-// template <class T> T reduceCPU(T *data, int size) {
-//   T sum = data[0];
-//   T c = (T)0.0;
-//
-//   for (int i = 1; i < size; i++) {
-//     T y = data[i] - c;
-//     T t = sum + y;
-//     c = (t - sum) - y;
-//     sum = t;
-//   }
-//
-//   return sum;
-// }
-
 long reduceCPU(int *data, int size) {
   long sum = 0;
 
@@ -174,7 +161,6 @@ long reduceCPU(int *data, int size) {
 
   return sum;
 }
-
 
 unsigned int nextPow2(unsigned int x) {
   --x;
@@ -249,7 +235,7 @@ bool runTest(int argc, char **argv, int device) {
 
   for (int i = 0; i < size; i++) {
     // Keep the numbers small so we don't get truncation error in the sum
-    h_idata[i] = 1;
+    h_idata[i] = i;
   }
 
   // Determine the launch configuration (threads, blocks)
