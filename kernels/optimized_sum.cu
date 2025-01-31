@@ -1,131 +1,108 @@
-#include <cooperative_groups.h>
-#include <cstdio>
-#include <cuda_runtime.h>
-#include <iostream>
+// This program performs sum reduction with an optimization
+// removing warp bank conflicts
+// By: Nick from CoffeeBeforeArch
 
-#define BLOCK_SIZE 256
-#define SHMEM_SIZE 256 * 4
+#include <assert.h>
+#include <cooperative_groups.h>
+#include <cuda_runtime.h>
+#include <device_launch_parameters.h>
+#include <iostream>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 using namespace cooperative_groups;
 
-__device__ void warp_reduce(volatile int *shmem_ptr, int tid) {
-  shmem_ptr[tid] += shmem_ptr[tid + 32];
-  shmem_ptr[tid] += shmem_ptr[tid + 16];
-  shmem_ptr[tid] += shmem_ptr[tid + 8];
-  shmem_ptr[tid] += shmem_ptr[tid + 4];
-  shmem_ptr[tid] += shmem_ptr[tid + 2];
-  shmem_ptr[tid] += shmem_ptr[tid + 1];
-}
+// Reduces a thread group to a single element
+__device__ int reduce_sum(thread_group g, int *temp, int val) {
+  int lane = g.thread_rank();
 
-__global__ void sum_reduction1(int *inputs, int *outputs) {
-  // Allocate shared memory
-  __shared__ int partial_sum[SHMEM_SIZE];
-
-  // Calculate thread ID
-  int tid = threadIdx.x + blockIdx.x * blockDim.x;
-
-  // Load data to shared memory and do first add of reduction
-  // Vector now 2x as long as number of threads
-  int i = blockIdx.x * blockDim.x * 2 + threadIdx.x;
-
-  // Store first partial result instead of just the elements
-  partial_sum[threadIdx.x] = inputs[i] + inputs[i + blockDim.x];
-  __syncthreads();
-
-  // Start at 1/2 block stride and divide by 2 each iteration
-  // Stop early (call device function instead)
-  for (int s = blockDim.x / 2; s > 32; s >>= 1) {
-    // Each thread does work unless it is further than the stride
-    if (threadIdx.x < s) {
-      partial_sum[threadIdx.x] += partial_sum[threadIdx.x + s];
+  // Each thread adds its partial sum[i] to sum[lane+i]
+  for (int i = g.size() / 2; i > 0; i /= 2) {
+    temp[lane] = val;
+    // wait for all threads to store
+    g.sync();
+    if (lane < i) {
+      val += temp[lane + i];
     }
-    __syncthreads();
+    // wait for all threads to load
+    g.sync();
   }
-
-  if (threadIdx.x < 32) {
-    warp_reduce(partial_sum, threadIdx.x);
-  }
-
-  // Let the thread 0 for this block write it's result to main memory
-  // Result is indexed by this block
-  if (threadIdx.x == 0) {
-    outputs[blockIdx.x] = partial_sum[0];
-  }
+  // note: only thread 0 will return full sum
+  return val;
 }
 
+// Creates partials sums from the original array
 __device__ int thread_sum(int *input, int n) {
   int sum = 0;
   int tid = blockIdx.x * blockDim.x + threadIdx.x;
   for (int i = tid; i < n / 4; i += blockDim.x * gridDim.x) {
+    // Cast as int4
     int4 in = ((int4 *)input)[i];
     sum += in.x + in.y + in.z + in.w;
   }
-
   return sum;
 }
 
-__device__ int reduce_sum(thread_group g, int *temp, int value) {
-  int lane = g.thread_rank();
+__global__ void sum_reduction(int *sum, int *input, int n) {
+  // Create partial sums from the array
+  int my_sum = thread_sum(input, n);
 
-  // Each thread adds its partial sum[i] to sum[lane + i]
-  for (int i = g.size() / 2; i > 0; i /= 2) {
-    temp[lane] = value;
-    // Wait for all threads to store
-    g.sync();
-
-    if (lane < i) {
-      value += temp[lane + i];
-    }
-    // Wait for all threads to load
-    g.sync();
-  }
-  // note: only thread 0 will return full sum
-  return value;
-}
-
-__global__ void sum_reduction(int *sum, int *data, int n) {
-  int my_sum = thread_sum(data, n);
-
+  // Dynamic shared memory allocation
   extern __shared__ int temp[];
+
+  // Identifier for a TB
   auto g = this_thread_block();
+
+  // Reudce each TB
   int block_sum = reduce_sum(g, temp, my_sum);
 
+  // Collect the partial result from each TB
   if (g.thread_rank() == 0) {
     atomicAdd(sum, block_sum);
   }
 }
 
-void initialize_vector(int *data, int n) {
+void initialize_vector(int *v, int n) {
   for (int i = 0; i < n; i++) {
-    data[i] = 1;
+    v[i] = 1; // rand() % 10;
   }
 }
 
-int main(int argc, char *argv[]) {
+int main() {
+  // Vector size
   int n = 1 << 13;
   size_t bytes = n * sizeof(int);
 
+  // Original vector and result vector
   int *sum;
   int *data;
 
+  // Allocate using unified memory
   cudaMallocManaged(&sum, sizeof(int));
   cudaMallocManaged(&data, bytes);
 
+  // Initialize vector
   initialize_vector(data, n);
 
-  int GRID_SIZE = (n + BLOCK_SIZE - 1) / BLOCK_SIZE;
+  // TB Size
+  int TB_SIZE = 256;
 
-  sum_reduction<<<GRID_SIZE, BLOCK_SIZE, n * sizeof(int)>>>(sum, data, n);
+  // Grid Size (cut in half)
+  int GRID_SIZE = (n + TB_SIZE - 1) / TB_SIZE;
 
+  // Call kernel with dynamic shared memory (Could decrease this to fit larger
+  // data)
+  sum_reduction<<<GRID_SIZE, TB_SIZE, n * sizeof(int)>>>(sum, data, n);
+
+  // Synchronize the kernel
   cudaDeviceSynchronize();
 
-  // Print the results
-  for (int i = 0; i < n; i++) {
-    if (sum[i] != n) {
-      std::cout << sum[i] << " ";
-    }
-  }
-  std::cout << std::endl;
+  // printf("Accumulated result is %d \n", sum[0]);
+  // scanf("Press enter to continue: ");
+  assert(*sum == 8192);
 
-  std::cout << "Accumulated sum: " << sum[0] << std::endl;
+  printf("COMPLETED SUCCESSFULLY\n");
+
+  return 0;
 }
