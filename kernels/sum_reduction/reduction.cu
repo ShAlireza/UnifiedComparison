@@ -35,8 +35,6 @@
 
 #include <cuda_runtime.h>
 
-const char *sSDKsample = "reductionMultiBlockCG";
-
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
 #include <cuda_runtime_api.h>
@@ -63,14 +61,14 @@ namespace cg = cooperative_groups;
   See the CUDA SDK "reduction" sample for more information.
 */
 
-__device__ void reduceBlock(double *sdata, const cg::thread_block &cta) {
+__device__ void reduceBlock(int *sdata, const cg::thread_block &cta) {
   const unsigned int tid = cta.thread_rank();
   cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
 
-  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<double>());
+  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<int>());
   cg::sync(cta);
 
-  double beta = 0.0;
+  int beta = 0;
   if (cta.thread_rank() == 0) {
     beta = 0;
     for (int i = 0; i < blockDim.x; i += tile32.size()) {
@@ -81,14 +79,13 @@ __device__ void reduceBlock(double *sdata, const cg::thread_block &cta) {
   cg::sync(cta);
 }
 
-extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
-                                                        int *g_odata,
-                                                        unsigned int n) {
+extern "C" __global__ void
+reduceSinglePassMultiBlockCG(const int *g_idata, int *g_odata, unsigned int n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
 
-  extern double __shared__ sdata[];
+  extern int __shared__ sdata[];
 
   sdata[block.thread_rank()] = 0;
 
@@ -115,7 +112,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
 
 void call_reduceSinglePassMultiBlockCG(int size, int threads, int numBlocks,
                                        int *d_idata, int *d_odata) {
-  int smemSize = threads * sizeof(double);
+  int smemSize = threads * sizeof(int);
   void *kernelArgs[] = {
       (void *)&d_idata,
       (void *)&d_odata,
@@ -196,8 +193,8 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
 }
 
 int benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                      int maxBlocks, int testIterations, int *h_odata,
-                      int *d_idata, int *d_odata, int *total_time) {
+                    int maxBlocks, int testIterations, int *h_odata,
+                    int *d_idata, int *d_odata, int *total_time) {
   int gpu_result = 0;
   cudaError_t error;
 
@@ -264,7 +261,7 @@ bool runTest(int argc, char **argv, int device) {
   int numBlocksPerSm = 0;
   CHECK_ERROR(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
       &numBlocksPerSm, reduceSinglePassMultiBlockCG, numThreads,
-      numThreads * sizeof(double)));
+      numThreads * sizeof(int)));
 
   int numSms = prop.multiProcessorCount;
 
