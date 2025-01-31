@@ -1,56 +1,167 @@
-#include "reduction.cuh"
-#include <cstdio>
+
+/*
+  Parallel reduction
+
+  This sample shows how to perform a reduction operation on an array of values
+  to produce a single value in a single kernel (as opposed to two or more
+  kernel calls as shown in the "reduction" CUDA Sample).  Single-pass
+  reduction requires Cooperative Groups.
+
+  Reductions are a very common computation in parallel algorithms.  Any time
+  an array of values needs to be reduced to a single value using a binary
+  associative operator, a reduction can be used.  Example applications include
+  statistics computations such as mean and standard deviation, and image
+  processing applications such as finding the total luminance of an
+  image.
+
+  This code performs sum reductions, but any associative operator such as
+  min() or max() could also be used.
+
+  It assumes the input size is a power of 2.
+
+  COMMAND LINE ARGUMENTS
+
+  "--n=<N>"         :Specify the number of elements to reduce (default 33554432)
+  "--threads=<N>"   :Specify the number of threads per block (default 128)
+  "--maxblocks=<N>" :Specify the maximum number of thread blocks to launch
+ (kernel 6 only, default 64)
+*/
+
+#include <cstdlib>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include <cuda_runtime.h>
 
-enum ReduceType { REDUCE_INT, REDUCE_FLOAT };
+const char *sSDKsample = "reductionMultiBlockCG";
 
-template <class T> bool runTest(int argc, char **argv, ReduceType datatype);
+#include <cooperative_groups.h>
+#include <cooperative_groups/reduce.h>
+#include <cuda_runtime_api.h>
 
-#define MAX_BLOCK_DIM_SIZE 65535
+namespace cg = cooperative_groups;
+
 #define CHECK_ERROR(err)                                                       \
   if (err != cudaSuccess) {                                                    \
-    printf("Error: %s:%d, ", __FILE__, __LINE__);                              \
-    printf("code:%d, reason: %s\n", err, cudaGetErrorString(err));             \
+    printf("CUDA error: %s, line %d\n", cudaGetErrorString(err), __LINE__);    \
     exit(1);                                                                   \
   }
 
-extern "C" bool isPow2(unsigned int x) { return ((x & (x - 1)) == 0); }
+/*
+  Parallel sum reduction using shared memory
+  - takes log(n) steps for n input elements
+  - uses n/2 threads
+  - only works for power-of-2 arrays
 
-const char *getReduceTypeString(const ReduceType type) {
-  switch (type) {
-  case REDUCE_INT:
-    return "int";
-  case REDUCE_FLOAT:
-    return "float";
-  default:
-    return "unknown";
+  This version adds multiple elements per thread sequentially. This reduces the
+  overall cost of the algorithm while keeping the work complexity O(n) and the
+  step complexity O(log n).
+  (Brent's Theorem optimization)
+
+  See the CUDA SDK "reduction" sample for more information.
+*/
+
+__device__ void reduceBlock(double *sdata, const cg::thread_block &cta) {
+  const unsigned int tid = cta.thread_rank();
+  cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
+
+  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<double>());
+  cg::sync(cta);
+
+  double beta = 0.0;
+  if (cta.thread_rank() == 0) {
+    beta = 0;
+    for (int i = 0; i < blockDim.x; i += tile32.size()) {
+      beta += sdata[i];
+    }
+    sdata[0] = beta;
+  }
+  cg::sync(cta);
+}
+
+extern "C" __global__ void reduceSinglePassMultiBlockCG(const float *g_idata,
+                                                        float *g_odata,
+                                                        unsigned int n) {
+  // Handle to thread block group
+  cg::thread_block block = cg::this_thread_block();
+  cg::grid_group grid = cg::this_grid();
+
+  extern double __shared__ sdata[];
+
+  sdata[block.thread_rank()] = 0;
+
+  for (int i = grid.thread_rank(); i < n; i += grid.size()) {
+    sdata[block.thread_rank()] += g_idata[i];
+  }
+
+  cg::sync(block);
+
+  reduceBlock(sdata, block);
+
+  if (block.thread_rank() == 0) {
+    g_odata[blockIdx.x] = sdata[0];
+  }
+
+  cg::sync(grid);
+
+  if (grid.thread_rank() == 0) {
+    for (int block = 1; block < gridDim.x; block++) {
+      g_odata[0] += g_odata[block];
+    }
   }
 }
 
+void call_reduceSinglePassMultiBlockCG(int size, int threads, int numBlocks,
+                                       float *d_idata, float *d_odata) {
+  int smemSize = threads * sizeof(double);
+  void *kernelArgs[] = {
+      (void *)&d_idata,
+      (void *)&d_odata,
+      (void *)&size,
+  };
+
+  dim3 dimBlock(threads, 1, 1);
+  dim3 dimGrid(numBlocks, 1, 1);
+
+  cudaLaunchCooperativeKernel((void *)reduceSinglePassMultiBlockCG, dimGrid,
+                              dimBlock, kernelArgs, smemSize, NULL);
+  cudaError_t error = cudaGetLastError();
+  if (error != cudaSuccess)
+    printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
+           cudaGetErrorString(error));
+}
+
+bool runTest(int argc, char **argv, int device);
+
 int main(int argc, char **argv) {
-  printf("%s Starting...\n\n", argv[0]);
-
-  ReduceType datatype = REDUCE_INT;
-
-  cudaDeviceProp deviceProp;
+  cudaDeviceProp deviceProp = {0};
   int dev = 0;
-  CHECK_ERROR(cudaSetDevice(dev));
 
-  printf("Reducing array of type %s\n\n", getReduceTypeString(datatype));
+  printf("%s Starting...\n\n", sSDKsample);
 
-  bool bResult = false;
+  CHECK_ERROR(cudaGetDeviceProperties(&deviceProp, dev));
 
-  bResult = runTest<int>(argc, argv, datatype);
+  if (!deviceProp.cooperativeLaunch) {
+    printf("\nSelected GPU (%d) does not support Cooperative Kernel Launch, "
+           "Waiving the run\n",
+           dev);
+    exit(EXIT_FAILURE);
+  }
 
-  printf(bResult ? "Test passed\n" : "Test failed!\n");
+  bool bTestPassed = false;
+  bTestPassed = runTest(argc, argv, dev);
+
+  exit(bTestPassed ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
 template <class T> T reduceCPU(T *data, int size) {
   T sum = data[0];
-  T c = 0;
+  T c = (T)0.0;
 
   for (int i = 1; i < size; i++) {
-    int y = data[i] - c;
+    T y = data[i] - c;
     T t = sum + y;
     c = (t - sum) - y;
     sum = t;
@@ -69,270 +180,143 @@ unsigned int nextPow2(unsigned int x) {
   return ++x;
 }
 
-#ifndef MIN
-#define MIN(x, y) ((x < y) ? x : y)
-#endif
-
 void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
                             int &threads) {
-  // get device capability, to avoid block/grid size exceed the upper bound
-  cudaDeviceProp prop;
-  int device = 0;
-  CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
-
-  threads = (n < maxThreads * 2) ? nextPow2((n + 1) / 2) : maxThreads;
-  blocks = (n + (threads * 2 - 1)) / (threads * 2);
-
-  if ((float)threads * blocks >
-      (float)prop.maxGridSize[0] * prop.maxThreadsPerBlock) {
-    printf("n is too large, please choose a smaller number!\n");
+  if (n == 1) {
+    threads = 1;
+    blocks = 1;
+  } else {
+    CHECK_ERROR(cudaOccupancyMaxPotentialBlockSize(
+        &blocks, &threads, reduceSinglePassMultiBlockCG));
   }
 
-  if (blocks > prop.maxGridSize[0]) {
-    printf(
-        "Grid size <%d> exceeds the device capability <%d>, set block size as "
-        "%d (original %d)\n",
-        blocks, prop.maxGridSize[0], threads * 2, threads);
-
-    blocks /= 2;
-    threads *= 2;
+  if (maxBlocks < blocks) {
+    blocks = maxBlocks;
   }
-
-  blocks = MIN(maxBlocks, blocks);
 }
 
-template <class T>
-long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                     int maxBlocks, int testIterations, bool cpuFinalReduction,
-                     int cpuFinalThreshold, T *h_odata, T *d_idata, T *d_odata,
-                     float *avg_time) {
-  long gpu_result = 0;
-  bool needReadBack = true;
+float benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
+                      int maxBlocks, int testIterations, float *h_odata,
+                      float *d_idata, float *d_odata, int *total_time) {
+  float gpu_result = 0;
+  cudaError_t error;
 
-  T *d_intermediateSums;
-  CHECK_ERROR(cudaMalloc((void **)&d_intermediateSums, sizeof(T) * numBlocks));
+  printf("\nLaunching %s kernel\n",
+         "SinglePass Multi Block Cooperative Groups");
 
-  float total_time = 0;
+  int timer = 0;
   for (int i = 0; i < testIterations; ++i) {
     gpu_result = 0;
-
-    cudaDeviceSynchronize();
-
     auto start = std::chrono::high_resolution_clock::now();
-    reduce<T>(n, numThreads, numBlocks, d_idata, d_odata);
-
-    if (cpuFinalReduction) {
-      CHECK_ERROR(cudaMemcpy(h_odata, d_odata, numBlocks * sizeof(T),
-                             cudaMemcpyDeviceToHost));
-
-      printf("Computing total sum on CPU\n");
-      for (int i = 0; i < numBlocks; i++) {
-        printf("%d ", h_odata[i]);
-        gpu_result += h_odata[i];
-      }
-      printf("\n");
-
-      needReadBack = false;
-    } else {
-      int s = numBlocks;
-
-      while (s > cpuFinalThreshold) {
-        int threads = 0, blocks = 0;
-        getNumBlocksAndThreads(s, maxBlocks, maxThreads, blocks, threads);
-        CHECK_ERROR(cudaMemcpy(d_intermediateSums, d_odata, s * sizeof(T),
-                               cudaMemcpyDeviceToDevice));
-        reduce<T>(s, threads, blocks, d_intermediateSums, d_odata);
-
-        s = (s + (threads * 2 - 1)) / (threads * 2);
-      }
-
-      if (s > 1) {
-        CHECK_ERROR(cudaMemcpy(h_odata, d_odata, s * sizeof(T),
-                               cudaMemcpyDeviceToHost));
-
-        for (int i = 0; i < s; i++) {
-          gpu_result += h_odata[i];
-        }
-
-        needReadBack = false;
-      }
-    }
-
+    call_reduceSinglePassMultiBlockCG(n, numThreads, numBlocks, d_idata,
+                                      d_odata);
     cudaDeviceSynchronize();
     auto end = std::chrono::high_resolution_clock::now();
-    total_time +=
-        std::chrono::duration_cast<std::chrono::nanoseconds>(end - start)
-            .count();
+    timer += std::chrono::duration_cast<std::chrono::nanoseconds>(end - start)
+                 .count();
   }
 
-  if (needReadBack) {
-    CHECK_ERROR(
-        cudaMemcpy(&gpu_result, d_odata, sizeof(T), cudaMemcpyDeviceToHost));
-  }
-  CHECK_ERROR(cudaFree(d_intermediateSums));
+  // copy final sum from device to host
+  CHECK_ERROR(
+      cudaMemcpy(&gpu_result, d_odata, sizeof(float), cudaMemcpyDeviceToHost));
 
-  *avg_time = total_time / testIterations;
+  *total_time = timer;
+
   return gpu_result;
 }
 
-template <class T>
-void shmoo(int minN, int maxN, int maxThreads, int maxBlocks,
-           ReduceType datatype) {
-  unsigned int bytes = maxN * sizeof(T);
+bool runTest(int argc, char **argv, int device) {
+  int size = 1 << 25;
+  bool bTestPassed = false;
 
-  T *h_idata = (T *)malloc(bytes);
+  printf("%d elements\n", size);
 
-  for (int i = 0; i < maxN; i++) {
-    if (datatype == REDUCE_INT) {
-      h_idata[i] = (T)(rand() & 0xFF);
-    } else {
-      h_idata[i] = (rand() & 0xFF) / (T)RAND_MAX;
-    }
+  // Set the device to be used
+  cudaDeviceProp prop = {0};
+  CHECK_ERROR(cudaSetDevice(device));
+  CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
+
+  // create random input data on CPU
+  unsigned int bytes = size * sizeof(float);
+
+  float *h_idata = (float *)malloc(bytes);
+
+  for (int i = 0; i < size; i++) {
+    // Keep the numbers small so we don't get truncation error in the sum
+    h_idata[i] = (rand() & 0xFF) / (float)RAND_MAX;
   }
 
-  int maxNumBlocks = MIN(maxN / maxThreads, MAX_BLOCK_DIM_SIZE);
+  // Determine the launch configuration (threads, blocks)
+  int maxThreads = 0;
+  int maxBlocks = 0;
 
-  T *h_odata = (T *)malloc(maxNumBlocks * sizeof(T));
+  maxThreads = prop.maxThreadsPerBlock;
 
-  T *d_idata = NULL;
-  T *d_odata = NULL;
+  maxBlocks = prop.multiProcessorCount *
+              (prop.maxThreadsPerMultiProcessor / prop.maxThreadsPerBlock);
+
+  int numBlocks = 0;
+  int numThreads = 0;
+  getNumBlocksAndThreads(size, maxBlocks, maxThreads, numBlocks, numThreads);
+
+  // We calculate the occupancy to know how many block can actually fit on the
+  // GPU
+  int numBlocksPerSm = 0;
+  CHECK_ERROR(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
+      &numBlocksPerSm, reduceSinglePassMultiBlockCG, numThreads,
+      numThreads * sizeof(double)));
+
+  int numSms = prop.multiProcessorCount;
+
+  if (numBlocks > numBlocksPerSm * numSms) {
+    numBlocks = numBlocksPerSm * numSms;
+  }
+
+  printf("numThreads: %d\n", numThreads);
+  printf("numBlocks: %d\n", numBlocks);
+
+  // allocate mem for the result on host side
+  float *h_odata = (float *)malloc(numBlocks * sizeof(float));
+
+  // allocate device memory and data
+  float *d_idata = NULL;
+  float *d_odata = NULL;
 
   CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-  CHECK_ERROR(cudaMalloc((void **)&d_odata, maxNumBlocks * sizeof(T)));
+  CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(float)));
 
+  // copy data directly to device memory
   CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-  CHECK_ERROR(cudaMemcpy(d_odata, h_idata, maxNumBlocks * sizeof(T),
+  CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(float),
                          cudaMemcpyHostToDevice));
-
-  // warm-up
-  reduce<T>(maxN, maxThreads, maxNumBlocks, d_idata, d_odata);
 
   int testIterations = 5;
 
-  // print headers
-  printf("Time in nanoseconds for various numbers of elements. \n");
+  float gpu_result = 0;
+  int total_time;
 
-  for (int i = minN; i <= maxN; i *= 2) {
-    printf("|%d", i);
-  }
+  gpu_result =
+      benchmarkReduce(size, numThreads, numBlocks, maxThreads, maxBlocks,
+                      testIterations, h_odata, d_idata, d_odata, &total_time);
 
-  printf("\n");
+  float reduceTime = total_time / (float)testIterations;
+  printf("Average time: %f ms\n", reduceTime);
+  printf("Bandwidth:    %f GB/s\n\n",
+         (size * sizeof(int)) / (reduceTime * 1.0e6));
 
-  for (int i = minN; i <= maxN; i *= 2) {
-    auto start = std::chrono::high_resolution_clock::now();
-    int numBlocks = 0;
-    int numThreads = 0;
-    getNumBlocksAndThreads(i, maxBlocks, maxThreads, numBlocks, numThreads);
+  // compute reference solution
+  float cpu_result = reduceCPU<float>(h_idata, size);
+  printf("GPU result = %0.12f\n", gpu_result);
+  printf("CPU result = %0.12f\n", cpu_result);
 
-    float reduceTime;
-
-    if (numBlocks <= MAX_BLOCK_DIM_SIZE) {
-      benchmarkReduce(i, numThreads, numBlocks, maxThreads, maxBlocks,
-                      testIterations, false, 1, h_odata, d_idata, d_odata,
-                      &reduceTime);
-    } else {
-      reduceTime = -1.0;
-    }
-
-    printf("|%.5f", reduceTime);
-  }
-  printf("\n");
+  double threshold = 1e-8 * size;
+  double diff = abs((double)gpu_result - (double)cpu_result);
+  bTestPassed = (diff < threshold);
 
   free(h_idata);
   free(h_odata);
+  cudaFree(d_idata);
+  cudaFree(d_odata);
 
-  CHECK_ERROR(cudaFree(d_idata));
-  CHECK_ERROR(cudaFree(d_odata));
-}
-
-template <class T> bool runTest(int argc, char **argv, ReduceType datatype) {
-  int maxThreads = 256;
-  int maxBlocks = 64;
-  bool cpuFinalReduction = true;
-  int cpuFinalThreshold = 1;
-  bool runShmoo = false;
-
-  std::vector<long> data = getSuppKeys(argv[1]);
-  printf("%ld elements\n", data.size());
-  padToPowerOf2(data);
-  printf("%ld elements after padding to power of 2\n", data.size());
-
-  int size = data.size();
-
-  printf("%d threads (max)\n", maxThreads);
-
-  if (runShmoo) {
-    shmoo<int>(1, 33554432, maxThreads, maxBlocks, datatype);
-  } else {
-    unsigned int bytes = data.size() * sizeof(T);
-    printf("%d bytes\n", bytes);
-
-    T *h_idata = (T *)malloc(bytes);
-
-    for (int i = 0; i < size; i++) {
-      h_idata[i] = data[i];
-    }
-
-    int numBlocks = 0;
-    int numThreads = 0;
-    getNumBlocksAndThreads(size, maxBlocks, maxThreads, numBlocks, numThreads);
-
-    if (numBlocks == 1) {
-      cpuFinalThreshold = 1;
-    }
-
-    T *h_odata = (T *)malloc(numBlocks * sizeof(T));
-
-    printf("%d threads\n", numThreads);
-    printf("%d blocks\n\n", numBlocks);
-
-    T *d_idata = NULL;
-    T *d_odata = NULL;
-
-    CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-    CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(T)));
-
-    // copy data directly to device memory
-    CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-    CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(T),
-                           cudaMemcpyHostToDevice));
-
-    // warm-up
-    reduce<T>(size, numThreads, numBlocks, d_idata, d_odata);
-
-    int testIterations = 5;
-
-    T gpu_result = 0;
-
-    float avg_time;
-    gpu_result =
-        benchmarkReduce<T>(size, numThreads, numBlocks, maxThreads, maxBlocks,
-                           testIterations, cpuFinalReduction, cpuFinalThreshold,
-                           h_odata, d_idata, d_odata, &avg_time);
-    printf(
-        "Reduction, Throughput = %.4f GB/s, Time = %.5f s, Size = %u Elements, "
-        "NumDevsUsed = %d, Workgroup = %u\n",
-        1.0e-6 * ((double)bytes) / avg_time, avg_time, size, 1, numThreads);
-
-    // compute reference solution
-    T cpu_result = reduceCPU<T>(h_idata, size);
-
-    int precision = 0;
-    double threshold = 0;
-    double diff = 0;
-
-    printf("\nGPU result = %ld\n", gpu_result);
-    printf("CPU result = %ld\n\n", cpu_result);
-
-    // cleanup
-    // free(h_idata);
-    free(h_odata);
-
-    CHECK_ERROR(cudaFree(d_idata));
-    CHECK_ERROR(cudaFree(d_odata));
-
-    return (gpu_result == cpu_result);
-  }
-
-  return true;
+  return bTestPassed;
 }
