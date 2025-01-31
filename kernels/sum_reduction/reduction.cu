@@ -224,7 +224,6 @@ bool runTest(int argc, char **argv, int device) {
   int size = 1 << 25;
   bool bTestPassed = false;
 
-  printf("%d elements\n", size);
 
   // Set the device to be used
   cudaDeviceProp prop = {0};
@@ -240,6 +239,7 @@ bool runTest(int argc, char **argv, int device) {
 
   size = suppKeys.size();
   bytes = suppKeys.size() * sizeof(int);
+  printf("%d elements\n", size);
 
   int *h_idata = (int *)malloc(bytes);
 
