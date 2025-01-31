@@ -187,10 +187,10 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
   }
 }
 
-int benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
+long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
                     int maxBlocks, int testIterations, int *h_odata,
                     int *d_idata, int *d_odata, int *total_time) {
-  int gpu_result = 0;
+  long gpu_result = 0;
   cudaError_t error;
 
   printf("\nLaunching %s kernel\n",
