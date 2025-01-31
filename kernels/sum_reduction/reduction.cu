@@ -302,9 +302,12 @@ bool runTest(int argc, char **argv, int device) {
                       testIterations, h_odata, d_idata, d_odata, &total_time);
 
   float reduceTime = total_time / (float)testIterations;
-  printf("Average time: %f ms\n", reduceTime);
-  printf("Bandwidth:    %f GB/s\n\n",
-         (size * sizeof(int)) / (reduceTime * 1.0e6));
+  float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
+  printf("Average time: %f ns\n", reduceTime);
+  // printf("Bandwidth:    %f GB/s\n\n",
+  //        (size * sizeof(int)) / (reduceTime * 1.0e6));
+  printf("Bandwidth (GB/s): %f\n",
+         data_size_GB * 1000 * 1000 * 1000 / reduceTime);
 
   // compute reference solution
   long cpu_result = reduceCPU(h_idata, size);
