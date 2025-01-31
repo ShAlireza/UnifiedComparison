@@ -98,7 +98,7 @@ int main() {
   // Synchronize the kernel
   cudaDeviceSynchronize();
 
-  // printf("Accumulated result is %d \n", sum[0]);
+  printf("Accumulated result is %d \n", sum[0]);
   // scanf("Press enter to continue: ");
   assert(*sum == 8192);
 
