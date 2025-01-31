@@ -10,10 +10,10 @@
 #include <string>
 #include <vector>
 
-std::vector<long> getSuppKeys(const std::string &filename) {
+std::vector<int> getSuppKeys(const std::string &filename) {
   std::ifstream file(filename);
   std::string line;
-  std::vector<long> suppKeys;
+  std::vector<int> suppKeys;
 
   if (!file.is_open()) {
     std::cerr << "Error opening file!" << std::endl;
@@ -47,7 +47,7 @@ std::vector<long> getSuppKeys(const std::string &filename) {
 
     while (std::getline(lineStream, value, '|')) {
       if (colIndex == suppkeyIndex) {
-        suppKeys.push_back(std::stol(value)); // Convert to long and store
+        suppKeys.push_back(std::stoi(value)); // Convert to int and store
         break;
       }
       colIndex++;
@@ -59,7 +59,7 @@ std::vector<long> getSuppKeys(const std::string &filename) {
 }
 
 // Function to pad a vector to the next power of 2
-void padToPowerOf2(std::vector<long> &vec) {
+void padToPowerOf2(std::vector<int> &vec) {
   int size = vec.size();
   int nextPowerOf2 =
       pow(2, std::ceil(std::log2(size))); // Find the next power of 2

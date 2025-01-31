@@ -32,12 +32,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 
 #include <cuda_runtime.h>
 
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
 #include <cuda_runtime_api.h>
+
+#include "reduction.cuh"
 
 namespace cg = cooperative_groups;
 
@@ -188,8 +191,8 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
 }
 
 long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
-                    int maxBlocks, int testIterations, int *h_odata,
-                    int *d_idata, int *d_odata, int *total_time) {
+                     int maxBlocks, int testIterations, int *h_odata,
+                     int *d_idata, int *d_odata, int *total_time) {
   long gpu_result = 0;
   cudaError_t error;
 
@@ -231,11 +234,18 @@ bool runTest(int argc, char **argv, int device) {
   // create random input data on CPU
   unsigned int bytes = size * sizeof(int);
 
+  std::vector<int> suppKeys = getSuppKeys(argv[1]);
+
+  padToPowerOf2(suppKeys);
+
+  size = suppKeys.size();
+  bytes = suppKeys.size() * sizeof(int);
+
   int *h_idata = (int *)malloc(bytes);
 
   for (int i = 0; i < size; i++) {
     // Keep the numbers small so we don't get truncation error in the sum
-    h_idata[i] = i;
+    h_idata[i] = suppKeys[i];
   }
 
   // Determine the launch configuration (threads, blocks)
