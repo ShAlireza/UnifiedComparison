@@ -1,32 +1,3 @@
-
-/*
-  Parallel reduction
-
-  This sample shows how to perform a reduction operation on an array of values
-  to produce a single value in a single kernel (as opposed to two or more
-  kernel calls as shown in the "reduction" CUDA Sample).  Single-pass
-  reduction requires Cooperative Groups.
-
-  Reductions are a very common computation in parallel algorithms.  Any time
-  an array of values needs to be reduced to a single value using a binary
-  associative operator, a reduction can be used.  Example applications include
-  statistics computations such as mean and standard deviation, and image
-  processing applications such as finding the total luminance of an
-  image.
-
-  This code performs sum reductions, but any associative operator such as
-  min() or max() could also be used.
-
-  It assumes the input size is a power of 2.
-
-  COMMAND LINE ARGUMENTS
-
-  "--n=<N>"         :Specify the number of elements to reduce (default 33554432)
-  "--threads=<N>"   :Specify the number of threads per block (default 128)
-  "--maxblocks=<N>" :Specify the maximum number of thread blocks to launch
- (kernel 6 only, default 64)
-*/
-
 #include <cstdlib>
 #include <math.h>
 #include <stdio.h>
@@ -49,20 +20,6 @@ namespace cg = cooperative_groups;
     printf("CUDA error: %s, line %d\n", cudaGetErrorString(err), __LINE__);    \
     exit(1);                                                                   \
   }
-
-/*
-  Parallel sum reduction using shared memory
-  - takes log(n) steps for n input elements
-  - uses n/2 threads
-  - only works for power-of-2 arrays
-
-  This version adds multiple elements per thread sequentially. This reduces the
-  overall cost of the algorithm while keeping the work complexity O(n) and the
-  step complexity O(log n).
-  (Brent's Theorem optimization)
-
-  See the CUDA SDK "reduction" sample for more information.
-*/
 
 __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
   const unsigned int tid = cta.thread_rank();
@@ -149,10 +106,9 @@ int main(int argc, char **argv) {
     exit(EXIT_FAILURE);
   }
 
-  bool bTestPassed = false;
-  bTestPassed = runTest(argc, argv, dev);
+  runTest(argc, argv, dev);
 
-  exit(bTestPassed ? EXIT_SUCCESS : EXIT_FAILURE);
+  return 0;
 }
 
 long reduceCPU(int *data, int size) {
@@ -163,16 +119,6 @@ long reduceCPU(int *data, int size) {
   }
 
   return sum;
-}
-
-unsigned int nextPow2(unsigned int x) {
-  --x;
-  x |= x >> 1;
-  x |= x >> 2;
-  x |= x >> 4;
-  x |= x >> 8;
-  x |= x >> 16;
-  return ++x;
 }
 
 void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
@@ -221,17 +167,14 @@ long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 }
 
 bool runTest(int argc, char **argv, int device) {
-  int size = 1 << 25;
-  bool bTestPassed = false;
-
+  int size;
 
   // Set the device to be used
   cudaDeviceProp prop = {0};
   CHECK_ERROR(cudaSetDevice(device));
   CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
 
-  // create random input data on CPU
-  unsigned int bytes = size * sizeof(int);
+  unsigned int bytes;
 
   std::vector<int> suppKeys = getSuppKeys(argv[1]);
 
@@ -244,7 +187,6 @@ bool runTest(int argc, char **argv, int device) {
   int *h_idata = (int *)malloc(bytes);
 
   for (int i = 0; i < size; i++) {
-    // Keep the numbers small so we don't get truncation error in the sum
     h_idata[i] = suppKeys[i];
   }
 
@@ -288,9 +230,14 @@ bool runTest(int argc, char **argv, int device) {
   CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(int)));
 
   // copy data directly to device memory
+  auto start = std::chrono::high_resolution_clock::now();
   CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
   CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(int),
                          cudaMemcpyHostToDevice));
+  auto end = std::chrono::high_resolution_clock::now();
+
+  int transfer_time =
+      std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
   int testIterations = 5;
 
@@ -303,6 +250,7 @@ bool runTest(int argc, char **argv, int device) {
 
   float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
+  printf("Transfer time: %d ns\n", transfer_time);
   printf("Average time: %f ns\n", reduceTime);
   // printf("Bandwidth:    %f GB/s\n\n",
   //        (size * sizeof(int)) / (reduceTime * 1.0e6));
@@ -323,5 +271,5 @@ bool runTest(int argc, char **argv, int device) {
   cudaFree(d_idata);
   cudaFree(d_odata);
 
-  return bTestPassed;
+  return true;
 }

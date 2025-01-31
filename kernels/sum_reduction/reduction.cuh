@@ -1,8 +1,6 @@
 #ifndef _REDUCE_KERNEL_H_
 #define _REDUCE_KERNEL_H_
 
-#include <cooperative_groups.h>
-#include <cooperative_groups/reduce.h>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -62,10 +60,10 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 void padToPowerOf2(std::vector<int> &vec) {
   int size = vec.size();
   int nextPowerOf2 =
-      pow(2, std::ceil(std::log2(size))); // Find the next power of 2
+      pow(2, std::ceil(std::log2(size)));
 
   while (vec.size() < nextPowerOf2) {
-    vec.push_back(0); // Pad with zeros
+    vec.push_back(0);
   }
 }
 #endif // #ifndef _REDUCE_KERNEL_H_
