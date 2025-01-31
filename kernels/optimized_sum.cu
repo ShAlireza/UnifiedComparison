@@ -93,7 +93,7 @@ int main() {
 
   // Call kernel with dynamic shared memory (Could decrease this to fit larger
   // data)
-  sum_reduction<<<GRID_SIZE, TB_SIZE, n * sizeof(int)>>>(sum, data, n);
+  sum_reduction<<<GRID_SIZE / 4, TB_SIZE, n * sizeof(int)>>>(sum, data, n);
 
   // Synchronize the kernel
   cudaDeviceSynchronize();
