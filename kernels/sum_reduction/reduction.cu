@@ -63,7 +63,7 @@ namespace cg = cooperative_groups;
 
 __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
   const unsigned int tid = cta.thread_rank();
-  cg::thread_block_tile<64> tile32 = cg::tiled_partition<64>(cta);
+  cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
 
   sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
   cg::sync(cta);
@@ -210,7 +210,7 @@ long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 
   // copy final sum from device to host
   CHECK_ERROR(
-      cudaMemcpy(&gpu_result, d_odata, sizeof(int), cudaMemcpyDeviceToHost));
+      cudaMemcpy(&gpu_result, d_odata, sizeof(long), cudaMemcpyDeviceToHost));
 
   *total_time = timer;
 
