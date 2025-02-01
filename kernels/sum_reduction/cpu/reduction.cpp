@@ -58,7 +58,7 @@ int main(int argc, char *argv[]) {
 
   std::vector<int> data = getSuppKeys(argv[1]);
 
-  int test_count = 5;
+  int test_count = 10;
   float total_time = 0;
   int run_mode = std::stoi(argv[2]);
 
