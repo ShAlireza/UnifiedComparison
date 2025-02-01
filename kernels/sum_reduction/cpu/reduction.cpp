@@ -1,3 +1,4 @@
+#include <iomanip>
 #if PARALLEL
 #include <execution>
 #define SEQ std::execution::seq,
@@ -30,8 +31,9 @@ int main(int argc, char *argv[]) {
     const std::vector<int> data = getSuppKeys(argv[1]);
 
     eval([&data] {
-      return std::make_pair("std::reduce",
-                            std::reduce(std::execution::par, data.begin(), data.end(), 0L));
+      return std::make_pair(
+          "std::reduce",
+          std::reduce(std::execution::par, data.begin(), data.end(), 0L));
     });
   }
 }
