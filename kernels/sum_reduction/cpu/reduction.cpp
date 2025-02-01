@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
   }
 
   std::cout << "========================================" << std::endl;
-  printf("Total time: %.6fns\n", total_time);
+  printf("Average time: %.6fns\n", total_time / test_count);
 
   return 0;
 }
