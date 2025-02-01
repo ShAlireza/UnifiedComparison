@@ -53,24 +53,44 @@ int main(int argc, char *argv[]) {
     const std::chrono::duration<double, std::milli> ms = end - start;
     std::cout << std::setw(28) << std::left << name << "sum: " << result << '\t'
               << "time: " << ms.count() << "ms" << std::endl;
-    return result;
+    return ms.count();
   };
 
   std::vector<int> data = getSuppKeys(argv[1]);
 
+  int test_count = 5;
+  float total_time = 0;
   int run_mode = std::stoi(argv[2]);
 
   long result;
   if (run_mode == 0) {
-
-    result = eval([&data]() { return std::make_pair("Cpp", cpp_sum(data)); });
+    cpp_sum(data); // Warm up
+    for (int i = 0; i < test_count; i++) {
+      total_time +=
+          eval([&data]() { return std::make_pair("Cpp", cpp_sum(data)); });
+    }
   } else if (run_mode == 1) {
-    result =
-        eval([&data]() { return std::make_pair("OpenMP", openmp_sum(data)); });
+    openmp_sum(data); // Warm up
+    for (int i = 0; i < test_count; i++) {
+      total_time += eval(
+          [&data]() { return std::make_pair("OpenMP", openmp_sum(data)); });
+    }
   } else if (run_mode == 2) {
-    result =
-        eval([&data]() { return std::make_pair("Sequential", seq_sum(data)); });
+    seq_sum(data); // Warm up
+    for (int i = 0; i < test_count; i++) {
+      total_time +=
+          eval([&data]() { return std::make_pair("Seq", seq_sum(data)); });
+    }
   } else if (run_mode == 3) {
-    result = eval([&data]() { return std::make_pair("Loop", loop_sum(data)); });
+    loop_sum(data); // Warm up
+    for (int i = 0; i < test_count; i++) {
+      total_time +=
+          eval([&data]() { return std::make_pair("Loop", loop_sum(data)); });
+    }
   }
+
+  std::cout << "========================================" << std::endl;
+  std::cout << "Average time: " << total_time / test_count << "ms" << std::endl;
+
+  return 0;
 }
