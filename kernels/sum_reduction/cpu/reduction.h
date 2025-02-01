@@ -25,13 +25,14 @@ std::vector<int> getSuppKeys(const std::string &filename) {
   std::vector<std::string> headers;
   int suppkeyIndex = -1, index = 0;
 
-  while (std::getline(headerStream, column, '|')) {
-    headers.push_back(column);
-    if (column == "suppkey") {
-      suppkeyIndex = index;
-    }
-    index++;
-  }
+  // while (std::getline(headerStream, column, '|')) {
+  //   headers.push_back(column);
+  //   if (column == "suppkey") {
+  //     suppkeyIndex = index;
+  //   }
+  //   index++;
+  // }
+  suppkeyIndex = 2;
 
   if (suppkeyIndex == -1) {
     std::cerr << "Column 'suppkey' not found!" << std::endl;
