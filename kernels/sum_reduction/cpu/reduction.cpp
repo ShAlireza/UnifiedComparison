@@ -26,7 +26,7 @@ long cpp_sum(const std::vector<int> &data) {
 long openmp_sum(const std::vector<int> &data) {
   long sum = 0;
   int num_threads = omp_get_max_threads();
-#pragma omp parallel for reduction(+ : sum) num_threads(num_threads)
+#pragma omp parallel for reduction(+ : sum) num_threads(num_threads) simd
   for (size_t i = 0; i < data.size(); i++) {
     sum += data[i];
   }
@@ -52,7 +52,8 @@ int main(int argc, char *argv[]) {
     const auto [name, result] = fun();
     const auto end = std::chrono::high_resolution_clock::now();
     const std::chrono::duration<double, std::nano> ms = end - start;
-    // std::cout << std::setw(28) << std::left << name << "sum: " << result << '\t'
+    // std::cout << std::setw(28) << std::left << name << "sum: " << result <<
+    // '\t'
     //           << "time: " << ms.count() << "ms" << std::endl;
     return ms.count();
   };
