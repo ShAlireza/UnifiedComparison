@@ -41,7 +41,7 @@ __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
 
 extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
                                                         long *g_odata,
-                                                        unsigned int n) {
+                                                        long n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
@@ -50,7 +50,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
 
   sdata[block.thread_rank()] = 0;
 
-  for (int i = grid.thread_rank(); i < n; i += grid.size()) {
+  for (long i = grid.thread_rank(); i < n; i += grid.size()) {
     sdata[block.thread_rank()] += g_idata[i];
   }
 
@@ -71,7 +71,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
   }
 }
 
-void call_reduceSinglePassMultiBlockCG(int size, int threads, int numBlocks,
+void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
                                        int *d_idata, int *d_odata) {
   int smemSize = threads * sizeof(long);
   void *kernelArgs[] = {
@@ -111,17 +111,17 @@ int main(int argc, char **argv) {
   return 0;
 }
 
-long reduceCPU(int *data, int size) {
+long reduceCPU(int *data, long size) {
   long sum = 0;
 
-  for (int i = 0; i < size; i++) {
+  for (long i = 0; i < size; i++) {
     sum += data[i];
   }
 
   return sum;
 }
 
-void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
+void getNumBlocksAndThreads(long n, int maxBlocks, int maxThreads, int &blocks,
                             int &threads) {
   if (n == 1) {
     threads = 1;
@@ -136,7 +136,7 @@ void getNumBlocksAndThreads(int n, int maxBlocks, int maxThreads, int &blocks,
   }
 }
 
-long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
+long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
                      int maxBlocks, int testIterations, int *h_odata,
                      int *d_idata, int *d_odata, int *total_time) {
   long gpu_result = 0;
@@ -167,26 +167,26 @@ long benchmarkReduce(int n, int numThreads, int numBlocks, int maxThreads,
 }
 
 bool runTest(int argc, char **argv, int device) {
-  int size;
+  long size;
 
   // Set the device to be used
   cudaDeviceProp prop = {0};
   CHECK_ERROR(cudaSetDevice(device));
   CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
 
-  unsigned int bytes;
+  long bytes;
 
   std::vector<int> suppKeys = getSuppKeys(argv[1]);
 
   padToPowerOf2(suppKeys);
 
-  size = suppKeys.size();
-  bytes = suppKeys.size() * sizeof(int);
-  printf("%d elements\n", size);
+  size = (long)suppKeys.size();
+  bytes = (long)suppKeys.size() * (long)sizeof(int);
+  printf("%ld elements\n", size);
 
   int *h_idata = (int *)malloc(bytes);
 
-  for (int i = 0; i < size; i++) {
+  for (long i = 0; i < size; i++) {
     h_idata[i] = suppKeys[i];
   }
 
