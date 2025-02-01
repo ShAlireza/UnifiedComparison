@@ -51,14 +51,14 @@ int main(int argc, char *argv[]) {
     const auto [name, result] = fun();
     const auto end = std::chrono::high_resolution_clock::now();
     const std::chrono::duration<double, std::milli> ms = end - start;
-    std::cout << std::setw(28) << std::left << name << "sum: " << result << '\t'
-              << "time: " << ms.count() << "ms" << std::endl;
+    // std::cout << std::setw(28) << std::left << name << "sum: " << result << '\t'
+    //           << "time: " << ms.count() << "ms" << std::endl;
     return ms.count();
   };
 
   std::vector<int> data = getSuppKeys(argv[1]);
 
-  int test_count = 10;
+  int test_count = 100;
   float total_time = 0;
   int run_mode = std::stoi(argv[2]);
 
