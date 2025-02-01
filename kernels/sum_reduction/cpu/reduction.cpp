@@ -26,8 +26,9 @@ long cpp_sum(const std::vector<int> &data) {
 long openmp_sum(const std::vector<int> &data) {
   long sum = 0;
   int num_threads = omp_get_max_threads();
-#pragma omp parallel for reduction(+ : sum) num_threads(num_threads) simd
+#pragma omp parallel for reduction(+ : sum) num_threads(num_threads)
   for (size_t i = 0; i < data.size(); i++) {
+#pragma omp simd reduction(+ : sum)
     sum += data[i];
   }
 
