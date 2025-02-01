@@ -183,6 +183,7 @@ bool runTest(int argc, char **argv, int device) {
   size = (long)suppKeys.size();
   bytes = (long)suppKeys.size() * (long)sizeof(int);
   printf("%ld elements\n", size);
+  printf("%ld bytes\n", bytes);
 
   int *h_idata = (int *)malloc(bytes);
 
