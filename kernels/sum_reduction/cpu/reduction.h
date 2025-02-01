@@ -1,0 +1,52 @@
+#ifndef _REDUCE_H_
+#define _REDUCE_H_
+
+std::vector<int> getSuppKeys(const std::string &filename) {
+  std::ifstream file(filename);
+  std::string line;
+  std::vector<int> suppKeys;
+
+  if (!file.is_open()) {
+    std::cerr << "Error opening file!" << std::endl;
+    return suppKeys; // Return an empty vector if file cannot be opened
+  }
+
+  // Read the header line and find the index of 'suppkey'
+  std::getline(file, line);
+  std::stringstream headerStream(line);
+  std::string column;
+  std::vector<std::string> headers;
+  int suppkeyIndex = -1, index = 0;
+
+  while (std::getline(headerStream, column, '|')) {
+    headers.push_back(column);
+    if (column == "suppkey") {
+      suppkeyIndex = index;
+    }
+    index++;
+  }
+
+  if (suppkeyIndex == -1) {
+    std::cerr << "Column 'suppkey' not found!" << std::endl;
+    return suppKeys;
+  }
+
+  while (std::getline(file, line)) {
+    std::stringstream lineStream(line);
+    std::string value;
+    int colIndex = 0;
+
+    while (std::getline(lineStream, value, '|')) {
+      if (colIndex == suppkeyIndex) {
+        suppKeys.push_back(std::stoi(value)); // Convert to int and store
+        break;
+      }
+      colIndex++;
+    }
+  }
+
+  file.close();
+  return suppKeys;
+}
+
+#endif // #ifndef _REDUCE_H_
