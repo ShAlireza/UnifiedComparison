@@ -1,6 +1,13 @@
 #ifndef _REDUCE_H_
 #define _REDUCE_H_
 
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
 std::vector<int> getSuppKeys(const std::string &filename) {
   std::ifstream file(filename);
   std::string line;
