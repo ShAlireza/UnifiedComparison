@@ -67,7 +67,7 @@ int main(int argc, char *argv[]) {
     cpp_sum(data); // Warm up
     for (int i = 0; i < test_count; i++) {
       total_time +=
-          eval([&data]() { return std::make_pair("Cpp", cpp_sum(data)); });
+          eval([&data]() { return std::make_pair("CppPar", cpp_sum(data)); });
     }
   } else if (run_mode == 1) {
     openmp_sum(data); // Warm up
@@ -79,13 +79,13 @@ int main(int argc, char *argv[]) {
     seq_sum(data); // Warm up
     for (int i = 0; i < test_count; i++) {
       total_time +=
-          eval([&data]() { return std::make_pair("Seq", seq_sum(data)); });
+          eval([&data]() { return std::make_pair("CppSeq", seq_sum(data)); });
     }
   } else if (run_mode == 3) {
     loop_sum(data); // Warm up
     for (int i = 0; i < test_count; i++) {
       total_time +=
-          eval([&data]() { return std::make_pair("Loop", loop_sum(data)); });
+          eval([&data]() { return std::make_pair("CppLoop", loop_sum(data)); });
     }
   }
 
