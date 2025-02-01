@@ -85,10 +85,10 @@ void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
 
   cudaLaunchCooperativeKernel((void *)reduceSinglePassMultiBlockCG, dimGrid,
                               dimBlock, kernelArgs, smemSize, NULL);
-  cudaError_t error = cudaGetLastError();
-  if (error != cudaSuccess)
-    printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
-           cudaGetErrorString(error));
+  // cudaError_t error = cudaGetLastError();
+  // if (error != cudaSuccess)
+  //   printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
+  //          cudaGetErrorString(error));
 }
 
 bool runTest(int argc, char **argv, int device);

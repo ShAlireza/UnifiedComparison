@@ -1,4 +1,5 @@
 #include <iomanip>
+#include <ratio>
 #if PARALLEL
 #include <execution>
 #define SEQ std::execution::seq,
@@ -50,7 +51,7 @@ int main(int argc, char *argv[]) {
     const auto start = std::chrono::high_resolution_clock::now();
     const auto [name, result] = fun();
     const auto end = std::chrono::high_resolution_clock::now();
-    const std::chrono::duration<double, std::milli> ms = end - start;
+    const std::chrono::duration<double, std::nano> ms = end - start;
     // std::cout << std::setw(28) << std::left << name << "sum: " << result << '\t'
     //           << "time: " << ms.count() << "ms" << std::endl;
     return ms.count();
