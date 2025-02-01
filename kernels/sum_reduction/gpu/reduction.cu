@@ -10,6 +10,7 @@
 #include <cooperative_groups.h>
 #include <cooperative_groups/reduce.h>
 #include <cuda_runtime_api.h>
+#include <nvml.h>
 
 #include "reduction.cuh"
 
@@ -40,8 +41,7 @@ __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
 }
 
 extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
-                                                        long *g_odata,
-                                                        long n) {
+                                                        long *g_odata, long n) {
   // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
@@ -138,23 +138,41 @@ void getNumBlocksAndThreads(long n, int maxBlocks, int maxThreads, int &blocks,
 
 long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
                      int maxBlocks, int testIterations, int *h_odata,
-                     int *d_idata, int *d_odata, int *total_time) {
+                     int *d_idata, int *d_odata, int *total_time,
+                     unsigned int *total_power,
+                     unsigned long long *total_energy) {
   long gpu_result = 0;
   cudaError_t error;
+
+  nvmlInit();
+  nvmlDevice_t device;
+  nvmlDeviceGetHandleByIndex(0, &device);
 
   printf("\nLaunching %s kernel\n",
          "SinglePass Multi Block Cooperative Groups");
 
   int timer = 0;
+  unsigned long long energy = 0;
+  unsigned int power = 0;
   for (int i = 0; i < testIterations; ++i) {
     gpu_result = 0;
+    unsigned long long energy_start, energy_end;
+    unsigned int power_start, power_end;
+
+    nvmlDeviceGetTotalEnergyConsumption(device, &energy_start);
+    nvmlDeviceGetPowerUsage(device, &power_start);
     auto start = std::chrono::high_resolution_clock::now();
     call_reduceSinglePassMultiBlockCG(n, numThreads, numBlocks, d_idata,
                                       d_odata);
     cudaDeviceSynchronize();
     auto end = std::chrono::high_resolution_clock::now();
+    nvmlDeviceGetTotalEnergyConsumption(device, &energy_end);
+    nvmlDeviceGetPowerUsage(device, &power_end);
+
     timer += std::chrono::duration_cast<std::chrono::nanoseconds>(end - start)
                  .count();
+    energy += energy_end - energy_start;
+    power += power_end - power_start;
   }
 
   // copy final sum from device to host
@@ -162,6 +180,8 @@ long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
       cudaMemcpy(&gpu_result, d_odata, sizeof(long), cudaMemcpyDeviceToHost));
 
   *total_time = timer;
+  *total_power = power;
+  *total_energy = energy;
 
   return gpu_result;
 }
@@ -244,15 +264,19 @@ bool runTest(int argc, char **argv, int device) {
 
   long gpu_result = 0;
   int total_time;
+  unsigned long long energy;
+  unsigned int power;
 
-  gpu_result =
-      benchmarkReduce(size, numThreads, numBlocks, maxThreads, maxBlocks,
-                      testIterations, h_odata, d_idata, d_odata, &total_time);
+  gpu_result = benchmarkReduce(size, numThreads, numBlocks, maxThreads,
+                               maxBlocks, testIterations, h_odata, d_idata,
+                               d_odata, &total_time, &power, &energy);
 
   float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
   printf("Transfer time: %d ns\n", transfer_time);
   printf("Average time: %f ns\n", reduceTime);
+  printf("Average power: %f mW\n", power / (float)testIterations);
+  printf("Average energy: %f mJ\n", energy / (float)testIterations);
   // printf("Bandwidth:    %f GB/s\n\n",
   //        (size * sizeof(int)) / (reduceTime * 1.0e6));
   printf("Bandwidth (GB/s): %f\n",
