@@ -59,31 +59,40 @@ int main(int argc, char *argv[]) {
 
   std::vector<int> data = getSuppKeys(argv[1]);
 
+  int warmup_count = 5;
   int test_count = 5;
   float total_time = 0;
   int run_mode = std::stoi(argv[2]);
 
   long result;
   if (run_mode == 0) {
-    cpp_sum(data); // Warm up
+    for (int i = 0; i < warmup_count; i++) {
+      result = cpp_sum(data);
+    }
     for (int i = 0; i < test_count; i++) {
       total_time +=
           eval([&data]() { return std::make_pair("CppPar", cpp_sum(data)); });
     }
   } else if (run_mode == 1) {
-    openmp_sum(data); // Warm up
+    for (int i = 0; i < warmup_count; i++) {
+      result = openmp_sum(data);
+    }
     for (int i = 0; i < test_count; i++) {
       total_time += eval(
           [&data]() { return std::make_pair("OpenMP", openmp_sum(data)); });
     }
   } else if (run_mode == 2) {
-    seq_sum(data); // Warm up
+    for (int i = 0; i < warmup_count; i++) {
+      result = seq_sum(data);
+    }
     for (int i = 0; i < test_count; i++) {
       total_time +=
           eval([&data]() { return std::make_pair("CppSeq", seq_sum(data)); });
     }
   } else if (run_mode == 3) {
-    loop_sum(data); // Warm up
+    for (int i = 0; i < warmup_count; i++) {
+      result = loop_sum(data);
+    }
     for (int i = 0; i < test_count; i++) {
       total_time +=
           eval([&data]() { return std::make_pair("CppLoop", loop_sum(data)); });
