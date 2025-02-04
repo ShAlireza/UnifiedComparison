@@ -63,6 +63,8 @@ void padToPowerOf2(std::vector<int> &vec) {
   long nextPowerOf2 =
       pow(2, std::ceil(std::log2(size)));
 
+  std::cout << "Padding from " << size << " to " << nextPowerOf2 << std::endl;
+
   while (vec.size() < nextPowerOf2) {
     vec.push_back(0);
   }
