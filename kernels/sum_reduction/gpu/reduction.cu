@@ -197,7 +197,9 @@ bool runTest(int argc, char **argv, int device) {
 
   std::vector<int> suppKeys = getSuppKeys(argv[1]);
 
+  std::cout << "Padding to power of 2" << std::endl;
   padToPowerOf2(suppKeys);
+  std::cout <<"Done padding" << std::endl;
 
   size = (long)suppKeys.size();
   bytes = (long)suppKeys.size() * (long)sizeof(int);
