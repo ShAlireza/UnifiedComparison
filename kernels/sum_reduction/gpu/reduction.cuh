@@ -1,6 +1,7 @@
 #ifndef _REDUCE_KERNEL_H_
 #define _REDUCE_KERNEL_H_
 
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -58,8 +59,8 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 
 // Function to pad a vector to the next power of 2
 void padToPowerOf2(std::vector<int> &vec) {
-  int size = vec.size();
-  int nextPowerOf2 =
+  long size = vec.size();
+  long nextPowerOf2 =
       pow(2, std::ceil(std::log2(size)));
 
   while (vec.size() < nextPowerOf2) {

@@ -188,13 +188,12 @@ long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
 
 bool runTest(int argc, char **argv, int device) {
   long size;
+  long bytes;
 
   // Set the device to be used
   cudaDeviceProp prop = {0};
   CHECK_ERROR(cudaSetDevice(device));
   CHECK_ERROR(cudaGetDeviceProperties(&prop, device));
-
-  long bytes;
 
   std::vector<int> suppKeys = getSuppKeys(argv[1]);
 
