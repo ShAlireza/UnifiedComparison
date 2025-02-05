@@ -83,6 +83,9 @@ void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
   dim3 dimBlock(threads, 1, 1);
   dim3 dimGrid(numBlocks, 1, 1);
 
+  std::cout << "Threads: " << threads << std::endl;
+  std::cout << "Blocks: " << numBlocks << std::endl;
+
   cudaLaunchCooperativeKernel((void *)reduceSinglePassMultiBlockCG, dimGrid,
                               dimBlock, kernelArgs, smemSize, NULL);
   // cudaError_t error = cudaGetLastError();
@@ -199,7 +202,7 @@ bool runTest(int argc, char **argv, int device) {
 
   std::cout << "Padding to power of 2" << std::endl;
   padToPowerOf2(suppKeys);
-  std::cout <<"Done padding" << std::endl;
+  std::cout << "Done padding" << std::endl;
 
   size = (long)suppKeys.size();
   bytes = (long)suppKeys.size() * (long)sizeof(int);
