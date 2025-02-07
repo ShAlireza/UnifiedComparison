@@ -22,58 +22,106 @@ namespace cg = cooperative_groups;
     exit(1);                                                                   \
   }
 
-__device__ void groupby_block(long *sdata, const cg::thread_block &cta) {
-  const unsigned int tid = cta.thread_rank();
-  cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
+// #define LOCAL_HASHTABLE_SIZE 6144
+#define LOCAL_HASHTABLE_SIZE 2000
+#define LOCAL_N 2048
+#define LOCAL_MASK 2 * LOCAL_N - 2
 
-  sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
-  cg::sync(cta);
+#define GLOBAL_HASHTABLE_SIZE 4000000
+#define GLOBAL_N 4194304
+#define GLOBAL_MASK 2 * GLOBAL_N - 2
 
-  long beta = 0;
-  if (cta.thread_rank() == 0) {
-    beta = 0;
-    for (int i = 0; i < blockDim.x; i += tile32.size()) {
-      beta += sdata[i];
+// #define HASHTABLE_EMPTY 0xffffffff
+#define HASHTABLE_EMPTY -1
+
+// #define kEmpty 0
+
+typedef struct {
+  int key;
+  int value;
+} KeyValue;
+
+// 32 bit Murmur3 hash
+__device__ uint hash(uint k) {
+  k ^= k >> 16;
+  k *= 0x85ebca6b;
+  k ^= k >> 13;
+  k *= 0xc2b2ae35;
+  k ^= k >> 16;
+  return k & (LOCAL_HASHTABLE_SIZE - 1);
+}
+
+__device__ int first_slot(long key, uint mask) {
+  long h = key * 0x9E3779B9;
+  return ((int)(h ^ (h >> 32))) & mask;
+}
+
+__device__ int next_slot(int pos, uint mask) { return (pos + 2) & mask; }
+
+__device__ ulong to_offset(ulong address) { return (address >> 28); }
+
+__device__ void insert(KeyValue *hashTable, uint mask, int key, int value) {
+  int pos = first_slot(key, LOCAL_MASK);
+  int i = 0;
+  while (i < LOCAL_HASHTABLE_SIZE) {
+    int prev = atomicCAS(&hashTable[pos].key, HASHTABLE_EMPTY, key);
+    if (prev == HASHTABLE_EMPTY) {
+      hashTable[pos].key = key;
+      hashTable[pos].value = value;
+      return;
     }
-    sdata[0] = beta;
+    if (prev == key) {
+      atomicAdd(&hashTable[pos].value, value);
+      return;
+    }
+
+    pos = next_slot(pos, mask);
+    i++;
+  }
+}
+
+__device__ void groupby_block(KeyValue *sdata, KeyValue *results,
+                              const cg::thread_block &cta, int supplier_key) {
+  // cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
+
+  // sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
+  // int row = sdata[tid];
+  // cg::sync(cta);
+  insert(sdata, LOCAL_MASK, supplier_key, 1);
+
+  if (cta.thread_rank() == 0) {
+    for (int i = 0; i < LOCAL_HASHTABLE_SIZE; i++) {
+      if (sdata[i].key != HASHTABLE_EMPTY) {
+        insert(results, GLOBAL_MASK, sdata[i].key, sdata[i].value);
+      }
+    }
   }
   cg::sync(cta);
 }
 
-extern "C" __global__ void groupby(const int *g_idata,
-                                                        long *g_odata, long n) {
-  // Handle to thread block group
+extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
+  int work_per_thread = n / grid.size() + 1;
 
-  extern long __shared__ sdata[];
-
-  sdata[block.thread_rank()] = 0;
-
-  for (long i = grid.thread_rank(); i < n; i += grid.size()) {
-    sdata[block.thread_rank()] += g_idata[i];
+  extern KeyValue __shared__ sdata[];
+  // init sdata to -1
+  for (int i = block.thread_rank(); i < LOCAL_HASHTABLE_SIZE;
+       i += block.size()) {
+    sdata[i].key = HASHTABLE_EMPTY;
   }
-
   cg::sync(block);
 
-  groupby_block(sdata, block);
+  int supplier_key = g_idata[grid.thread_rank()];
 
-  if (block.thread_rank() == 0) {
-    g_odata[blockIdx.x] = sdata[0];
-  }
+  groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
 
   cg::sync(grid);
-
-  if (grid.thread_rank() == 0) {
-    for (int block = 1; block < gridDim.x; block++) {
-      g_odata[0] += g_odata[block];
-    }
-  }
 }
 
-void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
-                                       int *d_idata, int *d_odata) {
-  int smemSize = threads * sizeof(long);
+void call_groupby(long size, int threads, int numBlocks, int *d_idata,
+                  int *d_odata) {
+  int smemSize = LOCAL_HASHTABLE_SIZE * (sizeof(int) + sizeof(int));
   void *kernelArgs[] = {
       (void *)&d_idata,
       (void *)&d_odata,
@@ -82,15 +130,13 @@ void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
 
   dim3 dimBlock(threads, 1, 1);
   dim3 dimGrid(numBlocks, 1, 1);
-  std::cout << "Threads: " << threads << std::endl;
-  std::cout << "Blocks: " << numBlocks << std::endl;
 
-  cudaLaunchCooperativeKernel((void *)reduceSinglePassMultiBlockCG, dimGrid,
-                              dimBlock, kernelArgs, smemSize, NULL);
-  // cudaError_t error = cudaGetLastError();
-  // if (error != cudaSuccess)
-  //   printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
-  //          cudaGetErrorString(error));
+  cudaLaunchCooperativeKernel((void *)groupby, dimGrid, dimBlock, kernelArgs,
+                              smemSize, NULL);
+  cudaError_t error = cudaGetLastError();
+  if (error != cudaSuccess)
+    printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
+           cudaGetErrorString(error));
 }
 
 bool runTest(int argc, char **argv, int device);
@@ -129,8 +175,7 @@ void getNumBlocksAndThreads(long n, int maxBlocks, int maxThreads, int &blocks,
     threads = 1;
     blocks = 1;
   } else {
-    CHECK_ERROR(cudaOccupancyMaxPotentialBlockSize(
-        &blocks, &threads, reduceSinglePassMultiBlockCG));
+    CHECK_ERROR(cudaOccupancyMaxPotentialBlockSize(&blocks, &threads, groupby));
   }
 
   if (maxBlocks < blocks) {
@@ -138,12 +183,12 @@ void getNumBlocksAndThreads(long n, int maxBlocks, int maxThreads, int &blocks,
   }
 }
 
-long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
-                     int maxBlocks, int testIterations, int *h_odata,
-                     int *d_idata, int *d_odata, int *total_time,
-                     unsigned int *total_power,
-                     unsigned long long *total_energy) {
-  long gpu_result = 0;
+int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
+                       int maxBlocks, int testIterations, int *h_odata,
+                       int *d_idata, int *d_odata, int *total_time,
+                       unsigned int *total_power,
+                       unsigned long long *total_energy) {
+  int *gpu_result = (int *)malloc(GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2);
   cudaError_t error;
 
   nvmlInit();
@@ -164,8 +209,7 @@ long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
     nvmlDeviceGetTotalEnergyConsumption(device, &energy_start);
     nvmlDeviceGetPowerUsage(device, &power_start);
     auto start = std::chrono::high_resolution_clock::now();
-    call_reduceSinglePassMultiBlockCG(n, numThreads, numBlocks, d_idata,
-                                      d_odata);
+    call_groupby(n, numThreads, numBlocks, d_idata, d_odata);
     cudaDeviceSynchronize();
     auto end = std::chrono::high_resolution_clock::now();
     nvmlDeviceGetTotalEnergyConsumption(device, &energy_end);
@@ -177,9 +221,10 @@ long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
     power += power_end - power_start;
   }
 
-  // copy final sum from device to host
-  CHECK_ERROR(
-      cudaMemcpy(&gpu_result, d_odata, sizeof(long), cudaMemcpyDeviceToHost));
+  // copy final hash table from device to host
+  CHECK_ERROR(cudaMemcpy(&gpu_result, d_odata,
+                         GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2,
+                         cudaMemcpyDeviceToHost));
 
   *total_time = timer;
   *total_power = power;
@@ -199,9 +244,9 @@ bool runTest(int argc, char **argv, int device) {
 
   std::vector<int> suppKeys = getSuppKeys(argv[1]);
 
-  std::cout << "Padding to power of 2" << std::endl;
-  padToPowerOf2(suppKeys);
-  std::cout <<"Done padding" << std::endl;
+  // std::cout << "Padding to power of 2" << std::endl;
+  // padToPowerOf2(suppKeys);
+  // std::cout << "Done padding" << std::endl;
 
   size = (long)suppKeys.size();
   bytes = (long)suppKeys.size() * (long)sizeof(int);
@@ -231,8 +276,8 @@ bool runTest(int argc, char **argv, int device) {
   // GPU
   int numBlocksPerSm = 0;
   CHECK_ERROR(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
-      &numBlocksPerSm, reduceSinglePassMultiBlockCG, numThreads,
-      numThreads * sizeof(long)));
+      &numBlocksPerSm, groupby, numThreads,
+      LOCAL_HASHTABLE_SIZE * (sizeof(int) + sizeof(int))));
 
   int numSms = prop.multiProcessorCount;
 
@@ -240,24 +285,29 @@ bool runTest(int argc, char **argv, int device) {
     numBlocks = numBlocksPerSm * numSms;
   }
 
+  numThreads = maxThreads;
+  numBlocks = (size + numThreads - 1) / numThreads;
+
   printf("numThreads: %d\n", numThreads);
   printf("numBlocks: %d\n", numBlocks);
+  printf("Threads x Blocks: %ld\n", (long)numThreads * numBlocks);
 
   // allocate mem for the result on host side
-  int *h_odata = (int *)malloc(numBlocks * sizeof(int));
+  int *h_odata = (int *)malloc(GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2);
 
   // allocate device memory and data
   int *d_idata = NULL;
   int *d_odata = NULL;
 
   CHECK_ERROR(cudaMalloc((void **)&d_idata, bytes));
-  CHECK_ERROR(cudaMalloc((void **)&d_odata, numBlocks * sizeof(int)));
+  CHECK_ERROR(
+      cudaMalloc((void **)&d_odata, GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2));
+  CHECK_ERROR(cudaMemset(d_odata, HASHTABLE_EMPTY,
+                         GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2));
 
   // copy data directly to device memory
   auto start = std::chrono::high_resolution_clock::now();
   CHECK_ERROR(cudaMemcpy(d_idata, h_idata, bytes, cudaMemcpyHostToDevice));
-  CHECK_ERROR(cudaMemcpy(d_odata, h_idata, numBlocks * sizeof(int),
-                         cudaMemcpyHostToDevice));
   auto end = std::chrono::high_resolution_clock::now();
 
   int transfer_time =
@@ -265,14 +315,14 @@ bool runTest(int argc, char **argv, int device) {
 
   int testIterations = 5;
 
-  long gpu_result = 0;
+  int *gpu_result;
   int total_time;
   unsigned long long energy;
   unsigned int power;
 
-  gpu_result = benchmarkReduce(size, numThreads, numBlocks, maxThreads,
-                               maxBlocks, testIterations, h_odata, d_idata,
-                               d_odata, &total_time, &power, &energy);
+  gpu_result = benchmark_groupby(size, numThreads, numBlocks, maxThreads,
+                                 maxBlocks, testIterations, h_odata, d_idata,
+                                 d_odata, &total_time, &power, &energy);
 
   float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
