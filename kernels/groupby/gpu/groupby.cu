@@ -85,6 +85,7 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
   while (1) {
     int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
     if (prev == HASHTABLE_EMPTY) {
+      printf("Inserting key: %d, value: %d\n", key, value);
       hashTable[slot].key = key;
       hashTable[slot].value = value;
       return;
