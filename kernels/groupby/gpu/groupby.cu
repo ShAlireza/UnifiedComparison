@@ -359,7 +359,7 @@ bool runTest(int argc, char **argv, int device) {
   // }
   // printf("Total count from groupby: %d\n", total_count);
   //
-  // float reduceTime = total_time / (float)testIterations;
+  float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
   // printf("Transfer time: %d ns\n", transfer_time);
   printf("Average time: %f ns\n", reduceTime);
