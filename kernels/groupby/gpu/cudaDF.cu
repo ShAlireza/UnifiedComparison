@@ -1,6 +1,5 @@
 #include <cudf/column/column.hpp>
 #include <cudf/groupby.hpp>
-#include <cudf/io/functions.hpp>
 #include <cudf/table/table.hpp>
 #include <cudf/table/table_view.hpp>
 
