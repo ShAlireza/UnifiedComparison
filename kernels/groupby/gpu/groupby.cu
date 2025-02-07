@@ -114,7 +114,7 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
 
   int supplier_key = g_idata[grid.thread_rank()];
 
-  // groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
+  groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
 
   cg::sync(grid);
 }
@@ -343,7 +343,7 @@ bool runTest(int argc, char **argv, int device) {
 
   // compute reference solution
   // long cpu_result = reduceCPU(h_idata, size);
-  printf("GPU result = %ld\n", gpu_result);
+  // printf("GPU result = %ld\n", gpu_result);
   // printf("CPU result = %ld\n", cpu_result);
 
   // double threshold = 1e-8 * size;
