@@ -246,10 +246,10 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
   }
 
   // copy final hash table from device to host
-  printf("Copying final hash table from device to host\n");
-  CHECK_ERROR(cudaMemcpy((void *)h_odata, d_odata,
-                         GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2,
-                         cudaMemcpyDeviceToHost));
+  // printf("Copying final hash table from device to host\n");
+  // CHECK_ERROR(cudaMemcpy((void *)h_odata, d_odata,
+  //                        GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2,
+  //                        cudaMemcpyDeviceToHost));
 
   *total_time = timer;
   *total_power = power;
@@ -338,7 +338,7 @@ bool runTest(int argc, char **argv, int device) {
   int transfer_time =
       std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
-  int testIterations = 1;
+  int testIterations = 5;
 
   int *gpu_result;
   int total_time;
@@ -349,26 +349,26 @@ bool runTest(int argc, char **argv, int device) {
                                  maxBlocks, testIterations, h_odata, d_idata,
                                  d_odata, &total_time, &power, &energy);
 
-  printf("Results:\n");
-  int total_count = 0;
-  for (int i = 0; i < GLOBAL_HASHTABLE_SIZE; i += 2) {
-    if (gpu_result[i] != -1 && gpu_result[i] != 0) {
-      // printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
-      total_count += gpu_result[i + 1];
-    }
-  }
-  printf("Total count from groupby: %d\n", total_count);
-
-  float reduceTime = total_time / (float)testIterations;
+  // printf("Results:\n");
+  // int total_count = 0;
+  // for (int i = 0; i < GLOBAL_HASHTABLE_SIZE; i += 2) {
+  //   if (gpu_result[i] != -1 && gpu_result[i] != 0) {
+  //     // printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
+  //     total_count += gpu_result[i + 1];
+  //   }
+  // }
+  // printf("Total count from groupby: %d\n", total_count);
+  //
+  // float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
-  printf("Transfer time: %d ns\n", transfer_time);
+  // printf("Transfer time: %d ns\n", transfer_time);
   printf("Average time: %f ns\n", reduceTime);
   printf("Average power: %f mW\n", power / (float)testIterations);
   printf("Average energy: %f mJ\n", energy / (float)testIterations);
   // printf("Bandwidth:    %f GB/s\n\n",
   //        (size * sizeof(int)) / (reduceTime * 1.0e6));
-  printf("Bandwidth (GB/s): %f\n",
-         data_size_GB * 1000 * 1000 * 1000 / reduceTime);
+  // printf("Bandwidth (GB/s): %f\n",
+  //        data_size_GB * 1000 * 1000 * 1000 / reduceTime);
 
   // compute reference solution
   // long cpu_result = reduceCPU(h_idata, size);
