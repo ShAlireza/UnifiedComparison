@@ -79,12 +79,12 @@ int main() {
                                  d_aggregated_values, d_num_unique_out,
                                  cub::Sum(), num_items);
   cudaMalloc(&d_temp_storage, temp_storage_bytes);
-  auto std::chrono::high_resolution_clock::now();
+  auto start = std::chrono::high_resolution_clock::now();
   cub::DeviceReduce::ReduceByKey(d_temp_storage, temp_storage_bytes,
                                  d_keys_sorted, d_unique_keys, d_values_sorted,
                                  d_aggregated_values, d_num_unique_out,
                                  cub::Sum(), num_items);
-  auto std::chrono::high_resolution_clock::now();
+  auto end = std::chrono::high_resolution_clock::now();
 
   auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
   cudaFree(d_temp_storage);
