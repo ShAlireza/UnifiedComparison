@@ -94,7 +94,7 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
       return;
     }
     // slot = (slot + 1) & (hashtable_size - 1);
-    slot = (slot + 1) % (hashtable_size - 1);
+    slot = (slot + 1) % (hashtable_size);
   }
 }
 
