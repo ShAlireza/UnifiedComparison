@@ -23,7 +23,7 @@ namespace cg = cooperative_groups;
   }
 
 // #define LOCAL_HASHTABLE_SIZE 6144
-#define LOCAL_HASHTABLE_SIZE 6000
+#define LOCAL_HASHTABLE_SIZE 4000
 #define LOCAL_N 2048
 #define LOCAL_MASK 2 * LOCAL_N - 2
 
@@ -95,7 +95,8 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
       atomicAdd(&hashTable[slot].value, value);
       return;
     }
-    slot = (slot + 1) & (hashtable_size - 1);
+    // slot = (slot + 1) & (hashtable_size - 1);
+    slot = (slot + 1) % (hashtable_size - 1);
   }
 }
 
