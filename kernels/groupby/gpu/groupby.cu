@@ -42,13 +42,13 @@ typedef struct {
 } KeyValue;
 
 // 32 bit Murmur3 hash
-__device__ uint hash(uint k) {
+__device__ uint hash(uint k, uint size) {
   k ^= k >> 16;
   k *= 0x85ebca6b;
   k ^= k >> 13;
   k *= 0xc2b2ae35;
   k ^= k >> 16;
-  return k & (LOCAL_HASHTABLE_SIZE - 1);
+  return k & (size - 1);
 }
 
 __device__ int first_slot(long key, uint mask) {

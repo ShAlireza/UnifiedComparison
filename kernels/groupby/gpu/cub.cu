@@ -1,0 +1,109 @@
+#include <cub/cub.cuh>
+#include <cuda_runtime.h>
+#include <iostream>
+#include <vector>
+
+
+__global__ void print_output(int* d_keys_out, int* d_values_out, int num_items) {
+    for (int i = 0; i < num_items; i++) {
+        printf("Key: %d, Sum: %d\n", d_keys_out[i], d_values_out[i]);
+    }
+}
+
+int main() {
+    // Input data
+    int h_keys[] = {3, 1, 2, 1, 2, 3, 1};     // Grouping keys
+    int h_values[] = {10, 20, 30, 40, 50, 60, 70};  // Values to sum
+    int num_items = 7;
+
+    // Device memory allocation
+    int *d_keys_in, *d_values_in;
+    cudaMalloc(&d_keys_in, sizeof(int) * num_items);
+    cudaMalloc(&d_values_in, sizeof(int) * num_items);
+
+    cudaMemcpy(d_keys_in, h_keys, sizeof(int) * num_items, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_values_in, h_values, sizeof(int) * num_items, cudaMemcpyHostToDevice);
+
+    // Allocate temporary storage for sorting
+    void *d_temp_storage = NULL;
+    size_t temp_storage_bytes = 0;
+
+    int *d_keys_sorted, *d_values_sorted;
+    cudaMalloc(&d_keys_sorted, sizeof(int) * num_items);
+    cudaMalloc(&d_values_sorted, sizeof(int) * num_items);
+
+    // 1. Sort keys and values
+    cub::DeviceRadixSort::SortPairs(
+        d_temp_storage, temp_storage_bytes,
+        d_keys_in, d_keys_sorted,
+        d_values_in, d_values_sorted,
+        num_items
+    );
+    cudaMalloc(&d_temp_storage, temp_storage_bytes);  // Allocate required temp storage
+    cub::DeviceRadixSort::SortPairs(
+        d_temp_storage, temp_storage_bytes,
+        d_keys_in, d_keys_sorted,
+        d_values_in, d_values_sorted,
+        num_items
+    );
+    cudaFree(d_temp_storage);
+
+    // 2. Reduce by key
+    int *d_unique_keys, *d_aggregated_values;
+    int *d_num_unique_out;
+
+    cudaMalloc(&d_unique_keys, sizeof(int) * num_items);
+    cudaMalloc(&d_aggregated_values, sizeof(int) * num_items);
+    cudaMalloc(&d_num_unique_out, sizeof(int));
+
+    // Reset temp storage for reduce
+    d_temp_storage = nullptr;
+    temp_storage_bytes = 0;
+
+    cub::DeviceReduce::ReduceByKey(
+        d_temp_storage, temp_storage_bytes,
+        d_keys_sorted, d_unique_keys,
+        d_values_sorted, d_aggregated_values,
+        d_num_unique_out,
+        cub::Sum(),
+        num_items
+    );
+    cudaMalloc(&d_temp_storage, temp_storage_bytes);
+    cub::DeviceReduce::ReduceByKey(
+        d_temp_storage, temp_storage_bytes,
+        d_keys_sorted, d_unique_keys,
+        d_values_sorted, d_aggregated_values,
+        d_num_unique_out,
+        cub::Sum(),
+        num_items
+    );
+    cudaFree(d_temp_storage);
+
+    // Get number of unique keys
+    int num_unique;
+    cudaMemcpy(&num_unique, d_num_unique_out, sizeof(int), cudaMemcpyDeviceToHost);
+
+    // Copy back the results
+    std::vector<int> h_keys_out(num_unique);
+    std::vector<int> h_values_out(num_unique);
+
+    cudaMemcpy(h_keys_out.data(), d_unique_keys, num_unique * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_values_out.data(), d_aggregated_values, num_unique * sizeof(int), cudaMemcpyDeviceToHost);
+
+    // Print result
+    for (int i = 0; i < num_unique; i++) {
+        std::cout << "Key: " << h_keys_out[i] << ", Sum: " << h_values_out[i] << std::endl;
+    }
+
+    // Cleanup
+    cudaFree(d_keys_in);
+    cudaFree(d_values_in);
+    cudaFree(d_keys_sorted);
+    cudaFree(d_values_sorted);
+    cudaFree(d_unique_keys);
+    cudaFree(d_aggregated_values);
+    cudaFree(d_num_unique_out);
+
+    return 0;
+}
+
