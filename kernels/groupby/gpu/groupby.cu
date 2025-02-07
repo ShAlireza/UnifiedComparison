@@ -232,7 +232,7 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
   *total_power = power;
   *total_energy = energy;
 
-  return gpu_result;
+  return h_odata;
 }
 
 bool runTest(int argc, char **argv, int device) {
