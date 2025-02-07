@@ -32,7 +32,7 @@ namespace cg = cooperative_groups;
 #define GLOBAL_MASK 2 * GLOBAL_N - 2
 
 // #define HASHTABLE_EMPTY 0xffffffff
-#define HASHTABLE_EMPTY 0
+#define HASHTABLE_EMPTY -1
 
 // #define kEmpty 0
 
@@ -84,15 +84,15 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
 
   while (1) {
     int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
-    if (prev == HASHTABLE_EMPTY || prev == key) {
+    if (prev == HASHTABLE_EMPTY) {
       hashTable[slot].key = key;
-      // hashTable[slot].value = value;
+      hashTable[slot].value = value;
+      return;
+    }
+    if (prev == key) {
       atomicAdd(&hashTable[slot].value, value);
       return;
     }
-    // if (prev == key) {
-    //   return;
-    // }
     slot = (slot + 1) & (hashtable_size - 1);
   }
 }
@@ -132,9 +132,9 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   // cg::sync(block);
 
   // if (thread_rank < n) {
-    int supplier_key = g_idata[thread_rank];
+  int supplier_key = g_idata[thread_rank];
 
-    groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, supplier_key);
+  groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, supplier_key);
   // }
 }
 
