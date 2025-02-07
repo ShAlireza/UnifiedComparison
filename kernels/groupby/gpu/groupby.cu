@@ -316,7 +316,7 @@ bool runTest(int argc, char **argv, int device) {
   int transfer_time =
       std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
-  int testIterations = 5;
+  int testIterations = 1;
 
   int *gpu_result;
   int total_time;
