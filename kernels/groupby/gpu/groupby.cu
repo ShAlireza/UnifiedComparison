@@ -60,7 +60,8 @@ __device__ int next_slot(int pos, uint mask) { return (pos + 2) & mask; }
 
 __device__ ulong to_offset(ulong address) { return (address >> 28); }
 
-__device__ void insert(KeyValue *hashTable, int hashtable_size, int key, int value) {
+__device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
+                       int value) {
   // int pos = first_slot(key, LOCAL_MASK);
   // int i = 0;
   // hashTable[0].key = key;
@@ -131,9 +132,11 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   }
   cg::sync(block);
 
-  int supplier_key = g_idata[grid.thread_rank()];
+  if (grid.thread_rank() < n) {
+    int supplier_key = g_idata[grid.thread_rank()];
 
-  groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
+    groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
+  }
 
   cg::sync(grid);
 }
