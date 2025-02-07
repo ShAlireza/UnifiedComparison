@@ -1,6 +1,9 @@
 import cudf
 import timeit
 
+print(cudf.__version__)
+
+
 # Create a cuDF DataFrame
 data = cudf.DataFrame({
     'category': ['A', 'B', 'A', 'C', 'B', 'C', 'A'] * 100000,  # Larger dataset for better timing
