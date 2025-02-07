@@ -11,7 +11,7 @@ iterations = 10
 def read_lineitem():
     return cudf.DataFrame(
         {
-            'suppkey': [1, 2, 3, 4, 5],
+            "suppkey": [1, 2, 3, 4, 5],
         }
     )
     # return cudf.read_csv("lineitem.tbl", delimiter="|")
@@ -23,8 +23,7 @@ print(data)
 
 # Timing function
 def groupby_operation():
-    result = data.groupby('suppkey').count()
-    print(result.sum())
+    data.groupby("suppkey").count()
 
 
 # Measure average execution time over {iterations} runs

@@ -38,12 +38,6 @@ ulong to_offset(ulong address) {
     return (address >> 28);
 }
 
-
-int to_size(ulong address) {
-    return (int)(address & SIZE_MASK);
-}
-
-
 // Create a hash table. For linear probing, this is just an array of KeyValues
 __kernel void gpu_hashtable_insert(__global long *_kernel_context, __constant uchar *_constant_region, __local uchar *_local_region, __global int *_atomics, __global KeyValue* hashtable, __global KeyValue* kvs, __global int *numkvs) {
     int threadid = get_global_id(0);
