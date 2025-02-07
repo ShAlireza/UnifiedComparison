@@ -133,11 +133,11 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   __syncthreads();
   // cg::sync(block);
 
-  if (thread_rank < n) {
+  // if (thread_rank < n) {
     int supplier_key = g_idata[thread_rank];
 
     groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, supplier_key);
-  }
+  // }
 }
 
 void call_groupby(long size, int threads, int numBlocks, int *d_idata,
