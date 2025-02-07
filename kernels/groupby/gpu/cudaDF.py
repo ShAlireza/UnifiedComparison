@@ -23,7 +23,7 @@ print(data)
 
 # Timing function
 def groupby_operation():
-    result = data.groupby("suppkey").count()
+    result = data.groupby("suppkey").sum()
     print(result)
 
 
