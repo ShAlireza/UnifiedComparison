@@ -85,13 +85,13 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
   while (1) {
     int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
     if (prev == HASHTABLE_EMPTY) {
-      printf("Inserting key: %d, value: %d\n", key, value);
+      // printf("Inserting key: %d, value: %d\n", key, value);
       hashTable[slot].key = key;
       hashTable[slot].value = value;
       return;
     }
     if (prev == key) {
-      printf("Incrementing key: %d, value: %d\n", key, value);
+      // printf("Incrementing key: %d, value: %d\n", key, value);
       atomicAdd(&hashTable[slot].value, value);
       return;
     }
@@ -108,6 +108,7 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
   // int row = sdata[tid];
   // cg::sync(cta);
   insert(sdata, LOCAL_HASHTABLE_SIZE, supplier_key, 1);
+  __syncthreads();
 
   if (threadIdx.x == 0) {
     for (int i = 0; i < LOCAL_HASHTABLE_SIZE; i++) {
