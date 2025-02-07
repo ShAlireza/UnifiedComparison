@@ -12,6 +12,7 @@ def read_lineitem():
     return cudf.DataFrame(
         {
             "suppkey": [1, 2, 3, 4, 5],
+            "orderkey": [1, 2, 3, 4, 5],
         }
     )
     # return cudf.read_csv("lineitem.tbl", delimiter="|")
@@ -23,7 +24,7 @@ print(data)
 
 # Timing function
 def groupby_operation():
-    result = data.groupby("suppkey").sum()
+    result = data.groupby("suppkey").count()
     print(result)
 
 
