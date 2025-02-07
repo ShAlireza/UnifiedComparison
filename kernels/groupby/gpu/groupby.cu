@@ -204,7 +204,6 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
   unsigned long long energy = 0;
   unsigned int power = 0;
   for (int i = 0; i < testIterations; ++i) {
-    gpu_result = 0;
     unsigned long long energy_start, energy_end;
     unsigned int power_start, power_end;
 
