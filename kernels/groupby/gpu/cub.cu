@@ -39,6 +39,12 @@ int main() {
         d_values_in, d_values_sorted,
         num_items
     );
+
+    std::cout << "Temp storage bytes: " << temp_storage_bytes << std::endl;
+    if (temp_storage_bytes == 0) {
+        std::cerr << "Error: temp_storage_bytes is 0" << std::endl;
+        return 1;
+    }
     cudaMalloc(&d_temp_storage, temp_storage_bytes);  // Allocate required temp storage
     cub::DeviceRadixSort::SortPairs(
         d_temp_storage, temp_storage_bytes,
