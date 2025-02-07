@@ -63,23 +63,23 @@ __device__ ulong to_offset(ulong address) { return (address >> 28); }
 __device__ void insert(KeyValue *hashTable, uint mask, int key, int value) {
   int pos = first_slot(key, LOCAL_MASK);
   int i = 0;
-  hashTable[0].key = key;
-  hashTable[0].value = value;
-  // while (i < LOCAL_HASHTABLE_SIZE) {
-  //   int prev = atomicCAS(&hashTable[pos].key, HASHTABLE_EMPTY, key);
-  //   if (prev == HASHTABLE_EMPTY) {
-  //     hashTable[pos].key = key;
-  //     hashTable[pos].value = value;
-  //     return;
-  //   }
-  //   if (prev == key) {
-  //     atomicAdd(&hashTable[pos].value, value);
-  //     return;
-  //   }
-  //
-  //   pos = next_slot(pos, mask);
-  //   i++;
-  // }
+  // hashTable[0].key = key;
+  // hashTable[0].value = value;
+  while (i < LOCAL_HASHTABLE_SIZE) {
+    int prev = atomicCAS(&hashTable[pos].key, HASHTABLE_EMPTY, key);
+    if (prev == HASHTABLE_EMPTY) {
+      hashTable[pos].key = key;
+      hashTable[pos].value = value;
+      return;
+    }
+    if (prev == key) {
+      atomicAdd(&hashTable[pos].value, value);
+      return;
+    }
+
+    pos = next_slot(pos, mask);
+    i++;
+  }
 }
 
 __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
