@@ -3,6 +3,8 @@
 #include <iostream>
 #include <vector>
 
+#include "groupby.cuh"
+
 __global__ void print_output(int *d_keys_out, int *d_values_out,
                              int num_items) {
   for (int i = 0; i < num_items; i++) {
@@ -12,18 +14,21 @@ __global__ void print_output(int *d_keys_out, int *d_values_out,
 
 int main() {
   // Input data
-  int h_keys[] = {3, 1, 2, 1, 2, 3, 1};          // Grouping keys
-  int h_values[] = {10, 20, 30, 40, 50, 60, 70}; // Values to sum
-  int num_items = 7;
+  std::vector<int> h_keys = getSuppKeys("lineitem.tbl");
+  // int h_keys[] = {3, 1, 2, 1, 2, 3, 1};          // Grouping keys
+  
+  // int h_values[] = {10, 20, 30, 40, 50, 60, 70}; // Values to sum
+  std::vector<int> h_values(h_keys.size(), 1); // Values to sum
+  int num_items = h_keys.size();
 
   // Device memory allocation
   int *d_keys_in, *d_values_in;
   cudaMalloc(&d_keys_in, sizeof(int) * num_items);
   cudaMalloc(&d_values_in, sizeof(int) * num_items);
 
-  cudaMemcpy(d_keys_in, h_keys, sizeof(int) * num_items,
+  cudaMemcpy(d_keys_in, h_keys.data(), sizeof(int) * num_items,
              cudaMemcpyHostToDevice);
-  cudaMemcpy(d_values_in, h_values, sizeof(int) * num_items,
+  cudaMemcpy(d_values_in, h_values.data(), sizeof(int) * num_items,
              cudaMemcpyHostToDevice);
 
   // Allocate temporary storage for sorting
