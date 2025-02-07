@@ -58,14 +58,15 @@ std::vector<int> getSuppKeys(const std::string &filename) {
 }
 
 // Function to pad a vector to the next power of 2
-void padToPowerOf2(std::vector<int> &vec) {
+void pad_to_multiple_n(std::vector<int> &vec, int n) {
   long size = vec.size();
-  long nextPowerOf2 =
-      pow(2, std::ceil(std::log2(size)));
+  // long nextPowerOf2 =
+  //     pow(2, std::ceil(std::log2(size)));
+  long nextMultipleOfN = n * std::ceil(size / n);
 
-  std::cout << "Padding from " << size << " to " << nextPowerOf2 << std::endl;
+  std::cout << "Padding from " << size << " to " << nextMultipleOfN << std::endl;
 
-  while (vec.size() < nextPowerOf2) {
+  while (vec.size() < nextMultipleOfN) {
     vec.push_back(0);
   }
 }
