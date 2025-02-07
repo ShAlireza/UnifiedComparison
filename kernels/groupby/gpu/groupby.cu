@@ -102,7 +102,7 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
                               int supplier_key) {
   // KeyValue local_hashtable[];
   insert(sdata, LOCAL_HASHTABLE_SIZE, supplier_key, 1);
-  __syncthreads();
+  // __syncthreads();
 
   if (threadIdx.x == 0) {
     for (int i = 0; i < LOCAL_HASHTABLE_SIZE; i++) {
@@ -122,7 +122,7 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   for (int i = threadIdx.x; i < LOCAL_HASHTABLE_SIZE; i += blockDim.x) {
     sdata[i].key = HASHTABLE_EMPTY;
   }
-  __syncthreads();
+  // __syncthreads();
   // cg::sync(block);
 
   // if (thread_rank < n) {
