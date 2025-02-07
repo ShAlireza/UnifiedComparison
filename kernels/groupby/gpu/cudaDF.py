@@ -11,18 +11,19 @@ iterations = 10
 def read_lineitem():
     return cudf.DataFrame(
         {
-            "orderkey": [1, 2, 3, 4, 5],
+            'suppkey': [1, 2, 3, 4, 5],
         }
     )
     # return cudf.read_csv("lineitem.tbl", delimiter="|")
 
 
 data = read_lineitem()
+print(data)
 
 
 # Timing function
 def groupby_operation():
-    result = data.groupby("suppkey").count()
+    result = data.groupby('suppkey').count()
     print(result.sum())
 
 
