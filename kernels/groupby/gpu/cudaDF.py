@@ -9,13 +9,13 @@ iterations = 10
 
 # Create a cuDF DataFrame
 def read_lineitem():
-    return cudf.DataFrame(
-        {
-            "suppkey": [1, 2, 3, 4, 5],
-            "orderkey": [1, 2, 3, 4, 5],
-        }
-    )
-    # return cudf.read_csv("lineitem.tbl", delimiter="|")
+    # return cudf.DataFrame(
+    #     {
+    #         "suppkey": [1, 2, 3, 4, 5],
+    #         "orderkey": [1, 2, 3, 4, 5],
+    #     }
+    # )
+    return cudf.read_csv("lineitem.tbl", delimiter="|")[["suppkey", "orderkey"]]
 
 
 data = read_lineitem()
