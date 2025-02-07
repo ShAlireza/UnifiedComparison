@@ -14,7 +14,8 @@ data = read_lineitem()
 
 # Timing function
 def groupby_operation():
-    data.groupby("suppkey").count()
+    result = data.groupby("suppkey").count()
+    print(result)
 
 
 # Measure average execution time over {iterations} runs
