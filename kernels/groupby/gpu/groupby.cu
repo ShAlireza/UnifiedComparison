@@ -156,6 +156,7 @@ void call_groupby(long size, int threads, int numBlocks, int *d_idata,
   // cudaLaunchCooperativeKernel((void *)groupby, dimGrid, dimBlock, kernelArgs,
   //                             smemSize, NULL);
   groupby<<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
+  cudaDeviceSynchronize();
   cudaError_t error = cudaGetLastError();
   if (error != cudaSuccess)
     printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
