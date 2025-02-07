@@ -128,7 +128,7 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   // init sdata to -1
   for (int i = threadIdx.x; i < LOCAL_HASHTABLE_SIZE; i += blockDim.x) {
     sdata[i].key = HASHTABLE_EMPTY;
-    sdata[i].value = HASHTABLE_EMPTY;
+    // sdata[i].value = HASHTABLE_EMPTY;
   }
   __syncthreads();
   // cg::sync(block);
