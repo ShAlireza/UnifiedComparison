@@ -8,7 +8,7 @@ iterations = 10
 
 # Create a cuDF DataFrame
 def read_lineitem():
-    return cudf.read_csv("data/lineitem.tbl", delimiter="|")
+    return cudf.read_csv("lineitem.tbl", delimiter="|")
 
 data = read_lineitem()
 
