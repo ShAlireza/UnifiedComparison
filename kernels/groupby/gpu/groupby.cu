@@ -326,6 +326,7 @@ bool runTest(int argc, char **argv, int device) {
                                  maxBlocks, testIterations, h_odata, d_idata,
                                  d_odata, &total_time, &power, &energy);
 
+  printf("Results:\n");
   for (int i = 0; i < GLOBAL_HASHTABLE_SIZE; i += 2) {
     if (gpu_result[i] != 0) {
       printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
