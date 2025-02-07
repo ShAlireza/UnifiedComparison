@@ -346,11 +346,14 @@ bool runTest(int argc, char **argv, int device) {
                                  d_odata, &total_time, &power, &energy);
 
   printf("Results:\n");
+  int total_count = 0;
   for (int i = 0; i < GLOBAL_HASHTABLE_SIZE; i += 2) {
-    if (gpu_result[i] != -1) {
-      printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
+    if (gpu_result[i] != -1 && gpu_result[i] != 0) {
+      // printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
+      total_count += gpu_result[i + 1];
     }
   }
+  printf("Total count from groupby: %d\n", total_count);
 
   float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
