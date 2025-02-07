@@ -60,25 +60,41 @@ __device__ int next_slot(int pos, uint mask) { return (pos + 2) & mask; }
 
 __device__ ulong to_offset(ulong address) { return (address >> 28); }
 
-__device__ void insert(KeyValue *hashTable, uint mask, int key, int value) {
-  int pos = first_slot(key, LOCAL_MASK);
-  int i = 0;
+__device__ void insert(KeyValue *hashTable, int hashtable_size, int key, int value) {
+  // int pos = first_slot(key, LOCAL_MASK);
+  // int i = 0;
   // hashTable[0].key = key;
   // hashTable[0].value = value;
-  while (i < LOCAL_HASHTABLE_SIZE) {
-    int prev = atomicCAS(&hashTable[pos].key, HASHTABLE_EMPTY, key);
+  // while (i < LOCAL_HASHTABLE_SIZE) {
+  //   int prev = atomicCAS(&hashTable[pos].key, HASHTABLE_EMPTY, key);
+  //   if (prev == HASHTABLE_EMPTY) {
+  //     hashTable[pos].key = key;
+  //     hashTable[pos].value = value;
+  //     return;
+  //   }
+  //   if (prev == key) {
+  //     atomicAdd(&hashTable[pos].value, value);
+  //     return;
+  //   }
+  //
+  //   pos = next_slot(pos, mask);
+  //   i++;
+  // }
+
+  uint slot = hash(key);
+
+  while (1) {
+    int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
     if (prev == HASHTABLE_EMPTY) {
-      hashTable[pos].key = key;
-      hashTable[pos].value = value;
+      hashTable[slot].key = key;
+      hashTable[slot].value = value;
       return;
     }
     if (prev == key) {
-      atomicAdd(&hashTable[pos].value, value);
+      atomicAdd(&hashTable[slot].value, value);
       return;
     }
-
-    pos = next_slot(pos, mask);
-    i++;
+    slot = (slot + 1) & (hashtable_size - 1);
   }
 }
 
@@ -89,12 +105,12 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
   // sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
   // int row = sdata[tid];
   // cg::sync(cta);
-  insert(sdata, LOCAL_MASK, supplier_key, 1);
+  insert(sdata, LOCAL_HASHTABLE_SIZE, supplier_key, 1);
 
   if (cta.thread_rank() == 0) {
     for (int i = 0; i < LOCAL_HASHTABLE_SIZE; i++) {
       if (sdata[i].key != HASHTABLE_EMPTY) {
-        insert(results, GLOBAL_MASK, sdata[i].key, sdata[i].value);
+        insert(results, GLOBAL_HASHTABLE_SIZE, sdata[i].key, sdata[i].value);
       }
     }
   }
@@ -315,7 +331,7 @@ bool runTest(int argc, char **argv, int device) {
   int transfer_time =
       std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
-  int testIterations = 0;
+  int testIterations = 1;
 
   int *gpu_result;
   int total_time;
