@@ -91,6 +91,7 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
       return;
     }
     if (prev == key) {
+      printf("Incrementing key: %d, value: %d\n", key, value);
       atomicAdd(&hashTable[slot].value, value);
       return;
     }
