@@ -82,31 +82,25 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
 
   uint slot = hash(key);
 
-  while (1) {
-    int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
-    if (prev == HASHTABLE_EMPTY) {
-      // printf("Inserting key: %d, value: %d\n", key, value);
-      hashTable[slot].key = key;
-      hashTable[slot].value = value;
-      return;
-    }
-    if (prev == key) {
-      // printf("Incrementing key: %d, value: %d\n", key, value);
-      atomicAdd(&hashTable[slot].value, value);
-      return;
-    }
-    // slot = (slot + 1) & (hashtable_size - 1);
-    slot = (slot + 1) % (hashtable_size);
-  }
+  // while (1) {
+  // int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
+  // if (prev == HASHTABLE_EMPTY) {
+  // hashTable[slot].key = key;
+  hashTable[slot].value++;
+  return;
+  // }
+  // if (prev == key) {
+  //   atomicAdd(&hashTable[slot].value, value);
+  //
+  //   return;
+  // }
+  // slot = (slot + 1) % (hashtable_size);
+  // }
 }
 
 __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
                               int supplier_key) {
-  // cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
-
-  // sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
-  // int row = sdata[tid];
-  // cg::sync(cta);
+  // KeyValue local_hashtable[];
   insert(sdata, LOCAL_HASHTABLE_SIZE, supplier_key, 1);
   __syncthreads();
 
@@ -121,16 +115,12 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
 }
 
 extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
-  // cg::thread_block block = cg::this_thread_block();
-  // cg::grid_group grid = cg::this_grid();
-  // int work_per_thread = n / grid.size() + 1;
   int thread_rank = blockIdx.x * blockDim.x + threadIdx.x;
 
   extern KeyValue __shared__ sdata[];
-  // init sdata to -1
+
   for (int i = threadIdx.x; i < LOCAL_HASHTABLE_SIZE; i += blockDim.x) {
     sdata[i].key = HASHTABLE_EMPTY;
-    // sdata[i].value = HASHTABLE_EMPTY;
   }
   __syncthreads();
   // cg::sync(block);
