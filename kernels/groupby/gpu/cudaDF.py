@@ -7,7 +7,6 @@ print(cudf.__version__)
 iterations = 10
 
 
-# Create a cuDF DataFrame
 def read_lineitem():
     # return cudf.DataFrame(
     #     {
@@ -19,13 +18,12 @@ def read_lineitem():
 
 
 data = read_lineitem()
-print(data)
+# print(data)
 
 
 # Timing function
 def groupby_operation():
-    result = data.groupby("suppkey").count()
-    print(result)
+    data.groupby("suppkey").count()
 
 
 # Measure average execution time over {iterations} runs
