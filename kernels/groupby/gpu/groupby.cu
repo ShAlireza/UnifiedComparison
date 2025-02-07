@@ -80,7 +80,8 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
   //   i++;
   // }
 
-  uint slot = hash(key);
+  // uint slot = hash(key);
+  uint slot = 1;
 
   // while (1) {
   // int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
