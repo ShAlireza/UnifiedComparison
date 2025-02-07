@@ -115,7 +115,7 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
       }
     }
   }
-  __syncthreads();
+  // __syncthreads();
 }
 
 extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
