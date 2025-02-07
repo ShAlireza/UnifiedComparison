@@ -32,7 +32,7 @@ namespace cg = cooperative_groups;
 #define GLOBAL_MASK 2 * GLOBAL_N - 2
 
 // #define HASHTABLE_EMPTY 0xffffffff
-#define HASHTABLE_EMPTY -1
+#define HASHTABLE_EMPTY 0
 
 // #define kEmpty 0
 
@@ -57,8 +57,6 @@ __device__ int first_slot(long key, uint mask) {
 }
 
 __device__ int next_slot(int pos, uint mask) { return (pos + 2) & mask; }
-
-__device__ ulong to_offset(ulong address) { return (address >> 28); }
 
 __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
                        int value) {
@@ -86,15 +84,15 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
 
   while (1) {
     int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
-    if (prev == HASHTABLE_EMPTY) {
+    if (prev == HASHTABLE_EMPTY || prev == key) {
       hashTable[slot].key = key;
-      hashTable[slot].value = value;
-      return;
-    }
-    if (prev == key) {
+      // hashTable[slot].value = value;
       atomicAdd(&hashTable[slot].value, value);
       return;
     }
+    // if (prev == key) {
+    //   return;
+    // }
     slot = (slot + 1) & (hashtable_size - 1);
   }
 }
