@@ -100,7 +100,7 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
 }
 
 __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
-                              const cg::thread_block &cta, int supplier_key) {
+                              int supplier_key) {
   // cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
 
   // sdata[tid] = cg::reduce(tile32, sdata[tid], cg::plus<long>());
@@ -108,37 +108,36 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
   // cg::sync(cta);
   insert(sdata, LOCAL_HASHTABLE_SIZE, supplier_key, 1);
 
-  if (cta.thread_rank() == 0) {
+  if (threadIdx.x == 0) {
     for (int i = 0; i < LOCAL_HASHTABLE_SIZE; i++) {
       if (sdata[i].key != HASHTABLE_EMPTY) {
         insert(results, GLOBAL_HASHTABLE_SIZE, sdata[i].key, sdata[i].value);
       }
     }
   }
-  cg::sync(cta);
+  __syncthreads();
 }
 
 extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
-  cg::thread_block block = cg::this_thread_block();
-  cg::grid_group grid = cg::this_grid();
+  // cg::thread_block block = cg::this_thread_block();
+  // cg::grid_group grid = cg::this_grid();
   // int work_per_thread = n / grid.size() + 1;
+  int thread_rank = blockIdx.x * blockDim.x + threadIdx.x;
 
   extern KeyValue __shared__ sdata[];
   // init sdata to -1
-  for (int i = block.thread_rank(); i < LOCAL_HASHTABLE_SIZE;
-       i += block.size()) {
+  for (int i = threadIdx.x; i < LOCAL_HASHTABLE_SIZE; i += blockDim.x) {
     sdata[i].key = HASHTABLE_EMPTY;
     sdata[i].value = HASHTABLE_EMPTY;
   }
-  cg::sync(block);
+  __syncthreads();
+  // cg::sync(block);
 
-  if (grid.thread_rank() < n) {
-    int supplier_key = g_idata[grid.thread_rank()];
+  if (thread_rank < n) {
+    int supplier_key = g_idata[thread_rank];
 
-    groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, block, supplier_key);
+    groupby_block((KeyValue *)sdata, (KeyValue *)g_odata, supplier_key);
   }
-
-  cg::sync(grid);
 }
 
 void call_groupby(long size, int threads, int numBlocks, int *d_idata,
