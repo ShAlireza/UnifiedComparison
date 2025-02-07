@@ -21,6 +21,7 @@ int main() {
   // int h_values[] = {10, 20, 30, 40, 50, 60, 70}; // Values to sum
   std::vector<int> h_values(h_keys.size(), 1); // Values to sum
   int num_items = h_keys.size();
+  long total_time = 0;
 
   // Device memory allocation
   int *d_keys_in, *d_values_in;
@@ -57,9 +58,16 @@ int main() {
   }
   cudaMalloc(&d_temp_storage,
              temp_storage_bytes); // Allocate required temp storage
+  auto start = std::chrono::high_resolution_clock::now();
   cub::DeviceRadixSort::SortPairs(d_temp_storage, temp_storage_bytes, d_keys_in,
                                   d_keys_sorted, d_values_in, d_values_sorted,
                                   num_items);
+  auto end = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+  total_time += duration.count();
+
+  std::cout << "Sort Time (ns): " << duration.count() << std::endl;
+
   cudaFree(d_temp_storage);
 
   // 2. Reduce by key
@@ -79,14 +87,18 @@ int main() {
                                  d_aggregated_values, d_num_unique_out,
                                  cub::Sum(), num_items);
   cudaMalloc(&d_temp_storage, temp_storage_bytes);
-  auto start = std::chrono::high_resolution_clock::now();
+  start = std::chrono::high_resolution_clock::now();
   cub::DeviceReduce::ReduceByKey(d_temp_storage, temp_storage_bytes,
                                  d_keys_sorted, d_unique_keys, d_values_sorted,
                                  d_aggregated_values, d_num_unique_out,
                                  cub::Sum(), num_items);
-  auto end = std::chrono::high_resolution_clock::now();
+  end = std::chrono::high_resolution_clock::now();
 
-  auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+  duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+  total_time += duration.count();
+
+  std::cout << "Reduce Time (ns): " << duration.count() << std::endl;
+
   cudaFree(d_temp_storage);
 
   // Get number of unique keys
@@ -113,7 +125,7 @@ int main() {
 
   std::cout <<"Input Size: " << num_items << std::endl;
   std::cout << "Total count: " << total_count << std::endl;
-  std::cout << "Total Time(ns): " << duration.count() << std::endl;
+  std::cout << "Total Time - Sort Included (ns): " << total_time << std::endl;
 
   // Cleanup
   cudaFree(d_keys_in);
