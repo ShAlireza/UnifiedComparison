@@ -23,7 +23,7 @@ namespace cg = cooperative_groups;
   }
 
 // #define LOCAL_HASHTABLE_SIZE 6144
-#define LOCAL_HASHTABLE_SIZE 4000
+#define LOCAL_HASHTABLE_SIZE 6000
 #define LOCAL_N 2048
 #define LOCAL_MASK 2 * LOCAL_N - 2
 
