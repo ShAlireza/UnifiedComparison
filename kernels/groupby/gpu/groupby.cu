@@ -191,7 +191,6 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
                        int *d_idata, int *d_odata, int *total_time,
                        unsigned int *total_power,
                        unsigned long long *total_energy) {
-  int *gpu_result = (int *)malloc(GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2);
   cudaError_t error;
 
   nvmlInit();
@@ -225,7 +224,7 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
 
   // copy final hash table from device to host
   printf("Copying final hash table from device to host\n");
-  CHECK_ERROR(cudaMemcpy((void *)gpu_result, d_odata,
+  CHECK_ERROR(cudaMemcpy((void *)h_odata, d_odata,
                          GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2,
                          cudaMemcpyDeviceToHost));
 
