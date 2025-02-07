@@ -83,7 +83,8 @@ __device__ void insert(KeyValue *hashTable, int hashtable_size, int key,
   uint slot = hash(key);
 
   while (1) {
-    printf("Slot: %d\n", slot);
+    if (threadIdx.x == 0)
+      printf("Slot: %d\n", slot);
     int prev = atomicCAS(&hashTable[slot].key, HASHTABLE_EMPTY, key);
     if (prev == HASHTABLE_EMPTY) {
       hashTable[slot].key = key;
