@@ -104,7 +104,7 @@ __device__ void groupby_block(KeyValue *sdata, KeyValue *results,
 extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
-  int work_per_thread = n / grid.size() + 1;
+  // int work_per_thread = n / grid.size() + 1;
 
   extern KeyValue __shared__ sdata[];
   // init sdata to -1
@@ -124,6 +124,7 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
 void call_groupby(long size, int threads, int numBlocks, int *d_idata,
                   int *d_odata) {
   int smemSize = LOCAL_HASHTABLE_SIZE * (sizeof(int) + sizeof(int));
+  printf("Shared Memory Size: %d\n", smemSize);
   void *kernelArgs[] = {
       (void *)&d_idata,
       (void *)&d_odata,
