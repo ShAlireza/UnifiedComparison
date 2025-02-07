@@ -324,6 +324,12 @@ bool runTest(int argc, char **argv, int device) {
                                  maxBlocks, testIterations, h_odata, d_idata,
                                  d_odata, &total_time, &power, &energy);
 
+  for (int i = 0; i < GLOBAL_HASHTABLE_SIZE; i += 2) {
+    if (gpu_result[i] != 0) {
+      printf("Key: %d, Value: %d\n", gpu_result[i], gpu_result[i + 1]);
+    }
+  }
+
   float reduceTime = total_time / (float)testIterations;
   float data_size_GB = (float)size * sizeof(int) / (1024 * 1024 * 1024);
   printf("Transfer time: %d ns\n", transfer_time);
