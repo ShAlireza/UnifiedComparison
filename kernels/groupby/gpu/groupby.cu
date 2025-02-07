@@ -145,7 +145,7 @@ extern "C" __global__ void groupby(const int *g_idata, int *g_odata, long n) {
 void call_groupby(long size, int threads, int numBlocks, int *d_idata,
                   int *d_odata) {
   int smemSize = LOCAL_HASHTABLE_SIZE * (sizeof(int) + sizeof(int));
-  printf("Shared Memory Size: %d\n", smemSize);
+  // printf("Shared Memory Size: %d\n", smemSize);
   void *kernelArgs[] = {
       (void *)&d_idata,
       (void *)&d_odata,
@@ -159,10 +159,10 @@ void call_groupby(long size, int threads, int numBlocks, int *d_idata,
   //                             smemSize, NULL);
   groupby<<<dimGrid, dimBlock, smemSize>>>(d_idata, d_odata, size);
   cudaDeviceSynchronize();
-  cudaError_t error = cudaGetLastError();
-  if (error != cudaSuccess)
-    printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
-           cudaGetErrorString(error));
+  // cudaError_t error = cudaGetLastError();
+  // if (error != cudaSuccess)
+  //   printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
+  //          cudaGetErrorString(error));
 }
 
 bool runTest(int argc, char **argv, int device);
