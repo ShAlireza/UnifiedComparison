@@ -224,7 +224,7 @@ int *benchmark_groupby(long n, int numThreads, int numBlocks, int maxThreads,
 
   // copy final hash table from device to host
   printf("Copying final hash table from device to host\n");
-  CHECK_ERROR(cudaMemcpy(&gpu_result, d_odata,
+  CHECK_ERROR(cudaMemcpy((void *)gpu_result, d_odata,
                          GLOBAL_HASHTABLE_SIZE * sizeof(int) * 2,
                          cudaMemcpyDeviceToHost));
 
