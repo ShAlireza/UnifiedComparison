@@ -3,6 +3,7 @@ import timeit
 
 print(cudf.__version__)
 
+iterations = 10
 
 # Create a cuDF DataFrame
 data = cudf.DataFrame({
@@ -14,8 +15,11 @@ data = cudf.DataFrame({
 def groupby_operation():
     data.groupby('category').sum()
 
-# Measure average execution time over 10 runs
-execution_time = timeit.timeit(groupby_operation, number=10)
+# Measure average execution time over {iterations} runs
+execution_time = timeit.timeit(groupby_operation, number=iterations)
 
-print(f"Average GroupBy execution time over 10 runs: {execution_time / 10:.6f} seconds")
+execution_time_ns = (execution_time / 10) * 1e9
+
+
+print(f"Average GroupBy execution time(ns) over {iterations} runs: {execution_time / iterations:.6f}")
 
