@@ -204,7 +204,8 @@ bool runTest(int argc, char **argv, int device) {
   printf("%ld elements\n", size);
   printf("%ld bytes\n", bytes);
 
-  int *h_idata = (int *)malloc(bytes);
+  int *h_idata;
+  CHECK_ERROR(cudaMallocHost((void **)&h_idata, bytes));
 
   for (long i = 0; i < size; i++) {
     h_idata[i] = suppKeys[i];
@@ -240,7 +241,8 @@ bool runTest(int argc, char **argv, int device) {
   printf("numBlocks: %d\n", numBlocks);
 
   // allocate mem for the result on host side
-  int *h_odata = (int *)malloc(numBlocks * sizeof(int));
+  int *h_odata;
+  CHECK_ERROR(cudaMallocHost((void **)&h_odata, bytes));
 
   // allocate device memory and data
   int *d_idata = NULL;
@@ -290,8 +292,8 @@ bool runTest(int argc, char **argv, int device) {
   // double diff = abs(gpu_result - cpu_result);
   // bTestPassed = (diff < threshold);
 
-  free(h_idata);
-  free(h_odata);
+  cudaFree(h_idata);
+  cudaFree(h_odata);
   cudaFree(d_idata);
   cudaFree(d_odata);
 
