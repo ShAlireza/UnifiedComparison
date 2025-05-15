@@ -22,7 +22,7 @@ namespace cg = cooperative_groups;
     exit(1);                                                                   \
   }
 
-__device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
+__device__ void reduce_block(long *sdata, const cg::thread_block &cta) {
   const unsigned int tid = cta.thread_rank();
   cg::thread_block_tile<32> tile32 = cg::tiled_partition<32>(cta);
 
@@ -40,9 +40,8 @@ __device__ void reduceBlock(long *sdata, const cg::thread_block &cta) {
   cg::sync(cta);
 }
 
-extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
+extern "C" __global__ void reduce_single_pass_multi_block(const int *g_idata,
                                                         long *g_odata, long n) {
-  // Handle to thread block group
   cg::thread_block block = cg::this_thread_block();
   cg::grid_group grid = cg::this_grid();
 
@@ -56,7 +55,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
 
   cg::sync(block);
 
-  reduceBlock(sdata, block);
+  reduce_block(sdata, block);
 
   if (block.thread_rank() == 0) {
     g_odata[blockIdx.x] = sdata[0];
@@ -71,7 +70,7 @@ extern "C" __global__ void reduceSinglePassMultiBlockCG(const int *g_idata,
   }
 }
 
-void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
+void run_reduction(long size, int threads, int numBlocks,
                                        int *d_idata, int *d_odata) {
   int smemSize = threads * sizeof(long);
   void *kernelArgs[] = {
@@ -86,12 +85,8 @@ void call_reduceSinglePassMultiBlockCG(long size, int threads, int numBlocks,
   std::cout << "Threads: " << threads << std::endl;
   std::cout << "Blocks: " << numBlocks << std::endl;
 
-  cudaLaunchCooperativeKernel((void *)reduceSinglePassMultiBlockCG, dimGrid,
+  cudaLaunchCooperativeKernel((void *)reduce_single_pass_multi_block, dimGrid,
                               dimBlock, kernelArgs, smemSize, NULL);
-  // cudaError_t error = cudaGetLastError();
-  // if (error != cudaSuccess)
-  //   printf("CUDA error %s:%d: '%s'\n", __FILE__, __LINE__,
-  //          cudaGetErrorString(error));
 }
 
 bool runTest(int argc, char **argv, int device);
@@ -131,7 +126,7 @@ void getNumBlocksAndThreads(long n, int maxBlocks, int maxThreads, int &blocks,
     blocks = 1;
   } else {
     CHECK_ERROR(cudaOccupancyMaxPotentialBlockSize(
-        &blocks, &threads, reduceSinglePassMultiBlockCG));
+        &blocks, &threads, reduce_single_pass_multi_block));
   }
 
   if (maxBlocks < blocks) {
@@ -165,7 +160,7 @@ long benchmarkReduce(long n, int numThreads, int numBlocks, int maxThreads,
     nvmlDeviceGetTotalEnergyConsumption(device, &energy_start);
     nvmlDeviceGetPowerUsage(device, &power_start);
     auto start = std::chrono::high_resolution_clock::now();
-    call_reduceSinglePassMultiBlockCG(n, numThreads, numBlocks, d_idata,
+    run_reduction(n, numThreads, numBlocks, d_idata,
                                       d_odata);
     cudaDeviceSynchronize();
     auto end = std::chrono::high_resolution_clock::now();
@@ -232,7 +227,7 @@ bool runTest(int argc, char **argv, int device) {
   // GPU
   int numBlocksPerSm = 0;
   CHECK_ERROR(cudaOccupancyMaxActiveBlocksPerMultiprocessor(
-      &numBlocksPerSm, reduceSinglePassMultiBlockCG, numThreads,
+      &numBlocksPerSm, reduce_single_pass_multi_block, numThreads,
       numThreads * sizeof(long)));
 
   int numSms = prop.multiProcessorCount;
